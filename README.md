@@ -49,8 +49,9 @@ Unseen test period, January 2021 to June 2024, after costs:
   significant digit from one download to the next. That flips exact ties in a few indicators (an
   unchanged close, an open at the previous close), and the models amplify it: on two
   downloads the weekly ranking made 1.76x and 2.13x over this test period and the daily signals
-  1.84x and 1.80x, while buy and hold and the trend rules moved by 0.01x at most. The table above
-  is one draw from that range.
+  1.84x and 1.80x, while buy and hold and the trend rules moved by 0.01x at most. The random seed
+  alone does as much: on one download, ten seeds gave the weekly ranking anywhere from 1.67x to
+  2.34x. The table above is one draw from that range.
 * **NSE data did not help** either strategy.
 * **Survivorship bias is bigger than any edge found.** Buying and holding today's index list from
   2016 would have made 5.30x by 2024; the stocks really in the index made 3.50x.
@@ -230,14 +231,18 @@ Every weekday at 5 PM IST a GitHub Actions job ([`.github/workflows/daily.yml`](
 downloads prices up to that day's close and:
 
 1. **Ranks the 50 members.** Each stock gets the weekly ranking model's score (the settings NSGA-II
-   chose on 2017-2020, refit every quarter) and four simple scores: 12-1 month momentum, distance
-   above its 200-day average, low 60-day volatility and the past week's fall. A combined score
-   averages the model, momentum, trend and low-volatility percentiles with equal weights.
+   chose on 2017-2020, refit every quarter) and simple scores: 12-1 month momentum,
+   volatility-adjusted momentum, distance above its 200-day average, low volatility and the past
+   week's fall. A combined score averages the model, momentum, trend and low-volatility
+   percentiles with equal weights.
 2. **Backtests every strategy in the lab** up to that day with one engine: decisions at the close,
    trades at the next open, 0.15% per side, and only the stocks in the index on each day.
 3. **Publishes** the ranking, what each strategy holds now, the leaderboard and its charts on the
    [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily). Every day's ranking is kept in `rankings/`, so a live record builds
    up from 14 December 2026.
+
+Both models are averaged over 10 random seeds. With a single seed, the seed alone moved the weekly
+model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data.
 
 | Strategy | What it holds | Trades |
 |---|---|---|
@@ -251,6 +256,10 @@ downloads prices up to that day's close and:
 | Model ranking (tuned) | The weekly ranking strategy above: top 6, kept while in the top 18 | Weekly |
 | Daily model (tuned) | The daily signal strategy above | When a signal changes |
 | Combined score top 10 | The 10 best combined scores, kept while in the top 20 | Weekly |
+| Model top 15 (tuned) | The model's 15 best, kept while in the top 25 | Weekly |
+| Equal weight minus the model's bottom 10 (tuned) | The model's best 40, kept while in the top 45 | Weekly |
+| Risk-adjusted momentum top 10 | The 10 best average z-scores of 6- and 12-month return over one-year volatility | Monthly |
+| Inverse volatility | Every member, weighted by 1 / one-year volatility | Monthly |
 
 Leaderboard on 14 December 2026, CAGR after costs (the [daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily) has the current
 one, with Sharpe ratios, drawdowns, turnover and costs):
@@ -258,29 +267,68 @@ one, with Sharpe ratios, drawdowns, turnover and costs):
 | Strategy | 2021 to today | July 2024 to today |
 |---|---:|---:|
 | Equal weight | 17.2% | 6.5% |
+| Inverse volatility | 16.4% | 6.2% |
+| Equal weight minus the model's bottom 10 (tuned) | 15.3% | 3.3% |
 | Momentum top 10 | 15.2% | -1.5% |
 | Low volatility top 10 | 12.3% | 6.8% |
+| Risk-adjusted momentum top 10 | 11.7% | 0.3% |
 | Momentum with market filter | 11.6% | -3.0% |
 | Market trend rule | 11.3% | 0.2% |
 | NIFTY 50 price index (no dividends, no costs) | 11.0% | 3.3% |
+| Combined score top 10 | 10.8% | -5.2% |
 | Stock trend rule | 10.4% | -0.1% |
-| Combined score top 10 | 9.9% | -4.0% |
-| Daily model (tuned) | 9.2% | -0.7% |
-| Model ranking (tuned) | 9.0% | -7.6% |
+| Model ranking (tuned) | 10.2% | -4.4% |
+| Daily model (tuned) | 9.4% | -0.7% |
 | Weekly reversal | 8.3% | -3.9% |
+| Model top 15 (tuned) | 7.0% | -6.6% |
 
 ![Leaderboard](results/lab_leaderboard.png)
 
-* **July 2024 to today is out of sample for everything in the lab**: every setting was fixed with
-  data up to June 2024. Over these two and a half years both tuned models lost money (7.6% and
-  0.7% a year) while equal weight made 6.5% a year and the NIFTY 50 3.3%. The study's conclusion
-  holds on new data: the models do not beat holding the index members.
+* **Equal weight beats everything in the lab from 2021**, and from July 2024 only low volatility
+  edges past it (6.8% against 6.5%).
+* **July 2024 to today is out of sample for the first ten strategies**: their settings were fixed
+  with data up to June 2024. Over these two and a half years both tuned models lost money (4.4%
+  and 0.7% a year) while equal weight made 6.5% a year and the NIFTY 50 3.3%. The study's
+  conclusion holds on new data: the models do not beat holding the index members.
 * Given the same scores, the lab's engine gives exactly the study's weekly-ranking backtest
-  (`tests/test_lab.py`). On 2021 to mid-2024 the lab's weekly ranking made 2.00x and its daily model 1.70x, against the
-  study's 2.18x and 1.85x, a gap of the size that tiny price differences alone produce (see
-  [Results at a glance](#results-at-a-glance)).
+  (`tests/test_lab.py`). On 2021 to mid-2024 the lab's weekly ranking made 1.96x and its daily
+  model 1.71x, against the study's 2.18x and 1.85x, a gap of the size that the random seed or
+  tiny price differences alone produce (see [Results at a glance](#results-at-a-glance)).
 * Differences of a few percent a year over two or three years are within the noise; the leaderboard
   ranks results, it does not prove that one strategy is better.
+
+### Ideas tested in December 2026
+
+Five ideas were written down on 14 December 2026, before any of them was run. An idea would count
+as working only if, after costs, it beat equal weight both from 2021 and from July 2024, and beat
+95% of 200 random twins in the luck test. A random twin (`nifty_strategy/lab/luck.py`) trades on
+the same dates with the same number of stocks, the same weights and the same sales as the
+strategy, but picks its stocks at random, so it pays about the same costs.
+
+| Idea | 2021 to today | July 2024 to today | Beat random twins, from 2021 / from July 2024 |
+|---|---:|---:|---:|
+| 1. Model ranking, 10 seeds, top 6 | 10.2% | -4.4% | 74% / 32% |
+| 2. Model top 15 | 7.0% | -6.6% | 10% / 2% |
+| 3. Equal weight minus the model's bottom 10 | 15.3% | 3.3% | 39% / 6% |
+| 4. Risk-adjusted momentum top 10 | 11.7% | 0.3% | 8% / 17% |
+| 5. Inverse volatility | 16.4% | 6.2% | 0% / 19% |
+| Equal weight, for reference | 17.2% | 6.5% | |
+| Momentum top 10, for reference | 15.2% | -1.5% | 43% / 4% |
+| Low volatility top 10, for reference | 12.3% | 6.8% | 16% / 71% |
+
+None of the five works.
+
+* **The model's picks show no skill out of sample.** Its top 6 beat 74% of their random twins
+  from 2021 but only 32% from July 2024. Spreading the picks over 15 stocks, or dropping the 10 it
+  likes least, did worse than random choices from July 2024. Most of its shortfall is trading: it
+  turns over about 50 times its capital a year, which costs about 8% a year.
+* **Inverse volatility** nearly matched equal weight with a slightly smaller drawdown, but random
+  weights of the same sizes did better from 2021, when the more volatile members led.
+* **Volatility-adjusted momentum** did better than plain momentum from July 2024 (0.3% against
+  -1.5%) and worse from 2021 (11.7% against 15.2%); neither came near the luck-test bar.
+* The low-volatility result from July 2024 was known when ideas 4 and 5 were chosen, so that
+  period is not a clean test of them. Every idea stays in the daily job, so each one's record from
+  15 December 2026 on will be.
 
 **Add a strategy** in `nifty_strategy/lab/strategies.py` (or in a notebook) and it joins the
 leaderboard:
@@ -297,7 +345,9 @@ def momentum_5(lab):
 A strategy returns target weights on the dates it trades; the engine holds and lets them drift in
 between, and refuses any stock that was not in the index on the decision date. `lab.wide(name)`
 gives any score as a dates x stocks table: `rank_prob`, `signal`, `momentum`, `trend`,
-`volatility`, `week_return`, `combined` and their percentiles `pct_*`.
+`volatility`, `volatility_1y`, `risk_adj_momentum`, `week_return`, `combined` and the percentiles
+`pct_*`. `luck_test(lab, "momentum_5")` then compares the strategy with 200 random twins, as the
+last section of `lab.ipynb` does.
 
 **Keeping the index list current.** `universe.py` runs to today, with the changes of September
 2024, March 2025, September 2025 and September 2026 from NSE Indices' press releases. The daily job
@@ -341,9 +391,10 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 98 tests, under a minute
+python -m pytest                    # 102 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
-python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (a minute)
+python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
+python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
 python -m nifty_strategy --retune   # also re-runs the NSGA-II searches (about 25 minutes on 4 cores)
 ```
@@ -380,8 +431,9 @@ nifty_strategy/
         engine.py         backtest engine for target weights
         strategies.py     the lab's strategies and the helpers to write one
         report.py         leaderboard, charts and the daily files
+        luck.py           luck test: the same trading with random stocks
         __main__.py       python -m nifty_strategy.lab
-tests/                    98 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    102 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch

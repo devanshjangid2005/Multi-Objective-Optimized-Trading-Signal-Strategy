@@ -189,3 +189,42 @@ def combined(lab):
     """The mean percentile of the model score, momentum, trend and low
     volatility; the 10 best each week, held while they stay in the top 20."""
     return buffered_top(lab.wide("combined"), lab.universe, lab.week_ends(), 10, 10)
+
+
+@strategy("model_top15", "Model ranking, tuned: weekly top 15, kept while in the top 25",
+          tuned=True, short="Model top 15 (tuned)")
+def model_top15(lab):
+    """The weekly ranking model's 15 best each week, held while they stay in
+    the top 25: the same scores as the model ranking, spread over more stocks."""
+    return buffered_top(lab.wide("rank_prob"), lab.universe, lab.week_ends(), 15, 10)
+
+
+@strategy("model_filter", "Equal weight in the model's best 40, kept while in the top 45, "
+          "weekly", tuned=True, short="Equal weight minus model's bottom 10")
+def model_filter(lab):
+    """Equal weight in every member except the 10 the weekly ranking model
+    likes least; a holding is sold only when it falls into the bottom 5."""
+    return buffered_top(lab.wide("rank_prob"), lab.universe, lab.week_ends(), 40, 5)
+
+
+@strategy("risk_adj_momentum", "Top 10 by volatility-adjusted 6- and 12-month momentum, "
+          "monthly", short="Risk-adjusted momentum top 10")
+def risk_adj_momentum(lab):
+    """The 10 members with the best average z-score of 6-month and 12-month
+    return over one-year volatility, equal weight, rebalanced at each month end."""
+    picks = top_n(lab.wide("risk_adj_momentum"), lab.universe, 10)
+    return equal_weight(picks).loc[lab.month_ends()]
+
+
+@strategy("inverse_volatility", "All members weighted by 1 / one-year volatility, monthly",
+          short="Inverse volatility")
+def inverse_volatility(lab):
+    """Every member, weighted in proportion to 1 / its one-year volatility
+    (members with less than a year of prices get the day's median, and equal
+    weights when none has a year), rebalanced at each month end."""
+    vol = lab.wide("volatility_1y").where(lab.universe)
+    fill = vol.median(axis=1).fillna(1.0)
+    vol = vol.mask(vol.isna(), fill, axis=0).where(lab.universe)
+    inv = 1.0 / vol
+    weights = inv.div(inv.sum(axis=1), axis=0).fillna(0.0)
+    return weights.loc[lab.month_ends()]

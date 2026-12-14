@@ -14,7 +14,9 @@ from nifty_strategy.lab import (
     buffered_top,
     latest_book,
     live_config,
+    luck_test,
     make_lab,
+    random_twin,
     simulate_weights,
 )
 from nifty_strategy.lab.report import (
@@ -26,7 +28,7 @@ from nifty_strategy.lab.report import (
     run_all,
     write_outputs,
 )
-from nifty_strategy.lab.scores import factor_scores
+from nifty_strategy.lab.scores import _walk_forward, add_percentiles, factor_scores
 from nifty_strategy.ranking import DEFAULT_RANKING_PARAMS, Market, build_market, simulate
 from nifty_strategy.synthetic import synthetic_prices
 
@@ -149,7 +151,8 @@ def test_local_dividend_adjustment_uses_yahoos_factors_and_keeps_exact_ties():
         np.testing.assert_allclose(adj[col], raw[col] * factor, rtol=1e-15)
     assert (adj["volume"] == raw["volume"]).all()
     # An unchanged close stays exactly unchanged, so ties survive the adjustment.
-    assert adj["close"].iloc[0] == adj["close"].iloc[1] and adj["close"].iloc[3] == adj["close"].iloc[4]
+    close = adj["close"].to_numpy()
+    assert close[0] == close[1] and close[3] == close[4]
 
 
 def test_a_local_download_frame_reports_its_gap_to_yahoos_adjusted_close():
@@ -192,7 +195,7 @@ def lab():
     index["symbol"] = "^NSEI"
     cfg = Config(n_estimators=10, point_in_time=False)
     return make_lab(prices, index, cfg, dict(DEFAULT_RANKING_PARAMS, top_k=3, buffer=2),
-                    dict(DEFAULT_PARAMS), min_train=300)
+                    dict(DEFAULT_PARAMS), min_train=300, seeds=2)
 
 
 def test_every_strategy_runs_and_respects_the_rules(lab):
@@ -238,3 +241,79 @@ def test_the_reports_cover_every_strategy_and_the_index(lab, tmp_path):
     assert (tmp_path / "charts" / "leaderboard.png").exists()
     assert status["ranking_date"] == str(lab.dates[-1].date())
     assert "| 1 |" in daily_readme(lab, table, board, status["books"], {"status": "ok"})
+
+
+# --------------------------------------------------------------------------
+# Seed averaging, new scores and the luck test
+# --------------------------------------------------------------------------
+
+def test_model_probabilities_are_averaged_over_seeds():
+    rng = np.random.default_rng(3)
+    window = dataclasses.make_dataclass("W", ["X_train", "y_train", "X_test", "test_rows"])(
+        rng.normal(size=(300, 4)), rng.integers(0, 2, 300), rng.normal(size=(20, 4)),
+        np.arange(5, 25))
+    cfg = Config(n_estimators=20)
+    params = dict(DEFAULT_RANKING_PARAMS, subsample=0.7, colsample_bytree=0.7)
+    single = [_walk_forward([window], 30, dataclasses.replace(cfg, seed=cfg.seed + k), params)
+              for k in range(3)]
+    averaged = _walk_forward([window], 30, cfg, params, seeds=3)
+    np.testing.assert_allclose(averaged[5:25], np.mean([p[5:25] for p in single], axis=0))
+    assert np.isnan(averaged[:5]).all() and np.isnan(averaged[25:]).all()
+    assert not np.allclose(single[0][5:25], single[1][5:25])  # the seed matters on its own
+
+
+def test_risk_adjusted_momentum_is_the_mean_z_score_of_return_over_volatility():
+    day = pd.Timestamp("2024-01-31")
+    scores = pd.DataFrame({"date": [day] * 3, "ticker": ["A.NS", "B.NS", "C.NS"],
+                           "ret_6m": [0.10, 0.20, 0.30], "ret_12m": [0.2, 0.2, 0.8],
+                           "volatility_1y": [0.1, 0.2, 0.2]})
+    for col in ("rank_prob", "momentum", "trend", "volatility", "week_return"):
+        scores[col] = [0.1, 0.2, 0.3]
+    out = add_percentiles(scores)
+
+    def z(x):
+        x = np.asarray(x)
+        return (x - x.mean()) / x.std(ddof=1)
+    expected = (z([1.0, 1.0, 1.5]) + z([2.0, 1.0, 4.0])) / 2
+    np.testing.assert_allclose(out["risk_adj_momentum"], expected)
+    assert out["pct_risk_adj_momentum"].tolist() == [0.0, 0.5, 1.0] or \
+        out.loc[out["risk_adj_momentum"].idxmax(), "pct_risk_adj_momentum"] == 1.0
+
+
+def test_a_random_twin_holds_as_many_stocks_at_the_same_weights_and_trades_alike():
+    dates = pd.bdate_range("2024-01-01", periods=6)
+    cols = [f"S{i}.NS" for i in range(10)]
+    universe = pd.DataFrame(True, index=dates, columns=cols)
+    universe.loc[dates[3]:, "S9.NS"] = False  # leaves the index
+    held = [["S0", "S1", "S2"], ["S0", "S1", "S2"], ["S0", "S1", "S3"], ["S4", "S1", "S3"],
+            ["S4", "S1", "S3"], ["S5", "S6"]]
+    weights = [[0.5, 0.3, 0.2]] * 5 + [[0.6, 0.4]]
+    targets = pd.DataFrame(0.0, index=dates, columns=cols)
+    for d, names, w in zip(dates, held, weights):
+        targets.loc[d, [n + ".NS" for n in names]] = w
+    for seed in range(20):
+        twin = random_twin(targets, universe, np.random.default_rng(seed))
+        assert twin.index.equals(targets.index)
+        for d in dates:
+            got, want = twin.loc[d], targets.loc[d]
+            assert sorted(got[got > 0]) == sorted(want[want > 0])
+            assert universe.loc[d, got[got > 0].index].all()
+        sold_real = ((targets.shift() > 0) & (targets == 0)).sum(axis=1)
+        sold_twin = ((twin.shift() > 0) & (twin == 0)).sum(axis=1)
+        forced = ((twin.shift() > 0) & ~universe).sum(axis=1)
+        assert (sold_twin >= sold_real).all() and (sold_twin <= sold_real + forced).all()
+    everyone = pd.DataFrame(0.1, index=dates[:3], columns=cols)
+    assert random_twin(everyone, universe, np.random.default_rng(0)).equals(everyone)
+
+
+def test_the_new_strategies_and_the_luck_test_run_on_the_lab(lab):
+    assert lab.model_seeds == 2
+    inv = STRATEGIES["inverse_volatility"].build(lab)
+    np.testing.assert_allclose(inv.sum(axis=1), 1.0)
+    vol = lab.wide("volatility_1y").loc[inv.index[-1]]
+    w = inv.iloc[-1]
+    np.testing.assert_allclose((w * vol).dropna(), (w * vol).dropna().iloc[0])
+    res = luck_test(lab, "momentum", draws=5)
+    assert set(res) == {"since_2021", "after_study", "full"}
+    for r in res.values():
+        assert len(r["twins"]) == 5 and 0.0 <= r["percentile"] <= 1.0

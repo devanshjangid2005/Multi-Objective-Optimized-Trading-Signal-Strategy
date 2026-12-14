@@ -4,16 +4,21 @@ Downloads prices up to the date (default: today in India), scores every
 member, backtests every strategy and writes today's ranking, the leaderboard
 and charts to ``--out``. Exits with status 3 when NSE Indices' current list
 differs from the index members in nifty_strategy/universe.py.
+
+``--luck NAME[,NAME]`` runs the luck test (luck.py) for those strategies
+instead and writes luck.json to ``--out``.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import time
 from pathlib import Path
 
+from .luck import luck_test
 from .report import (
     check_members,
     company_names,
@@ -43,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-charts", action="store_true", help="skip the charts")
     parser.add_argument("--retries", type=int, default=3,
                         help="download attempts before giving up (default: 3)")
+    parser.add_argument("--luck", help="comma-separated strategies to run the luck test on")
+    parser.add_argument("--draws", type=int, default=200,
+                        help="random twins per strategy in the luck test (default: 200)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
     for noisy in ("yfinance", "matplotlib", "nifty_strategy.ranking"):
@@ -53,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{s.name:24s} {s.title}{'  [tuned on 2017-2020]' if s.tuned else ''}")
         return 0
     names = args.strategies.split(",") if args.strategies else None
-    unknown = [n for n in names or [] if n not in STRATEGIES]
+    lucky = args.luck.split(",") if args.luck else []
+    unknown = [n for n in (names or []) + lucky if n not in STRATEGIES]
     if unknown:
         parser.error(f"unknown strategies: {', '.join(unknown)} (see --list)")
 
@@ -67,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise
             log.warning("Loading prices failed (%s); trying again in a minute", err)
             time.sleep(60)
+    if lucky:
+        return _luck(lab, lucky, args.draws, Path(args.out))
     runs = run_all(lab, names)
     board = leaderboard(lab, runs)
     official = None if args.no_check else official_list()
@@ -82,6 +93,23 @@ def main(argv: list[str] | None = None) -> int:
                   "only %s. Add the change to CHANGES in nifty_strategy/universe.py.",
                   check["in_nse_list_only"], check["in_lab_only"])
         return 3
+    return 0
+
+
+def _luck(lab, names: list[str], draws: int, out: Path) -> int:
+    """Print and save the luck test of each strategy."""
+    results = {}
+    for name in names:
+        res = luck_test(lab, name, draws=draws)
+        results[name] = {key: {"cagr": r["cagr"], "percentile": r["percentile"],
+                               "twins_median": float(sorted(r["twins"])[len(r["twins"]) // 2]),
+                               "draws": len(r["twins"])}
+                         for key, r in res.items()}
+        for key, r in results[name].items():
+            print(f"{name:22s} {key:12s} CAGR {r['cagr']:7.1%}  random twins' median "
+                  f"{r['twins_median']:7.1%}  beat {r['percentile']:5.0%} of {draws}")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "luck.json").write_text(json.dumps(results, indent=2) + "\n")
     return 0
 
 

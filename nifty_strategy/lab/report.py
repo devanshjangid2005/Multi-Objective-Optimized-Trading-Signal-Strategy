@@ -353,6 +353,7 @@ def write_outputs(out: Path, lab: Lab, runs: dict[str, dict], board: pd.DataFram
         "prices": {k: q.get(k) for k in ("sha256", "adjust", "downloaded_at_utc",
                                          "yfinance_version", "failed", "price_fixes")},
         "stocks_scored_today": int(len(table)),
+        "model_seeds": lab.model_seeds,
         "books": held,
     }
     (out / "status.json").write_text(json.dumps(status, indent=2, default=str) + "\n")
@@ -386,15 +387,15 @@ def daily_readme(lab: Lab, table: pd.DataFrame, board: pd.DataFrame, held: list[
         "Every member of the index scored after the close, best model score first. "
         "**Model** is the weekly ranking model's probability that the stock beats the average "
         "member over the next five trading days (settings chosen by NSGA-II on 2017-2020, "
-        "refit every quarter). The other columns rank the members on simple scores (1 = best): "
-        "12-1 month momentum, distance above the 200-day average, low 60-day volatility, the "
-        "past week's fall (reversal), and the combined score (mean percentile of the model, "
-        "momentum, trend and low volatility). **Daily signal** is the tuned daily model's "
-        "long/flat call for the next open.", "",
-        "This is a research tool. The model's edge in testing was small (rank correlation "
-        "about 0.02 with the next week's returns), and changes in the seventh digit of the "
-        "input prices reorder its top picks, so read the ranks as weak evidence, not as a buy "
-        "list.", "",
+        f"refit every quarter, averaged over {lab.model_seeds} random seeds). The other "
+        "columns rank the members on simple scores (1 = best): 12-1 month momentum, distance "
+        "above the 200-day average, low 60-day volatility, the past week's fall (reversal), "
+        "and the combined score (mean percentile of the model, momentum, trend and low "
+        "volatility). **Daily signal** is the tuned daily model's long/flat call for the next "
+        "open.", "",
+        "This is a research tool. From July 2024 on, the model's picks did no better than "
+        "random picks with the same trading (the lab's luck test), so read the ranks as weak "
+        "evidence, not as a buy list.", "",
         "| # | Symbol | Company | Model | Combined | Momentum | Trend | Low vol | Reversal | "
         "Daily signal |",
         "|---:|---|---|---:|---:|---:|---:|---:|---:|:---:|"]
