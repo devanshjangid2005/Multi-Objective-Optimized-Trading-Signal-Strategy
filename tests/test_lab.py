@@ -13,6 +13,7 @@ from nifty_strategy.data import _frame_for, adjust_for_dividends, fix_prices, sn
 from nifty_strategy.lab import (
     STRATEGIES,
     buffered_top,
+    growth_at_opens,
     latest_book,
     live_config,
     luck_test,
@@ -61,6 +62,17 @@ def test_the_engine_trades_at_the_next_open_lets_weights_drift_and_pays_costs():
     drifted = simulate_weights(hold, market, cost_per_side=0.0015, drift=True)
     assert drifted["turnover"].iloc[2] == 0.0  # both names kept, so nothing is traded
     assert simulate_weights(hold, market, 0.0015)["turnover"].iloc[2] == pytest.approx(0.1)
+
+
+def test_growth_is_the_value_at_each_open_starting_from_one():
+    market = tiny_market()
+    targets = pd.DataFrame({"A.NS": [1.0], "B.NS": [0.0]}, index=market.dates[:1])
+    daily = simulate_weights(targets, market, cost_per_side=0.0)
+    growth = growth_at_opens(daily[["net"]], market.dates)
+    assert list(growth.index) == list(market.dates[1:])  # bought at the open of day 1
+    assert growth["net"].tolist() == pytest.approx([1.0, 1.1, 1.1, 1.21])  # A's opens / 100
+    with pytest.raises(ValueError, match="before its last day"):
+        growth_at_opens(daily[["net"]], market.dates[:-1])
 
 
 def test_the_engine_refuses_leverage_shorts_and_non_members():
@@ -240,7 +252,14 @@ def test_the_reports_cover_every_strategy_and_the_index(lab, tmp_path):
     status = write_outputs(tmp_path, lab, runs, board, table, {"status": "skipped"})
     assert (tmp_path / "rankings" / f"{lab.dates[-1]:%Y-%m-%d}.csv").exists()
     assert (tmp_path / "charts" / "leaderboard.png").exists()
+    equity = pd.read_csv(tmp_path / "equity.csv", index_col="date", parse_dates=True)
+    assert set(equity.columns) == {"equal_weight", "model_ranking", "daily_signal", NIFTY}
+    growth = (1 + runs["equal_weight"]["daily"]["net"]).prod()
+    assert equity["equal_weight"].iloc[-1] == pytest.approx(growth, rel=1e-4)
+    assert equity.index[-1] == lab.dates[-1] and (equity.iloc[0] == 1).all()
     assert status["ranking_date"] == str(lab.dates[-1].date())
+    assert status["cost_per_side"] == lab.cfg.cost_per_side
+    assert set(board["short"]) >= {"Equal weight", "NIFTY 50 index"}
     assert "| 1 |" in daily_readme(lab, table, board, status["books"], {"status": "ok"})
 
 

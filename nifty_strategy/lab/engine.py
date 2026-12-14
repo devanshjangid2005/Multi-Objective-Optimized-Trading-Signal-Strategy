@@ -130,3 +130,20 @@ def latest_book(targets: pd.DataFrame) -> pd.Series:
     """The positive weights of the last decision, largest first."""
     last = targets.sort_index().iloc[-1].fillna(0.0)
     return last[last > 0].sort_values(ascending=False, kind="mergesort")
+
+
+def growth_at_opens(net: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame:
+    """Growth of 1 rupee from daily net returns, as the value at each day's open.
+
+    Row k of a daily frame is the move from the open of day k to the next open,
+    so its compounded value belongs to the next trading day of ``dates``. The
+    first row is the start, 1 at the first open. A column without returns yet
+    stays at 1 until its first one."""
+    net = net.sort_index()
+    pos = dates.get_indexer(net.index)
+    if len(net) == 0 or (pos < 0).any() or pos[-1] + 1 >= len(dates):
+        raise ValueError("returns must sit on the calendar, before its last day")
+    growth = (1 + net.fillna(0.0)).cumprod()
+    growth.index = dates[pos + 1]
+    start = pd.DataFrame(1.0, index=net.index[:1], columns=net.columns)
+    return pd.concat([start, growth]).rename_axis("date")

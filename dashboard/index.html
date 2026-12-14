@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE momentum and NIFTY 50 strategy lab</title>
+<meta name="description" content="Momentum on the 200 most traded NSE stocks and a lab of NIFTY 50 strategies, after trading costs, rebuilt every trading evening.">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11, 11, 11, 0.10); --wash: rgba(11, 11, 11, 0.045);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --other: #8f8f8f;
+  --up: #006c10; --down: #dc3c3d; --warn: #fbb315;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.06);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --other: #6b6b6b;
+    --up: #53c556; --down: #dc3c3d;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font-size: 15px; line-height: 1.5; }
+a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header.top { background: var(--surface); border-bottom: 1px solid var(--ring); }
+header.top .wrap { padding-top: 22px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; font-weight: 650; }
+.sub { margin: 0; color: var(--ink-2); max-width: 72ch; }
+.fresh { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+.notice { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--ring); border-left: 4px solid var(--warn); border-radius: 8px; font-size: 14px; }
+.tabs { display: flex; gap: 4px; margin-top: 14px; overflow-x: auto; }
+.tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-2); font: inherit; font-weight: 600; padding: 10px 12px; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs button:hover { color: var(--ink); }
+main { padding-top: 22px; padding-bottom: 32px; }
+h2 { font-size: 18px; margin: 30px 0 12px; font-weight: 650; }
+h3 { font-size: 15px; margin: 0; font-weight: 650; }
+.lede { margin: 0 0 16px; max-width: 78ch; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.meta { color: var(--ink-2); font-size: 13px; margin: 4px 0 10px; }
+.note { color: var(--ink-2); font-size: 13px; max-width: 80ch; }
+.error { color: var(--ink); border-left: 4px solid var(--down); padding: 6px 12px; background: var(--surface); border-radius: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: var(--radius); padding: 14px 16px; }
+.tile-label { color: var(--ink-2); font-size: 13px; }
+.tile-value { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 4px; font-variant-numeric: proportional-nums; }
+.tile-value .unit { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.tile-delta { font-size: 13px; margin-top: 6px; }
+.glyph { font-size: 10px; margin-right: 3px; position: relative; top: -1px; }
+.glyph.up { color: var(--up); }
+.glyph.down { color: var(--down); }
+.split { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.split > .card { margin-bottom: 0; }
+@media (max-width: 880px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.table-wrap { overflow: auto; max-width: 100%; }
+.table-wrap.tall { max-height: 560px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+thead th { color: var(--ink-2); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--surface); z-index: 1; box-shadow: inset 0 -1px 0 var(--grid); }
+tbody th { font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+th[aria-sort="ascending"] button::after { content: " \25B2"; font-size: 9px; }
+th[aria-sort="descending"] button::after { content: " \25BC"; font-size: 9px; }
+tr.line td { color: var(--ink-2); font-size: 12px; padding-top: 3px; padding-bottom: 3px; background: var(--wash); border-bottom: 1px dashed var(--axis); white-space: normal; }
+td .small, th .small { display: block; font-weight: 400; color: var(--ink-2); font-size: 12px; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
+td.wrapcell, th.wrapcell { white-space: normal; min-width: 11ch; max-width: 16ch; font-size: 13px; line-height: 1.3; }
+.phone-only { display: none; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+input[type="search"], select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 10px; }
+input[type="search"] { width: 180px; }
+.link-btn { appearance: none; background: none; border: 1px solid var(--ring); color: var(--ink); font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+.link-btn:hover { background: var(--wash); }
+.more { margin-top: 10px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 0 0 14px; }
+.filters label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--ring); border-radius: 9px; padding: 2px; background: var(--surface); }
+.seg button { appearance: none; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 7px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.trades h4 { font-size: 13px; margin: 12px 0 4px; color: var(--ink-2); font-weight: 600; }
+.trades ul { margin: 0; padding: 0; list-style: none; }
+.trades li { padding: 6px 0; border-bottom: 1px solid var(--grid); display: flex; justify-content: space-between; gap: 12px; }
+.trades li:last-child { border-bottom: 0; }
+.trades .why { color: var(--ink-2); font-size: 13px; text-align: right; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { border: 1px solid var(--ring); border-radius: 999px; padding: 2px 9px; font-size: 13px; background: var(--wash); }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0 4px; }
+.stats div { font-size: 13px; color: var(--ink-2); }
+.stats b { display: block; color: var(--ink); font-size: 17px; font-weight: 650; }
+/* legend and charts */
+.legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 6px 0 4px -8px; }
+.key { appearance: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.key:hover { background: var(--wash); }
+.key[aria-pressed="false"] { color: var(--ink-2); }
+.key[aria-pressed="false"] .swatch { opacity: 0.3; }
+.swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; flex: none; }
+.swatch.box { width: 10px; height: 10px; border-radius: 2px; }
+.swatch.dash { height: 0; border-top: 2px dashed var(--ink-2); border-radius: 0; background: none !important; }
+.chart { position: relative; width: 100%; min-height: 60px; }
+.chart svg { display: block; width: 100%; touch-action: pan-y; overflow: visible; }
+.chart svg:focus { outline: none; }
+.chart svg:focus-visible { outline: 2px solid var(--s1); outline-offset: 4px; border-radius: 4px; }
+.chart text { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart text.end { font-size: 12px; }
+.chart .empty { color: var(--ink-2); font-size: 14px; padding: 24px 0; }
+.twin { margin-top: 12px; }
+.tip { position: absolute; z-index: 20; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); padding: 8px 10px; font-size: 13px; min-width: 170px; max-width: 300px; }
+.tip .t-head { font-weight: 600; margin-bottom: 4px; }
+.tip .t-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
+.tip .t-name { color: var(--ink-2); }
+.tip .t-val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* bars */
+.bars { list-style: none; margin: 0; padding: 0; --name-w: 270px; }
+.bars li { margin: 0; }
+.bar-row { appearance: none; border: 0; background: none; color: inherit; font: inherit; width: 100%; display: grid; grid-template-columns: var(--name-w) minmax(0, 1fr); padding: 0; cursor: pointer; text-align: left; border-radius: 6px; }
+.bar-row:hover { background: var(--wash); }
+.bar-row:focus-visible { outline-offset: -2px; }
+.bar-row[aria-pressed="true"] { background: var(--wash); }
+.bar-name { font-size: 13px; padding: 5px 10px 5px 6px; align-self: center; line-height: 1.25; }
+.bar-row[aria-pressed="true"] .bar-name { font-weight: 650; }
+.track { position: relative; height: 30px; }
+.bar { position: absolute; top: 7px; height: 16px; }
+.bar-val { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 2px var(--surface), 0 0 4px var(--surface), 0 0 6px var(--surface); }
+.zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--axis); }
+.ref { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: repeating-linear-gradient(to bottom, var(--ink-2) 0 6px, transparent 6px 10px); }
+.ref-head { display: grid; grid-template-columns: var(--name-w) minmax(0, 1fr); }
+.ref-label { position: relative; height: 20px; font-size: 12px; color: var(--ink-2); }
+.ref-label span { position: absolute; bottom: 2px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .bars { --name-w: 1fr; }
+  .bar-row, .ref-head { grid-template-columns: minmax(0, 1fr); }
+  .ref-head > :first-child { display: none; }
+  .bar-name { padding: 6px 6px 0; }
+  .wrap { padding: 0 14px; }
+  .card { padding: 14px; }
+  .tile-value { font-size: 24px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { padding: 12px; }
+  .opt { display: none; }
+  th, td { padding: 6px 5px; }
+  td .small, th .small { max-width: 17ch; }
+  .phone-only { display: inline; }
+  .wide-only { display: none; }
+}
+footer { border-top: 1px solid var(--ring); color: var(--ink-2); font-size: 13px; padding: 18px 0 32px; }
+footer p { margin: 0 0 8px; max-width: 90ch; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>NSE momentum and the NIFTY 50 strategy lab</h1>
+    <p class="sub">Momentum on the 200 most traded NSE stocks, and sixteen strategies on the NIFTY 50, rebuilt after every trading day from NSE and Yahoo prices. All results are after trading costs.</p>
+    <p class="fresh" id="fresh">Loading the latest files…</p>
+    <div class="notice" id="stale" hidden></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-momentum" aria-controls="panel-momentum" aria-selected="true">Momentum: 200 most traded</button>
+      <button type="button" role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">NIFTY 50 lab</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="panel-momentum" role="tabpanel" aria-labelledby="tab-momentum">
+    <p class="lede" id="w-rule"></p>
+    <div class="tiles" id="w-tiles"></div>
+    <p class="note" id="w-costs"></p>
+
+    <h2>Today</h2>
+    <div class="split">
+      <article class="card">
+        <h3>The book</h3>
+        <p class="meta" id="w-book-meta"></p>
+        <div class="table-wrap" id="w-book"></div>
+      </article>
+      <article class="card trades">
+        <h3 id="w-trades-title">If the month ended today</h3>
+        <p class="meta" id="w-next"></p>
+        <div id="w-trades"></div>
+      </article>
+    </div>
+    <article class="card" style="margin-top:16px">
+      <div class="card-head">
+        <h3>Ranking of the 200 most traded stocks</h3>
+        <div class="toolbar"><input type="search" id="w-search" placeholder="Find a stock" aria-label="Find a stock in the ranking"></div>
+      </div>
+      <p class="meta">By 12-1 month return: the return over the past year, leaving out the latest month. Traded value is the median of the past six months, in ₹ crore a day.</p>
+      <div class="table-wrap tall" id="w-ranking"></div>
+      <button type="button" class="link-btn more" id="w-more" hidden></button>
+    </article>
+
+    <h2>Record</h2>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Period" id="w-periods"></div>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <h3>Growth of ₹1 after costs</h3>
+        <button type="button" class="link-btn" id="w-growth-twin-btn" aria-expanded="false" aria-controls="w-growth-twin">Show as table</button>
+      </div>
+      <p class="meta" id="w-growth-meta"></p>
+      <div class="legend" id="w-legend"></div>
+      <div class="chart" id="w-growth"></div>
+      <div class="table-wrap tall twin" id="w-growth-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <h3>Fall from the previous peak</h3>
+        <button type="button" class="link-btn" id="w-dd-twin-btn" aria-expanded="false" aria-controls="w-dd-twin">Show as table</button>
+      </div>
+      <p class="meta" id="w-dd-meta"></p>
+      <div class="chart" id="w-dd"></div>
+      <div class="table-wrap tall twin" id="w-dd-twin" hidden></div>
+    </article>
+    <article class="card">
+      <h3>Year by year</h3>
+      <p class="meta">Return in each calendar year after costs. The first and the latest year are part years.</p>
+      <div class="table-wrap" id="w-years"></div>
+    </article>
+    <p class="note" id="w-note"></p>
+  </section>
+
+  <section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+    <p class="lede" id="l-lede"></p>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Period" id="l-periods"></div>
+      <label>Strategy <select id="l-strategy"></select></label>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <h3 id="l-bars-title">Yearly return after costs</h3>
+        <button type="button" class="link-btn" id="l-bars-twin-btn" aria-expanded="false" aria-controls="l-bars-twin">Show as table</button>
+      </div>
+      <p class="meta">Pick a bar to follow that strategy below.</p>
+      <div class="legend" aria-hidden="true">
+        <span class="key" style="cursor:default"><span class="swatch box" style="background:var(--s1)"></span>Picked strategy</span>
+        <span class="key" style="cursor:default"><span class="swatch box" style="background:var(--s2)"></span>Equal weight</span>
+        <span class="key" style="cursor:default"><span class="swatch box" style="background:var(--s3)"></span>NIFTY 50 index</span>
+        <span class="key" style="cursor:default"><span class="swatch dash"></span>Equal weight's return</span>
+      </div>
+      <div id="l-bars"></div>
+      <div class="table-wrap twin" id="l-bars-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <h3 id="l-growth-title">Growth of ₹1 after costs</h3>
+        <button type="button" class="link-btn" id="l-growth-twin-btn" aria-expanded="false" aria-controls="l-growth-twin">Show as table</button>
+      </div>
+      <p class="meta" id="l-growth-meta"></p>
+      <div class="legend" id="l-legend"></div>
+      <div class="chart" id="l-growth"></div>
+      <div class="table-wrap tall twin" id="l-growth-twin" hidden></div>
+    </article>
+    <article class="card" id="l-detail"></article>
+    <article class="card">
+      <div class="card-head">
+        <h3 id="l-rank-title">NIFTY 50 ranking today</h3>
+        <div class="toolbar"><input type="search" id="l-search" placeholder="Find a stock" aria-label="Find a stock in the NIFTY 50 ranking"></div>
+      </div>
+      <p class="meta">Ranked by the weekly model's score. Momentum is the 12-1 month return, trend the distance from the 200-day average and volatility yearly; daily says whether the tuned daily model holds the stock. Pick a column to sort.</p>
+      <div class="table-wrap tall" id="l-ranking"></div>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Research, not investment advice. Results before the live start date are backtests: trades at the next open after each decision, with costs per side as stated, and before taxes. Past returns do not predict future ones.</p>
+    <p id="files">Files behind this page:
+      <a href="wide/status.json">wide/status.json</a>, <a href="wide/book.csv">wide/book.csv</a>,
+      <a href="wide/ranking.csv">wide/ranking.csv</a>, <a href="wide/leaderboard.csv">wide/leaderboard.csv</a>,
+      <a href="wide/equity.csv">wide/equity.csv</a>, <a href="status.json">status.json</a>,
+      <a href="ranking_latest.csv">ranking_latest.csv</a>, <a href="leaderboard.csv">leaderboard.csv</a>,
+      <a href="equity.csv">equity.csv</a>.</p>
+    <p>Code and method: <a href="https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy">Multi-Objective Optimized Trading Signal Strategy</a><span id="commit"></span>.</p>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+"use strict";
+
+const REPO = "https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy";
+
+// ---------------------------------------------------------------- helpers
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "style") n.style.cssText = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c instanceof Node ? c : String(c));
+  return n;
+}
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  return n;
+}
+const num = (x) => (x === "" || x == null ? NaN : Number(x));
+const MINUS = "−";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December"];
+
+function pct(x, digits = 1, plus = false) {
+  if (!Number.isFinite(x)) return "–";
+  const r = Math.round(Math.abs(x) * 100 * 10 ** digits) / 10 ** digits;
+  return (r === 0 ? "" : x < 0 ? MINUS : plus ? "+" : "") + r.toFixed(digits) + "%";
+}
+const pts = (x) => (Math.abs(x) * 100).toFixed(1) + " pts";
+const rupees = (x) => (Number.isFinite(x) ? "₹" + x.toFixed(2) : "–");
+const rupeeTick = (x) => "₹" + String(+x.toFixed(2));
+const times = (x) => (Number.isFinite(x) ? x.toFixed(1) + "×" : "–");
+const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inr0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const dayTime = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+
+function fmtDate(d, style) {
+  if (!d) return "";
+  const [y, m, dd] = d.slice(0, 10).split("-").map(Number);
+  if (style === "month") return `${MON[m - 1]} ${y}`;
+  return `${dd} ${(style === "long" ? MONTH : MON)[m - 1]} ${y}`;
+}
+function fmtIST(stamp) {
+  if (!stamp) return "";
+  const iso = stamp.includes("T") ? stamp : stamp.replace(" UTC", "Z").replace(" ", "T");
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return stamp;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(d) + " IST";
+}
+function glyph(up) {
+  return h("span", { class: "glyph " + (up ? "up" : "down"), "aria-hidden": "true", text: up ? "▲" : "▼" });
+}
+function lowerBound(arr, v) {
+  let lo = 0, hi = arr.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid] < v) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+// RFC 4180 CSV: quoted fields may hold commas, quotes and line breaks.
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+    else if (c !== "\r") field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const [head, ...body] = rows;
+  return body.filter((r) => r.length > 1 || r[0] !== "")
+    .map((r) => Object.fromEntries(head.map((k, j) => [k, r[j] ?? ""])));
+}
+// A numeric table with a date column first: {dates, times, cols: {name: Float64Array}}.
+function parseSeries(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(",");
+  const n = lines.length - 1;
+  const dates = new Array(n), t = new Float64Array(n);
+  const cols = head.slice(1).map(() => new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    const parts = lines[i + 1].split(",");
+    dates[i] = parts[0];
+    t[i] = dayTime(parts[0]);
+    for (let j = 1; j < head.length; j++) cols[j - 1][i] = parts[j] === "" || parts[j] == null ? NaN : +parts[j];
+  }
+  return { dates, times: t, cols: Object.fromEntries(head.slice(1).map((k, j) => [k, cols[j]])) };
+}
+
+// ---------------------------------------------------------------- tooltip
+const tip = $("tip");
+function showTip(node, pageX, pageY, preferLeft) {
+  tip.replaceChildren(node);
+  tip.hidden = false;
+  const w = tip.offsetWidth, hgt = tip.offsetHeight;
+  const vw = document.documentElement.clientWidth;
+  let x = preferLeft ? pageX - w - 14 : pageX + 14;
+  if (x + w > window.scrollX + vw - 8) x = pageX - w - 14;
+  if (x < window.scrollX + 8) x = Math.min(window.scrollX + vw - w - 8, pageX + 14);
+  if (x < window.scrollX + 8) x = window.scrollX + 8;
+  tip.style.left = x + "px";
+  tip.style.top = Math.max(window.scrollY + 8, pageY - hgt / 2) + "px";
+}
+function hideTip() { tip.hidden = true; }
+function tipRows(head, rows) {
+  return h("div", null, h("div", { class: "t-head", text: head }),
+    rows.map((r) => h("div", { class: "t-row" },
+      r.color ? h("span", { class: "swatch", style: `background:var(${r.color})` }) : h("span"),
+      h("span", { class: "t-name", text: r.name }), h("span", { class: "t-val", text: r.value }))));
+}
+
+// ---------------------------------------------------------------- tables
+// columns: {key, label, num, head, render(row), value(row), sortable, desc}
+function dataTable(host, columns, opts = {}) {
+  const st = { rows: [], key: opts.sortKey || null, dir: opts.sortDir || 1, filter: "", limit: opts.limit || Infinity };
+  const table = h("table");
+  if (opts.caption) table.append(h("caption", { class: "sr-only", text: opts.caption }));
+  const ths = [];
+  const headRow = h("tr");
+  for (const c of columns) {
+    const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.cls || ""].join(" ").trim() || null;
+    const th = h("th", { scope: "col", class: cls, title: c.title || null });
+    if (opts.sortable !== false && c.sortable !== false) {
+      th.append(h("button", {
+        type: "button", text: c.label,
+        onclick: () => {
+          if (st.key === c.key) st.dir = -st.dir;
+          else { st.key = c.key; st.dir = c.desc ? -1 : 1; }
+          render();
+        },
+      }));
+    } else th.textContent = c.label;
+    ths.push(th);
+    headRow.append(th);
+  }
+  const tbody = h("tbody");
+  table.append(h("thead", null, headRow), tbody);
+  host.replaceChildren(table);
+  const missing = (v) => v == null || v === "" || (typeof v === "number" && !Number.isFinite(v));
+  function visible() {
+    let rows = st.rows;
+    if (st.filter && opts.search) {
+      const f = st.filter.toLowerCase();
+      rows = rows.filter((r) => opts.search(r).toLowerCase().includes(f));
+    }
+    if (st.key) {
+      const c = columns.find((x) => x.key === st.key);
+      const val = c.value || ((r) => r[c.key]);
+      rows = rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => {
+        const x = val(a), y = val(b);
+        if (missing(x)) return missing(y) ? i - j : 1;
+        if (missing(y)) return -1;
+        const d = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return d * st.dir || i - j;
+      }).map(([r]) => r);
+    }
+    return rows;
+  }
+  function render() {
+    columns.forEach((c, i) => {
+      if (c.key === st.key) ths[i].setAttribute("aria-sort", st.dir > 0 ? "ascending" : "descending");
+      else ths[i].removeAttribute("aria-sort");
+    });
+    const rows = visible();
+    const shown = st.filter ? rows : rows.slice(0, st.limit);
+    const frag = document.createDocumentFragment();
+    for (const r of shown) {
+      const tr = h("tr");
+      for (const c of columns) {
+        const v = c.render ? c.render(r) : r[c.key];
+        const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.cls || ""].join(" ").trim() || null;
+        tr.append(h(c.head ? "th" : "td", { scope: c.head ? "row" : null, class: cls },
+          v instanceof Node ? v : v == null ? "" : String(v)));
+      }
+      frag.append(tr);
+      const extra = opts.after && opts.after(r, st);
+      if (extra) frag.append(extra);
+    }
+    if (!shown.length) frag.append(h("tr", null, h("td", { colspan: columns.length, text: opts.empty || "Nothing to show." })));
+    tbody.replaceChildren(frag);
+    if (opts.onRender) opts.onRender(rows.length, shown.length, st);
+  }
+  return {
+    set rows(v) { st.rows = v; render(); },
+    filter(text) { st.filter = text.trim(); render(); },
+    limit(n) { st.limit = n; render(); },
+    state: st,
+  };
+}
+
+// ---------------------------------------------------------------- line chart
+function niceTicks(lo, hi, count) {
+  const span = hi - lo;
+  if (!(span > 0)) return [lo];
+  const raw = span / count, mag = 10 ** Math.floor(Math.log10(raw)), err = raw / mag;
+  const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag;
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function logTicks(lo, hi, count) {
+  if (hi / lo < 2.5) return niceTicks(lo, hi, count);
+  const mantissas = hi / lo < 12 ? [1, 1.5, 2, 3, 4, 5, 6, 8] : [1, 2, 5];
+  let out = [];
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
+    for (const m of mantissas) { const v = +(m * 10 ** e).toPrecision(6); if (v >= lo && v <= hi) out.push(v); }
+  while (out.length > count + 1) out = out.filter((_, i) => i % 2 === 0);
+  return out;
+}
+function timeTicks(t0, t1, maxTicks) {
+  const DAY = 864e5, spanDays = (t1 - t0) / DAY, out = [];
+  if (spanDays < 75) {
+    const step = [1, 2, 7, 14, 28].find((d) => spanDays / d <= maxTicks) || 28;
+    for (let t = t0; t <= t1; t += step * DAY) {
+      const d = new Date(t);
+      out.push({ t, label: `${d.getUTCDate()} ${MON[d.getUTCMonth()]}` });
+    }
+    return out;
+  }
+  const months = spanDays / 30.44;
+  const step = [1, 2, 3, 6, 12, 24, 36, 60, 120].find((m) => months / m <= maxTicks) || 120;
+  const d0 = new Date(t0);
+  let k = d0.getUTCFullYear() * 12 + d0.getUTCMonth() + 1; // the first month start after t0
+  k = Math.ceil(k / step) * step;
+  for (; ; k += step) {
+    const y = Math.floor(k / 12), m = k % 12, t = Date.UTC(y, m, 1);
+    if (t > t1) break;
+    out.push({ t, label: step >= 12 || m === 0 ? String(y) : MON[m] });
+  }
+  return out;
+}
+
+// model: {dates, times, series: [{key, name, color, values}], hidden: Set, scale: "log" | "linear",
+//         fmt, fmtAxis, endLabels, zeroTop, base, label}
+function lineChart(host, height) {
+  const svgEl = s("svg", { role: "img", tabindex: "0" });
+  host.replaceChildren(svgEl);
+  let model = null, width = 0, idx = null, geo = null;
+
+  function update(m) { model = m; idx = null; hideTip(); draw(); }
+  function draw() {
+    svgEl.replaceChildren();
+    if (!model || !width) return;
+    const { times: T, series } = model;
+    const n = T.length;
+    const old = host.querySelector(".empty");
+    if (old) old.remove();
+    if (n < 2) {
+      svgEl.setAttribute("height", 0);
+      host.append(h("div", { class: "empty", text: model.emptyText || "Not enough days yet." }));
+      return;
+    }
+    const small = width < 560;
+    const H = small ? Math.round(height * 0.8) : height;
+    const shown = series.filter((x) => !model.hidden || !model.hidden.has(x.key));
+    let lo = Infinity, hi = -Infinity;
+    for (const x of series) for (const v of x.values) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!Number.isFinite(lo)) return;
+    if (model.scale === "log") {
+      if (hi / lo < 1.02) { lo /= 1.01; hi *= 1.01; }
+      lo /= 1.03; hi *= 1.03;
+    } else {
+      if (model.zeroTop) hi = 0;
+      if (hi - lo < 1e-6) lo -= 0.01;
+      const pad = (hi - lo) * 0.05;
+      lo -= pad; if (!model.zeroTop) hi += pad;
+    }
+    const ticks = model.scale === "log" ? logTicks(lo, hi, small ? 4 : 5) : niceTicks(lo, hi, small ? 4 : 5);
+    const labels = ticks.map(model.fmtAxis);
+    const left = Math.max(...labels.map((l) => l.length)) * 6.4 + 12;
+    // end labels: name and last value at the right end of each line
+    let ends = [];
+    if (model.endLabels && !small) {
+      ends = shown.map((x) => {
+        let i = n - 1;
+        while (i >= 0 && !Number.isFinite(x.values[i])) i--;
+        return i < 0 ? null : { x, i, v: x.values[i], text: x.name, val: model.fmt(x.values[i]) };
+      }).filter(Boolean);
+    }
+    const endW = ends.length ? Math.max(...ends.map((e) => (e.text.length + e.val.length + 1) * 6.6)) + 14 : 0;
+    const right = endW && endW < width * 0.34 ? endW : 14;
+    if (right === 14) ends = [];
+    const top = 10, bottom = 26, pw = width - left - right, ph = H - top - bottom;
+    const t0 = T[0], t1 = T[n - 1];
+    const X = (t) => left + ((t - t0) / (t1 - t0)) * pw;
+    const f = model.scale === "log" ? Math.log : (v) => v;
+    const flo = f(lo), fhi = f(hi);
+    const Y = (v) => top + (1 - (f(v) - flo) / (fhi - flo)) * ph;
+    geo = { left, top, pw, ph, X, Y, H };
+    svgEl.setAttribute("viewBox", `0 0 ${width} ${H}`);
+    svgEl.setAttribute("height", H);
+    svgEl.setAttribute("aria-label", model.label || "");
+
+    const grid = s("g");
+    ticks.forEach((v, k) => {
+      const y = Y(v);
+      const base = model.base != null && Math.abs(v - model.base) < 1e-9;
+      const line = s("line", { x1: left, x2: left + pw, y1: y, y2: y, "stroke-width": 1, "shape-rendering": "crispEdges" });
+      line.style.stroke = base ? "var(--axis)" : "var(--grid)";
+      grid.append(line);
+      const tx = s("text", { x: left - 8, y, dy: "0.32em", "text-anchor": "end" });
+      tx.textContent = labels[k];
+      grid.append(tx);
+    });
+    const axis = s("line", { x1: left, x2: left + pw, y1: top + ph, y2: top + ph, "stroke-width": 1, "shape-rendering": "crispEdges" });
+    axis.style.stroke = "var(--axis)";
+    grid.append(axis);
+    for (const tk of timeTicks(t0, t1, Math.max(2, Math.floor(pw / 62)))) {
+      const x = X(tk.t);
+      if (x < left - 0.5 || x > left + pw + 0.5) continue;
+      const tick = s("line", { x1: x, x2: x, y1: top + ph, y2: top + ph + 4, "stroke-width": 1 });
+      tick.style.stroke = "var(--axis)";
+      const tx = s("text", { x, y: top + ph + 17, "text-anchor": "middle" });
+      tx.textContent = tk.label;
+      grid.append(tick, tx);
+    }
+    svgEl.append(grid);
+
+    const lines = s("g");
+    for (const x of shown) {
+      let d = "", pen = false;
+      for (let i = 0; i < n; i++) {
+        const v = x.values[i];
+        if (!Number.isFinite(v) || (model.scale === "log" && v <= 0)) { pen = false; continue; }
+        d += (pen ? "L" : "M") + X(T[i]).toFixed(1) + "," + Y(v).toFixed(1);
+        pen = true;
+      }
+      const p = s("path", { d, fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+      p.style.stroke = `var(${x.color})`;
+      lines.append(p);
+    }
+    svgEl.append(lines);
+
+    // end dots, then labels pushed apart so they never overlap
+    const dots = s("g");
+    for (const x of shown) {
+      let i = n - 1;
+      while (i >= 0 && !Number.isFinite(x.values[i])) i--;
+      if (i < 0) continue;
+      const c = s("circle", { cx: X(T[i]), cy: Y(x.values[i]), r: 4, "stroke-width": 2 });
+      c.style.fill = `var(${x.color})`;
+      c.style.stroke = "var(--surface)";
+      dots.append(c);
+    }
+    svgEl.append(dots);
+    if (ends.length) {
+      ends.forEach((e) => { e.y = Y(e.v); });
+      ends.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 16);
+      const over = ends[ends.length - 1].y - (top + ph);
+      if (over > 0) ends.forEach((e) => { e.y -= over; });
+      for (let k = ends.length - 2; k >= 0; k--) ends[k].y = Math.min(ends[k].y, ends[k + 1].y - 16);
+      for (const e of ends) {
+        const tx = s("text", { x: left + pw + 10, y: e.y, dy: "0.32em", class: "end" });
+        const a = s("tspan"); a.textContent = e.text + " ";
+        const b = s("tspan", { "font-weight": 600 }); b.textContent = e.val;
+        b.style.fill = "var(--ink)";
+        tx.append(a, b);
+        svgEl.append(tx);
+      }
+    }
+    const overlay = s("rect", { x: left, y: top, width: pw, height: ph, fill: "transparent" });
+    overlay.style.cursor = "crosshair";
+    svgEl.append(overlay);
+    const cross = s("g", { "pointer-events": "none" });
+    svgEl.append(cross);
+    geo.cross = cross;
+    if (idx != null) show(Math.min(idx, n - 1));
+  }
+
+  function show(i) {
+    if (!model || !geo) return;
+    const { times: T, dates, series } = model;
+    idx = i;
+    const { X, Y, top, ph, cross } = geo;
+    cross.replaceChildren();
+    const x = X(T[i]);
+    const v = s("line", { x1: x, x2: x, y1: top, y2: top + ph, "stroke-width": 1 });
+    v.style.stroke = "var(--axis)";
+    cross.append(v);
+    const rows = [];
+    for (const sr of series) {
+      if (model.hidden && model.hidden.has(sr.key)) continue;
+      const val = sr.values[i];
+      if (!Number.isFinite(val)) continue;
+      const c = s("circle", { cx: x, cy: Y(val), r: 4, "stroke-width": 2 });
+      c.style.fill = `var(${sr.color})`;
+      c.style.stroke = "var(--surface)";
+      cross.append(c);
+      rows.push({ name: sr.name, value: model.fmt(val), color: sr.color, v: val });
+    }
+    rows.sort((a, b) => b.v - a.v);
+    const r = svgEl.getBoundingClientRect();
+    const k = r.width / width;
+    showTip(tipRows(fmtDate(dates[i]) + (model.tipNote ? " " + model.tipNote : ""), rows),
+      r.left + window.scrollX + x * k, r.top + window.scrollY + (top + ph / 2) * k, x > geo.left + geo.pw * 0.6);
+  }
+  function fromPointer(e) {
+    if (!model || !geo) return;
+    const r = svgEl.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (width / r.width);
+    if (px < geo.left - 6 || px > geo.left + geo.pw + 6) { hide(); return; }
+    const T = model.times;
+    const t = T[0] + ((px - geo.left) / geo.pw) * (T[T.length - 1] - T[0]);
+    let i = lowerBound(T, t);
+    if (i > 0 && (i >= T.length || t - T[i - 1] < T[i] - t)) i--;
+    show(Math.min(i, T.length - 1));
+  }
+  function hide() { idx = null; if (geo) geo.cross.replaceChildren(); hideTip(); }
+  svgEl.addEventListener("pointermove", fromPointer);
+  svgEl.addEventListener("pointerdown", fromPointer);
+  svgEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  svgEl.addEventListener("blur", hide);
+  svgEl.addEventListener("focus", () => { if (idx == null && model && model.times.length > 1) show(model.times.length - 1); });
+  svgEl.addEventListener("keydown", (e) => {
+    if (!model || model.times.length < 2) return;
+    const n = model.times.length;
+    const step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -21, PageDown: 21 }[e.key];
+    let i = idx == null ? n - 1 : idx;
+    if (step) i = Math.max(0, Math.min(n - 1, i + step));
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = n - 1;
+    else if (e.key === "Escape") { hide(); return; }
+    else return;
+    e.preventDefault();
+    show(i);
+  });
+  new ResizeObserver(() => {
+    const w = Math.round(host.clientWidth);
+    if (w && w !== width) { width = w; draw(); }
+  }).observe(host);
+  return { update };
+}
+
+// A legend whose keys isolate one series; pressing it again shows them all.
+function legend(host, series, hidden, onChange) {
+  host.replaceChildren();
+  const keys = series.map((x) => {
+    const b = h("button", { type: "button", class: "key", "aria-pressed": "true", title: "Show only this line; press again to show all" },
+      h("span", { class: "swatch", style: `background:var(${x.color})` }), x.name);
+    b.addEventListener("click", () => {
+      const alone = series.every((y) => (y.key === x.key) !== hidden.has(y.key));
+      hidden.clear();
+      if (!alone) series.forEach((y) => { if (y.key !== x.key) hidden.add(y.key); });
+      sync();
+      onChange();
+    });
+    host.append(b);
+    return [x.key, b];
+  });
+  function sync() { for (const [k, b] of keys) b.setAttribute("aria-pressed", String(!hidden.has(k))); }
+  sync();
+}
+
+// Values rebased to 1 at the first date on or after `from`, and the window from there.
+function windowFrom(eq, from, keys) {
+  const i0 = from ? lowerBound(eq.dates, from) : 0;
+  const out = { dates: eq.dates.slice(i0), times: eq.times.slice(i0), cols: {} };
+  for (const k of keys) {
+    const src = eq.cols[k];
+    if (!src) continue;
+    const base = src[i0];
+    out.cols[k] = Float64Array.from(src.subarray(i0), (v) => v / base);
+  }
+  return out;
+}
+function drawdowns(values) {
+  let peak = -Infinity;
+  return Float64Array.from(values, (v) => {
+    if (!Number.isFinite(v)) return NaN;
+    if (v > peak) peak = v;
+    return v / peak - 1;
+  });
+}
+// Month-end rows of a window, for the table twin of a growth chart.
+function monthEnds(win) {
+  const out = [];
+  for (let i = 0; i < win.dates.length; i++) {
+    const last = i === win.dates.length - 1 || win.dates[i + 1].slice(0, 7) !== win.dates[i].slice(0, 7);
+    if (last) out.push(i);
+  }
+  return out;
+}
+function twinTable(host, win, series, fmt = rupees, caption = "Growth of ₹1 at each month's last day") {
+  const rows = monthEnds(win).reverse().map((i) => {
+    const r = { date: win.dates[i] };
+    for (const x of series) r[x.key] = win.cols[x.key] ? win.cols[x.key][i] : NaN;
+    return r;
+  });
+  const t = dataTable(host, [
+    { key: "date", label: "Last day of the month", head: true, render: (r) => fmtDate(r.date) },
+    ...series.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => fmt(r[x.key]) })),
+  ], { sortable: false, caption });
+  t.rows = rows;
+}
+function twinToggle(btn, box) {
+  btn.addEventListener("click", () => {
+    const open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Hide table" : "Show as table";
+  });
+}
+// Returns per calendar year: from each year's first open to the next year's first open.
+function yearly(eq, keys) {
+  const out = [];
+  const n = eq.dates.length;
+  let start = 0;
+  for (let i = 1; i <= n; i++) {
+    if (i < n && eq.dates[i].slice(0, 4) === eq.dates[start].slice(0, 4)) continue;
+    const end = i < n ? i : n - 1;
+    const row = { year: eq.dates[start].slice(0, 4), from: eq.dates[start], to: eq.dates[end], partialEnd: i >= n };
+    for (const k of keys) row[k] = eq.cols[k][end] / eq.cols[k][start] - 1;
+    if (end > start) out.push(row);
+    start = i;
+  }
+  return out;
+}
+
+function periodButtons(host, periods, current, onPick) {
+  host.replaceChildren();
+  for (const p of periods) {
+    const b = h("button", { type: "button", "aria-pressed": String(p.key === current), text: p.label });
+    b.addEventListener("click", () => {
+      for (const x of host.children) x.setAttribute("aria-pressed", String(x === b));
+      onPick(p.key);
+    });
+    host.append(b);
+  }
+}
+function periodLabel(title, from) {
+  const m = /^(.*) to today$/.exec(title || "");
+  if (m) return "Since " + m[1];
+  if (!from) return "All";
+  return from.slice(5) === "01-01" ? `Since ${from.slice(0, 4)}` : `Since ${fmtDate(from, "month")}`;
+}
+function failed(host, what, err) {
+  host.replaceChildren(h("p", { class: "error", text: `Could not load ${what}: ${err.message || err}` }));
+}
+
+// ---------------------------------------------------------------- momentum tab
+const WIDE_SERIES = [
+  { key: "momentum", name: "Momentum", color: "--s1" },
+  { key: "equal_weight", name: "Equal weight", color: "--s2" },
+  { key: "below_52w_high", name: "Below 52-week high", color: "--s3" },
+];
+
+function tile(label, value, unit, delta) {
+  return h("div", { class: "tile" },
+    h("div", { class: "tile-label", text: label }),
+    h("div", { class: "tile-value" }, value, unit ? h("span", { class: "unit", text: " " + unit }) : null),
+    delta ? h("div", { class: "tile-delta" }, delta) : null);
+}
+// Difference of two shares in percentage points, from the rounded values shown beside it.
+const shown1 = (x) => Math.round(x * 1000) / 1000;
+function versus(a, b, better, text) {
+  return [glyph(better), `${pts(shown1(a) - shown1(b))} ${text}`];
+}
+
+function renderMomentum(d) {
+  const st = d.wStatus, board = Object.fromEntries(d.wBoard.map((r) => [r.strategy, r]));
+  const m = board.momentum, ew = board.equal_weight;
+  const cost = num(st.cost_per_side);
+  const parsed = /top (\d+) by .* top (\d+)/.exec(st.rule || "") || [];
+  const TOP = num(st.book_size) || num(parsed[1]) || 30, KEEP = num(st.keep_while_in_top) || num(parsed[2]) || 60;
+  $("w-rule").textContent = `The rule: at each month's last close, rank ${st.universe} by 12-1 month return, ` +
+    `hold the top ${TOP} in equal weights, and keep a holding while it stays in the top ${KEEP}. ` +
+    `Trades happen at the next open and pay ${pct(cost, 1)} per side. The 200 are picked again every month ` +
+    `from all NSE stocks of that time, including ones later delisted, so the record has no survivorship bias.`;
+
+  const periods = st.periods || {
+    since_2021: { from: "2021-01-01", title: "2021 to today" },
+    after_study: { from: "2024-07-01", title: "July 2024 to today" },
+    full: { from: d.wEquity.dates[0], title: "July 2011 to today" },
+    live: { from: st.go_live, title: "live" },
+  };
+  // tiles
+  const tiles = $("w-tiles");
+  tiles.replaceChildren();
+  const liveDays = num(m.live_days);
+  if (liveDays > 0) {
+    const r = num(m.live_growth) - 1, re = num(ew.live_growth) - 1;
+    tiles.append(tile(`Live since ${fmtDate(st.go_live)}`, pct(r, 1, true), `in ${liveDays} trading day${liveDays > 1 ? "s" : ""}`,
+      versus(r, re, r >= re, `${r >= re ? "ahead of" : "behind"} equal weight (${pct(re, 1, true)})`)));
+  } else {
+    tiles.append(tile("Live record starts", fmtDate(st.go_live).replace(/ \d{4}$/, ""), st.go_live.slice(0, 4),
+      "Every day from then on is new data the rule has never seen."));
+  }
+  for (const key of ["since_2021", "after_study"]) {
+    const a = num(m[key + "_cagr"]), b = num(ew[key + "_cagr"]);
+    tiles.append(tile(periods[key].title.replace(/^./, (c) => c.toUpperCase()), pct(a), "a year",
+      versus(a, b, a >= b, `${a >= b ? "ahead of" : "behind"} equal weight (${pct(b)})`)));
+  }
+  const dm = num(m.since_2021_max_drawdown), de = num(ew.since_2021_max_drawdown);
+  tiles.append(tile("Worst fall since 2021", pct(dm), null,
+    versus(dm, de, dm >= de, `${dm >= de ? "shallower" : "deeper"} than equal weight (${pct(de)})`)));
+  const turn = num(m.turnover_per_year);
+  $("w-costs").textContent = `CAGR after costs. The book trades about ${turn.toFixed(1)} times its value a year ` +
+    `(buys plus sales), so costs take about ${pct(turn * cost, 1)} a year. Taxes are not included.`;
+
+  // the book
+  const rankBy = new Map(d.wRank.map((r) => [r.symbol, r]));
+  const sells = new Set(st.sells_if_month_ended_today || []);
+  const buys = st.buys_if_month_ended_today || [];
+  const book = d.wBook.map((b) => {
+    const r = rankBy.get(b.symbol);
+    return {
+      symbol: b.symbol, weight: num(b.weight), at: num(b.momentum_12_1),
+      rank: r ? num(r.rank) : NaN, now: r ? num(r.momentum_12_1) : NaN, sell: sells.has(b.symbol),
+    };
+  });
+  $("w-book-meta").textContent = `Decided at the close of ${fmtDate(st.book_decided_on, "long")}: ` +
+    `${book.length} stocks, ${pct(1 / book.length, 2)} each. Rank and 12-1 return are today's; ` +
+    `the last column says what would happen if the month ended today.`;
+  const action = (sell) => (sell ? h("span", null, glyph(false), "Sell") : "Keep");
+  const bookTable = dataTable($("w-book"), [
+    { key: "symbol", label: "Stock", head: true },
+    { key: "rank", label: "Rank", num: true, title: "Rank today among the 200 most traded stocks",
+      render: (r) => (Number.isFinite(r.rank) ? r.rank : h("span", null, h("span", { class: "wide-only", text: "Not in the 200" }), h("span", { class: "phone-only", text: "out", title: "Not among the 200 most traded" }))) },
+    { key: "now", label: "12-1 return", num: true, desc: true, render: (r) => pct(r.now), title: "12-1 month return today" },
+    { key: "at", label: `On ${fmtDate(st.book_decided_on).replace(/ \d{4}$/, "")}`, num: true, desc: true, opt: true, render: (r) => pct(r.at), title: "12-1 month return when the book was decided" },
+    { key: "sell", label: "Month end", value: (r) => (r.sell ? 0 : 1), render: (r) => action(r.sell), title: "What would happen if the month ended today" },
+  ], { sortKey: "rank", caption: "The stocks held now" });
+  bookTable.rows = book;
+
+  // month-end preview
+  const last = st.data_last_day;
+  const [y, mo] = last.split("-").map(Number);
+  const decidedToday = st.book_decided_on === last;
+  $("w-trades-title").textContent = decidedToday ? "Decided today" : `If the month ended on ${fmtDate(last)}`;
+  const nextMonth = decidedToday ? (mo % 12) + 1 : mo;
+  const nextYear = decidedToday && mo === 12 ? y + 1 : y;
+  $("w-next").textContent = decidedToday
+    ? `The book above was decided at today's close and trades at the next open. The next review is at the close of the last trading day of ${MONTH[nextMonth - 1]} ${nextYear}.`
+    : `The book changes only at the month's last close: the last trading day of ${MONTH[nextMonth - 1]} ${nextYear}. ` +
+      `If that were today, these trades would happen at the next open.`;
+  const tradesBox = $("w-trades");
+  tradesBox.replaceChildren();
+  const why = (sym) => {
+    const r = rankBy.get(sym);
+    return r ? `rank ${r.rank}, below the top ${KEEP}` : "no longer among the 200 most traded";
+  };
+  if (!decidedToday) {
+    if (!sells.size && !buys.length) tradesBox.append(h("p", { text: `No trades: every holding is still in the top ${KEEP}.` }));
+    if (sells.size) {
+      tradesBox.append(h("h4", { text: `Sell (${sells.size})` }),
+        h("ul", null, [...sells].map((x) => h("li", null, h("span", null, glyph(false), h("b", { text: x })), h("span", { class: "why", text: why(x) })))));
+    }
+    if (buys.length) {
+      tradesBox.append(h("h4", { text: `Buy (${buys.length})` }),
+        h("ul", null, buys.map((x) => h("li", null, h("span", null, glyph(true), h("b", { text: x })),
+          h("span", { class: "why", text: `rank ${rankBy.get(x) ? rankBy.get(x).rank : "?"}` })))));
+    }
+  }
+
+  // ranking of the 200
+  const rows = d.wRank.map((r) => ({
+    symbol: r.symbol, rank: num(r.rank), mom: num(r.momentum_12_1), value: num(r.median_traded_value_cr),
+    held: r.in_book === "True", act: r.if_month_ended_today || (r.in_book === "True" ? "sell" : ""),
+  }));
+  const actText = { buy: () => h("span", null, glyph(true), "Buy"), sell: () => h("span", null, glyph(false), "Sell"), keep: () => "Keep" };
+  const more = $("w-more");
+  let expanded = false;
+  const LIMIT = 60;
+  const ranking = dataTable($("w-ranking"), [
+    { key: "rank", label: "Rank", num: true },
+    { key: "symbol", label: "Stock", head: true },
+    { key: "mom", label: "12-1 return", num: true, desc: true, render: (r) => pct(r.mom) },
+    { key: "value", label: "Traded a day (₹ cr)", num: true, desc: true, opt: true, render: (r) => inr0.format(r.value) },
+    { key: "held", label: "In the book", opt: true, value: (r) => (r.held ? 0 : 1), render: (r) => (r.held ? "Held" : "") },
+    { key: "act", label: "Month end", title: "What would happen if the month ended today", value: (r) => ({ buy: 0, sell: 1, keep: 2 }[r.act] ?? 3), render: (r) => (actText[r.act] ? actText[r.act]() : "") },
+  ], {
+    sortKey: "rank", limit: LIMIT, search: (r) => r.symbol, caption: "Ranking of the 200 most traded stocks",
+    empty: "No stock matches.",
+    after: (r, state) => {
+      if (state.key !== "rank" || state.dir !== 1 || state.filter) return null;
+      const text = r.rank === TOP ? `Buy line: at month end the book fills up from the top ${TOP}.`
+        : r.rank === KEEP ? `Keep line: a holding ranked below ${KEEP} at month end is sold.` : null;
+      return text ? h("tr", { class: "line" }, h("td", { colspan: 6, text })) : null;
+    },
+    onRender: (total, shown, state) => {
+      more.hidden = !!state.filter || total <= LIMIT;
+      more.textContent = expanded ? `Show the top ${LIMIT} only` : `Show all ${total}`;
+    },
+  });
+  ranking.rows = rows;
+  more.addEventListener("click", () => { expanded = !expanded; ranking.limit(expanded ? Infinity : LIMIT); });
+  $("w-search").addEventListener("input", (e) => ranking.filter(e.target.value));
+
+  // record
+  const eq = d.wEquity;
+  const keys = WIDE_SERIES.filter((x) => eq.cols[x.key]);
+  const options = ["full", "since_2021", "after_study"].filter((k) => periods[k]).map((k) => {
+    const from = k === "full" ? eq.dates[0] : periods[k].from;
+    return { key: k, from, label: periodLabel(periods[k].title, from) };
+  });
+  if (periods.live && eq.dates.length - lowerBound(eq.dates, periods.live.from) >= 2) {
+    options.push({ key: "live", from: periods.live.from, label: "Live" });
+  }
+  const hidden = new Set();
+  const growth = lineChart($("w-growth"), 320);
+  const dd = lineChart($("w-dd"), 220);
+  let current = options.find((o) => o.key === "since_2021") ? "since_2021" : options[0].key;
+  function drawRecord() {
+    const p = options.find((o) => o.key === current);
+    const win = windowFrom(eq, p.from, keys.map((x) => x.key));
+    const series = keys.map((x) => ({ ...x, values: win.cols[x.key] }));
+    const lastI = win.dates.length - 1;
+    const end = (k) => (win.cols[k] ? win.cols[k][lastI] : NaN);
+    $("w-growth-meta").textContent = `₹1 at the open of ${fmtDate(win.dates[0])} was worth ${rupees(end("momentum"))} in momentum ` +
+      `and ${rupees(end("equal_weight"))} in equal weight at the open of ${fmtDate(win.dates[lastI])}. Log scale.`;
+    growth.update({
+      dates: win.dates, times: win.times, series, hidden, scale: "log", base: 1,
+      fmt: rupees, fmtAxis: rupeeTick, endLabels: true,
+      label: `Growth of 1 rupee from ${fmtDate(win.dates[0])}: ` + series.map((x) => `${x.name} ${rupees(x.values[lastI])}`).join(", "),
+    });
+    const dds = series.map((x) => ({ ...x, values: drawdowns(x.values) }));
+    const worst = (k) => Math.min(...(dds.find((x) => x.key === k) || { values: [NaN] }).values.filter(Number.isFinite));
+    $("w-dd-meta").textContent = `Worst fall in this period: ${pct(worst("momentum"))} for momentum, ${pct(worst("equal_weight"))} for equal weight.`;
+    dd.update({
+      dates: win.dates, times: win.times, series: dds, hidden, scale: "linear", zeroTop: true, base: 0,
+      fmt: (v) => pct(v), fmtAxis: (v) => pct(v, 0), endLabels: false,
+      label: "Fall from the previous peak: " + dds.map((x) => `${x.name} worst ${pct(worst(x.key))}`).join(", "),
+    });
+    twinTable($("w-growth-twin"), win, keys);
+    twinTable($("w-dd-twin"), { dates: win.dates, cols: Object.fromEntries(dds.map((x) => [x.key, x.values])) }, keys,
+      (v) => pct(v), "Fall from the previous peak at each month's last day");
+  }
+  legend($("w-legend"), keys, hidden, drawRecord);
+  periodButtons($("w-periods"), options, current, (k) => { current = k; drawRecord(); });
+  drawRecord();
+  twinToggle($("w-growth-twin-btn"), $("w-growth-twin"));
+  twinToggle($("w-dd-twin-btn"), $("w-dd-twin"));
+
+  // year by year
+  const years = yearly(eq, keys.map((x) => x.key));
+  if (years.length && !(years[0].from.slice(5, 7) === "01" && +years[0].from.slice(8) <= 7)) years[0].partialStart = true;
+  const yt = dataTable($("w-years"), [
+    { key: "year", label: "Year", head: true, render: (r) => r.year + (r.partialStart ? ` (from ${fmtDate(r.from).replace(/ \d{4}$/, "")})` : r.partialEnd ? ` (to ${fmtDate(r.to).replace(/ \d{4}$/, "")})` : "") },
+    ...keys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => pct(r[x.key]) })),
+    {
+      key: "diff", label: "Momentum minus equal weight", num: true,
+      render: (r) => {
+        const dlt = r.momentum - r.equal_weight;
+        return h("span", null, glyph(dlt >= 0), pts(dlt));
+      },
+    },
+  ], { sortable: false, caption: "Return in each calendar year" });
+  yt.rows = years.slice().reverse();
+  const full = years.filter((r) => !r.partialStart);
+  const won = full.filter((r) => r.momentum > r.equal_weight).length;
+  $("w-note").textContent = `Momentum beat equal weight in ${won} of the ${full.length} calendar years from ${full.length ? full[0].year : ""}. ` +
+    `Each value is measured at the day's open, when trades happen. Results before ${fmtDate(st.go_live)} are a backtest ` +
+    `on NSE's daily files, adjusted locally for splits, bonuses, dividends, rights and demergers.`;
+}
+
+// ---------------------------------------------------------------- lab tab
+const NIFTY = "nifty50";
+function renderLab(d) {
+  const st = d.lStatus, board = d.lBoard, eq = d.lEquity;
+  const strategies = [...new Set(board.map((r) => r.strategy))];
+  const shortOf = Object.fromEntries(board.map((r) => [r.strategy, r.short || r.title]));
+  const count = strategies.filter((k) => k !== NIFTY).length;
+  const cost = num(st.cost_per_side);
+  $("l-lede").textContent = `The lab runs ${count} strategies every evening on the stocks that were in the NIFTY 50 on each day: ` +
+    `decisions at the close, trades at the next open` + (Number.isFinite(cost) ? `, ${pct(cost, 2)} per side` : "") +
+    `. The tuned ones use settings chosen on 2017 to 2020 data. Equal weight of all members is the yardstick; ` +
+    `the NIFTY 50 line is the price index without dividends or costs.`;
+  // Each period starts at its earliest first day: monthly strategies make their first trade later.
+  const periods = [];
+  for (const r of board) {
+    const p = periods.find((x) => x.key === r.period);
+    if (!p) periods.push({ key: r.period, title: r.period_title, from: r.first_day });
+    else if (r.first_day < p.from) p.from = r.first_day;
+  }
+  periods.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  const state = {
+    period: periods.some((p) => p.key === "since_2021") ? "since_2021" : periods[0].key,
+    strategy: strategies.includes("model_ranking") ? "model_ranking" : strategies.find((k) => k !== "equal_weight"),
+  };
+  const select = $("l-strategy");
+  for (const k of strategies) select.append(h("option", { value: k, text: shortOf[k] }));
+  select.value = state.strategy;
+  select.addEventListener("change", () => { state.strategy = select.value; draw(); });
+  periodButtons($("l-periods"), periods.map((p) => ({ key: p.key, label: periodLabel(p.title, p.from) })), state.period,
+    (k) => { state.period = k; draw(); });
+
+  const colorOf = (k) => (k === state.strategy ? "--s1" : k === "equal_weight" ? "--s2" : k === NIFTY ? "--s3" : "--other");
+  const hidden = new Set();
+  const growth = lineChart($("l-growth"), 300);
+  twinToggle($("l-bars-twin-btn"), $("l-bars-twin"));
+  twinToggle($("l-growth-twin-btn"), $("l-growth-twin"));
+
+  function bars(rows) {
+    const host = $("l-bars");
+    const vals = rows.map((r) => num(r.cagr));
+    let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const span = hi - lo || 0.01;
+    hi += span * 0.16;
+    if (lo < 0) lo -= span * 0.16;
+    const pos = (v) => ((v - lo) / (hi - lo)) * 100;
+    const ewRow = rows.find((r) => r.strategy === "equal_weight");
+    const ref = ewRow ? num(ewRow.cagr) : null;
+    const list = h("ol", { class: "bars", "aria-label": "Yearly return after costs, by strategy" });
+    if (ref != null) {
+      const p = pos(ref);
+      const anchor = p > 70 ? "transform:translateX(-100%);margin-left:-6px" : p < 25 ? "margin-left:6px" : "transform:translateX(-50%)";
+      list.append(h("li", { class: "ref-head", "aria-hidden": "true" }, h("span"),
+        h("div", { class: "ref-label" }, h("span", { style: `left:${p}%;${anchor}`, text: `Equal weight ${pct(ref)}` }))));
+    }
+    for (const r of rows) {
+      const v = num(r.cagr), a = pos(Math.min(0, v)), b = pos(Math.max(0, v));
+      const neg = v < 0;
+      const bar = h("span", { class: "bar", style: `left:${a}%;width:${Math.max(b - a, 0.3)}%;background:var(${colorOf(r.strategy)});border-radius:${neg ? "4px 0 0 4px" : "0 4px 4px 0"}` });
+      const label = h("span", { class: "bar-val", text: pct(v), style: neg ? `right:calc(${100 - a}% + 6px)` : `left:calc(${b}% + 6px)` });
+      const track = h("span", { class: "track" }, h("span", { class: "zero", style: `left:${pos(0)}%` }),
+        ref != null ? h("span", { class: "ref", style: `left:${pos(ref)}%` }) : null, bar, label);
+      const btn = h("button", {
+        type: "button", class: "bar-row", "aria-pressed": String(r.strategy === state.strategy),
+        "aria-label": `${shortOf[r.strategy]}: ${pct(v)} a year`,
+      }, h("span", { class: "bar-name", text: shortOf[r.strategy] }), track);
+      const tipFor = () => {
+        const box = btn.getBoundingClientRect();
+        const tr = track.getBoundingClientRect();
+        const x = tr.left + (tr.width * (neg ? a : b)) / 100;
+        showTip(tipRows(r.title, [
+          { name: "CAGR", value: pct(v) },
+          { name: "Growth of ₹1", value: rupees(num(r.final_multiple)) },
+          { name: "Worst fall", value: pct(num(r.max_drawdown)) },
+          { name: "Sharpe ratio", value: num(r.sharpe).toFixed(2) },
+          { name: "Vs equal weight", value: pct(num(r.vs_equal_weight), 1, true).replace("%", " pts") },
+        ]), x + window.scrollX, box.top + window.scrollY + box.height / 2, false);
+      };
+      btn.addEventListener("mouseenter", tipFor);
+      btn.addEventListener("focus", tipFor);
+      btn.addEventListener("mouseleave", hideTip);
+      btn.addEventListener("blur", hideTip);
+      btn.addEventListener("click", () => { state.strategy = r.strategy; select.value = r.strategy; draw(); btn.focus(); });
+      list.append(h("li", null, btn));
+    }
+    host.replaceChildren(list);
+    const t = dataTable($("l-bars-twin"), [
+      { key: "short", label: "Strategy", head: true, render: (r) => shortOf[r.strategy] },
+      { key: "cagr", label: "CAGR", num: true, desc: true, value: (r) => num(r.cagr), render: (r) => pct(num(r.cagr)) },
+      { key: "vs", label: "Vs equal weight", num: true, desc: true, value: (r) => num(r.vs_equal_weight), render: (r) => pct(num(r.vs_equal_weight), 1, true).replace("%", " pts") },
+      { key: "dd", label: "Worst fall", num: true, desc: true, value: (r) => num(r.max_drawdown), render: (r) => pct(num(r.max_drawdown)) },
+      { key: "sharpe", label: "Sharpe", num: true, desc: true, value: (r) => num(r.sharpe), render: (r) => num(r.sharpe).toFixed(2) },
+      { key: "vol", label: "Volatility", num: true, value: (r) => num(r.ann_vol), render: (r) => pct(num(r.ann_vol)) },
+      { key: "turn", label: "Turnover a year", num: true, value: (r) => num(r.turnover_per_year), render: (r) => (Number.isFinite(num(r.turnover_per_year)) ? times(num(r.turnover_per_year)) : "–") },
+      { key: "cost", label: "Costs a year", num: true, value: (r) => num(r.cost_per_year), render: (r) => pct(num(r.cost_per_year), 2) },
+    ], { sortKey: "cagr", sortDir: -1, caption: "Leaderboard" });
+    t.rows = rows;
+  }
+
+  function detail(row, period) {
+    const box = $("l-detail");
+    const k = row.strategy;
+    const book = (st.books || []).find((b) => b.strategy === k);
+    const stat = (label, value) => h("div", null, label, h("b", { text: value }));
+    box.replaceChildren(
+      h("h3", { text: row.title }),
+      h("p", { class: "meta", text: k === NIFTY ? `${period.title}. A price index: no dividends and no costs.`
+        : (row.tuned === "True" ? "Tuned with NSGA-II on 2017 to 2020. " : "") + `${period.title}, after costs.` }),
+      h("div", { class: "stats" },
+        stat("CAGR", pct(num(row.cagr))),
+        stat("Growth of ₹1", rupees(num(row.final_multiple))),
+        stat("Worst fall", pct(num(row.max_drawdown))),
+        stat("Sharpe ratio", num(row.sharpe).toFixed(2)),
+        stat("Volatility", pct(num(row.ann_vol))),
+        Number.isFinite(num(row.turnover_per_year)) ? stat("Turnover a year", times(num(row.turnover_per_year))) : null,
+        Number.isFinite(num(row.cost_per_year)) ? stat("Costs a year", pct(num(row.cost_per_year), 2)) : null,
+        Number.isFinite(num(row.avg_holdings)) ? stat("Average holdings", num(row.avg_holdings).toFixed(1)) : null),
+      book
+        ? h("div", null,
+          h("h4", { style: "margin:14px 0 2px;font-size:13px;color:var(--ink-2)", text: book.holdings
+            ? `Holds now: ${book.holdings} stock${book.holdings > 1 ? "s" : ""}, ${pct(book.invested, 0)} invested, decided on ${fmtDate(book.decided_on)}`
+            : `Holds nothing now (all cash), decided on ${fmtDate(book.decided_on)}` }),
+          h("div", { class: "chips" }, (book.symbols || []).map((x) => h("span", { class: "chip", text: x }))))
+        : k === NIFTY ? h("p", { class: "meta", text: "An index: there is nothing to hold." }) : null);
+  }
+
+  function draw() {
+    const rows = board.filter((r) => r.period === state.period);
+    const period = periods.find((p) => p.key === state.period);
+    $("l-bars-title").textContent = `Yearly return after costs, ${period.title}`;
+    bars(rows);
+    const row = rows.find((r) => r.strategy === state.strategy) || rows[0];
+    detail(row, period);
+    const keys = [state.strategy, "equal_weight", NIFTY].filter((k, i, a) => a.indexOf(k) === i && eq.cols[k]);
+    const win = windowFrom(eq, period.from, keys);
+    const series = keys.map((k) => ({ key: k, name: shortOf[k], color: colorOf(k), values: win.cols[k] }));
+    for (const k of [...hidden]) if (!keys.includes(k)) hidden.delete(k);
+    legend($("l-legend"), series, hidden, drawGrowth);
+    function drawGrowth() {
+      const lastI = win.dates.length - 1;
+      $("l-growth-title").textContent = `Growth of ₹1 after costs: ${shortOf[state.strategy]}`;
+      $("l-growth-meta").textContent = `From the open of ${fmtDate(win.dates[0])} to the open of ${fmtDate(win.dates[lastI])}. ` +
+        series.map((x) => `${x.name}: ${rupees(x.values[lastI])}`).join(", ") + ". Log scale.";
+      growth.update({
+        dates: win.dates, times: win.times, series, hidden, scale: "log", base: 1,
+        fmt: rupees, fmtAxis: rupeeTick, endLabels: true,
+        label: `Growth of 1 rupee from ${fmtDate(win.dates[0])}: ` + series.map((x) => `${x.name} ${rupees(x.values[lastI])}`).join(", "),
+      });
+      twinTable($("l-growth-twin"), win, series);
+    }
+    drawGrowth();
+  }
+  draw();
+
+  // today's NIFTY 50 ranking
+  const day = d.lRank.length ? d.lRank[0].date : st.ranking_date;
+  $("l-rank-title").textContent = `NIFTY 50 ranking on ${fmtDate(day)}`;
+  const rk = d.lRank.map((r) => ({
+    symbol: r.symbol, company: r.company, industry: r.industry, close: num(r.close), score: num(r.rank_prob),
+    rank: num(r.model_rank), combined: num(r.combined_rank), mom: num(r.momentum), trend: num(r.trend),
+    vol: num(r.volatility), week: num(r.week_return), signal: num(r.signal), sp: num(r.signal_prob),
+  }));
+  const table = dataTable($("l-ranking"), [
+    { key: "rank", label: "Rank", num: true, title: "Rank by the weekly model's score" },
+    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", null, r.symbol, h("span", { class: "small", text: r.company, title: r.company })) },
+    { key: "industry", label: "Industry", opt: true, cls: "wrapcell" },
+    { key: "close", label: "Close (₹)", num: true, desc: true, opt: true, render: (r) => inr.format(r.close) },
+    { key: "score", label: "Model score", num: true, desc: true, render: (r) => r.score.toFixed(3) },
+    { key: "combined", label: "Combined", num: true, opt: true, title: "Rank by the combined score" },
+    { key: "mom", label: "Momentum", num: true, desc: true, opt: true, render: (r) => pct(r.mom) },
+    { key: "trend", label: "Trend", num: true, desc: true, opt: true, render: (r) => pct(r.trend, 1, true) },
+    { key: "vol", label: "Volatility", num: true, opt: true, render: (r) => pct(r.vol, 0) },
+    { key: "week", label: "Past week", num: true, opt: true, render: (r) => pct(r.week, 1, true) },
+    { key: "signal", label: "Daily", desc: true, render: (r) => (r.signal === 1 ? "Hold" : "Out"), title: "Whether the tuned daily model holds the stock after today's close" },
+  ], { sortKey: "rank", search: (r) => r.symbol + " " + r.company + " " + r.industry, caption: "Today's NIFTY 50 ranking", empty: "No stock matches." });
+  table.rows = rk;
+  $("l-search").addEventListener("input", (e) => table.filter(e.target.value));
+}
+
+// ---------------------------------------------------------------- page
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(name, focus) {
+    for (const t of tabs) {
+      const on = t.id === "tab-" + name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) t.focus();
+    }
+    hideTip();
+    if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t.id.slice(4)));
+    t.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      select(tabs[(i + step + tabs.length) % tabs.length].id.slice(4), true);
+    });
+  });
+  const pick = () => select(location.hash === "#lab" ? "lab" : "momentum");
+  window.addEventListener("hashchange", pick);
+  pick();
+}
+
+// Trading days with no file yet, counting each weekday after `last` whose files
+// should be out by now (the job publishes around 7:30 PM IST).
+function daysBehind(last) {
+  const ist = new Date(Date.now() + 5.5 * 3600e3);
+  let end = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
+  if (ist.getUTCHours() < 21) end -= 864e5;
+  let n = 0;
+  for (let t = dayTime(last) + 864e5; t <= end; t += 864e5) {
+    const wd = new Date(t).getUTCDay();
+    if (wd !== 0 && wd !== 6) n++;
+  }
+  return n;
+}
+
+async function fetchFile(path, kind) {
+  const r = await fetch(path, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${path} (HTTP ${r.status})`);
+  const text = await r.text();
+  return kind === "json" ? JSON.parse(text) : kind === "series" ? parseSeries(text) : parseCSV(text);
+}
+
+async function main() {
+  setupTabs();
+  window.addEventListener("scroll", hideTip, { passive: true });
+  const files = {
+    wStatus: ["wide/status.json", "json"], wBoard: ["wide/leaderboard.csv"], wBook: ["wide/book.csv"],
+    wRank: ["wide/ranking.csv"], wEquity: ["wide/equity.csv", "series"],
+    lStatus: ["status.json", "json"], lBoard: ["leaderboard.csv"], lRank: ["ranking_latest.csv"],
+    lEquity: ["equity.csv", "series"],
+  };
+  const names = Object.keys(files);
+  const got = await Promise.allSettled(names.map((k) => fetchFile(...files[k])));
+  const d = {}, errors = {};
+  names.forEach((k, i) => { if (got[i].status === "fulfilled") d[k] = got[i].value; else errors[k] = got[i].reason; });
+  const firstError = (ks) => ks.map((k) => errors[k]).find(Boolean);
+
+  const fresh = [];
+  if (d.wStatus) fresh.push(`Momentum prices to ${fmtDate(d.wStatus.data_last_day)}`);
+  if (d.lStatus) fresh.push(`NIFTY 50 lab to ${fmtDate(d.lStatus.ranking_date)}`);
+  const stamps = [d.wStatus && d.wStatus.generated_utc, d.lStatus && d.lStatus.generated_at_utc].filter(Boolean);
+  const newest = stamps.map((x) => [x, new Date(x.includes("T") ? x : x.replace(" UTC", "Z").replace(" ", "T")).getTime()])
+    .sort((a, b) => b[1] - a[1])[0];
+  $("fresh").textContent = fresh.length
+    ? fresh.join(". ") + "." + (newest ? ` Updated ${fmtIST(newest[0])}.` : "")
+    : location.protocol === "file:"
+      ? "Open this page through a web server, for example: python -m http.server -d live"
+      : "The data files could not be loaded.";
+  const lastDays = [d.wStatus && d.wStatus.data_last_day, d.lStatus && d.lStatus.ranking_date].filter(Boolean).sort();
+  if (lastDays.length) {
+    const behind = daysBehind(lastDays[0]);
+    if (behind >= 2) {
+      const n = $("stale");
+      n.hidden = false;
+      n.replaceChildren(h("strong", { text: "⚠ Not updated: " }),
+        `the oldest files here are from ${fmtDate(lastDays[0])}, ${behind} trading days ago. The daily job may have stopped; see its `,
+        h("a", { href: REPO + "/actions/workflows/daily.yml", text: "recent runs" }), ".");
+    }
+  }
+  if (d.lStatus && d.lStatus.code_commit) {
+    $("commit").replaceChildren(", built from commit ",
+      h("a", { href: `${REPO}/commit/${d.lStatus.code_commit}`, text: d.lStatus.code_commit }));
+  }
+
+  const wide = firstError(["wStatus", "wBoard", "wBook", "wRank", "wEquity"]);
+  if (wide) failed($("panel-momentum"), "the momentum files", wide);
+  else {
+    try { renderMomentum(d); } catch (e) { failed($("panel-momentum"), "the momentum section", e); console.error(e); }
+  }
+  const lab = firstError(["lStatus", "lBoard", "lRank", "lEquity"]);
+  if (lab) failed($("panel-lab"), "the NIFTY 50 lab files", lab);
+  else {
+    try { renderLab(d); } catch (e) { failed($("panel-lab"), "the lab section", e); console.error(e); }
+  }
+}
+main();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+name: Dashboard
+
+# Publishes dashboard/index.html with the files of the daily branch on GitHub Pages,
+# after every daily run and whenever the page changes on main.
+
+on:
+  workflow_run:
+    workflows: ["Daily NIFTY 50 ranking"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["dashboard/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the page
+        uses: actions/checkout@v4
+
+      - name: Check that GitHub Pages publishes from GitHub Actions
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [ "$source" != "workflow" ]; then
+            echo "::notice::GitHub Pages is not set to publish from GitHub Actions yet (Settings > Pages > Source: GitHub Actions), so nothing was deployed."
+          fi
+
+      - name: Put the page next to the daily files
+        if: steps.pages.outputs.source == 'workflow'
+        run: |
+          git fetch --depth 1 origin daily
+          mkdir site
+          git archive FETCH_HEAD | tar -x -C site
+          cp dashboard/index.html site/index.html
+
+      - name: Upload the site
+        if: steps.pages.outputs.source == 'workflow'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        if: steps.pages.outputs.source == 'workflow'
+        id: deployment
+        uses: actions/deploy-pages@v4

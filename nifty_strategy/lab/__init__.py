@@ -10,11 +10,11 @@
 Command line: ``python -m nifty_strategy.lab --help``.
 """
 
-from .engine import latest_book, simulate_weights
+from .engine import growth_at_opens, latest_book, simulate_weights
 from .luck import luck_test, random_twin
 from .scores import Lab, build_lab, live_config, make_lab
 from .strategies import STRATEGIES, Strategy, buffered_top, equal_weight, slots, strategy, top_n
 
 __all__ = ["STRATEGIES", "Lab", "Strategy", "buffered_top", "build_lab", "equal_weight",
-           "latest_book", "live_config", "luck_test", "make_lab", "random_twin",
+           "growth_at_opens", "latest_book", "live_config", "luck_test", "make_lab", "random_twin",
            "simulate_weights", "slots", "strategy", "top_n"]

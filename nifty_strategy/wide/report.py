@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..lab.engine import growth_at_opens
 from .strategy import (
     COST,
     GO_LIVE,
@@ -101,6 +102,8 @@ def write_outputs(
     out.mkdir(parents=True, exist_ok=True)
     board = leaderboard(runs, size, skip)
     board.to_csv(out / "leaderboard.csv", float_format="%.6f")
+    net = pd.DataFrame({k: d["net"] for k, d in runs.items()})
+    growth_at_opens(net, w.dates).to_csv(out / "equity.csv", float_format="%.5g")
     t = targets["momentum"]
     last = t.iloc[-1]
     book = last[last > 0].sort_values(ascending=False, kind="mergesort")
@@ -115,10 +118,13 @@ def write_outputs(
         "data_last_day": str(w.dates[-1].date()),
         "book_decided_on": str(t.index[-1].date()),
         "go_live": GO_LIVE,
+        "periods": {key: {"from": first, "title": title} for key, first, title in PERIODS},
         "cost_per_side": cost,
         "universe": describe(size, skip),
         "rule": f"top {TOP} by 12-1 month return among {describe(size, skip)}, "
         f"kept while in the top {KEEP}",
+        "book_size": TOP,
+        "keep_while_in_top": KEEP,
         "sells_if_month_ended_today": table.attrs["sells_if_month_ended_today"],
         "buys_if_month_ended_today": list(table.index[table["if_month_ended_today"] == "buy"]),
         "universe_members": int(universe.iloc[-1].sum()),

@@ -14,7 +14,7 @@ import pandas as pd
 
 from ..backtest import performance
 from ..universe import members_on, nse_symbol, to_symbol
-from .engine import latest_book, simulate_weights
+from .engine import growth_at_opens, latest_book, simulate_weights
 from .scores import ROOT, Lab
 from .strategies import STRATEGIES
 
@@ -81,9 +81,9 @@ def leaderboard(lab: Lab, runs: dict[str, dict]) -> pd.DataFrame:
         for name, run in runs.items():
             s = STRATEGIES[name]
             rows.append({"period": key, "period_title": title, "strategy": name, "title": s.title,
-                         "tuned": s.tuned, **period_stats(run["daily"], first)})
+                         "short": s.short, "tuned": s.tuned, **period_stats(run["daily"], first)})
         rows.append({"period": key, "period_title": title, "strategy": NIFTY, "title": NIFTY_TITLE,
-                     "tuned": False, **period_stats(nifty, first)})
+                     "short": _short(NIFTY), "tuned": False, **period_stats(nifty, first)})
     board = pd.DataFrame(rows)
     board["through"] = str(lab.dates[-1].date())  # returns run to the open of this day
     ew = board[board["strategy"] == "equal_weight"].set_index("period")["cagr"]
@@ -92,6 +92,15 @@ def leaderboard(lab: Lab, runs: dict[str, dict]) -> pd.DataFrame:
     return (board.assign(_p=board["period"].map(order))
             .sort_values(["_p", "cagr"], ascending=[True, False], kind="mergesort")
             .drop(columns="_p").reset_index(drop=True))
+
+
+def equity_table(lab: Lab, runs: dict[str, dict]) -> pd.DataFrame:
+    """Growth of 1 rupee after costs at each day's open, one column per strategy
+    and one for the NIFTY 50 index, from the first scored day."""
+    nifty = lab.nifty_returns()
+    net = pd.DataFrame({**{name: run["daily"]["net"] for name, run in runs.items()},
+                        NIFTY: nifty[nifty.index >= lab.first_scored]})
+    return growth_at_opens(net, lab.dates)
 
 
 def _pct(x: float, digits: int = 1, sign: bool = False) -> str:
@@ -335,6 +344,7 @@ def write_outputs(out: Path, lab: Lab, runs: dict[str, dict], board: pd.DataFram
     table.to_csv(out / "rankings" / f"{day:%Y-%m-%d}.csv", index=False, float_format="%.6g")
     table.to_csv(out / "ranking_latest.csv", index=False, float_format="%.6g")
     board.to_csv(out / "leaderboard.csv", index=False, float_format="%.6g")
+    equity_table(lab, runs).to_csv(out / "equity.csv", float_format="%.5g")
     (out / "leaderboard.md").write_text(f"# Strategy lab leaderboard, {day:%d %B %Y}\n\n"
                                         + leaderboard_markdown(board))
     held = books(lab, runs)
@@ -354,6 +364,7 @@ def write_outputs(out: Path, lab: Lab, runs: dict[str, dict], board: pd.DataFram
                                          "yfinance_version", "failed", "price_fixes")},
         "stocks_scored_today": int(len(table)),
         "model_seeds": lab.model_seeds,
+        "cost_per_side": lab.cfg.cost_per_side,
         "books": held,
     }
     (out / "status.json").write_text(json.dumps(status, indent=2, default=str) + "\n")

@@ -1,6 +1,8 @@
 # Multi-Objective Optimized Trading Signal Strategy (NIFTY 50)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/blob/main/strategy.ipynb)
+[![Daily run](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/actions/workflows/daily.yml/badge.svg)](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/actions/workflows/daily.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Trading signals for the stocks of the NIFTY 50, built from technical indicators and an XGBoost
 classifier that is retrained every quarter. **NSGA-II**, a multi-objective genetic algorithm,
@@ -20,7 +22,9 @@ after every trading day a scheduled job scores all 50 members, backtests sixteen
 that day and publishes the results on the [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily).
 The same job runs the one rule that passed every test in this project,
 **[momentum on the 200 most traded NSE stocks](#momentum-on-the-200-most-traded-nse-stocks)**,
-on NSE's own daily files for every listed stock since 2010.
+on NSE's own daily files for every listed stock since 2010. The **[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
+all on one page: today's momentum book and month-end trades, both rankings, the live record and the
+lab's leaderboard.
 
 ## Results at a glance
 
@@ -248,12 +252,14 @@ downloads prices up to that day's close and:
    percentiles with equal weights.
 2. **Backtests every strategy in the lab** up to that day with one engine: decisions at the close,
    trades at the next open, 0.15% per side, and only the stocks in the index on each day.
-3. **Publishes** the ranking, what each strategy holds now, the leaderboard and its charts on the
+3. **Publishes** the ranking, what each strategy holds now, the leaderboard, its charts and every
+   strategy's growth day by day (`equity.csv`) on the
    [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily). Every day's ranking is kept in `rankings/`, so a live record builds
    up from 14 December 2026.
 4. **Runs momentum on the 200 most traded NSE stocks** from NSE's own files
    ([below](#momentum-on-the-200-most-traded-nse-stocks)) and publishes it in `wide/` on the same
    branch.
+5. **Updates the [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** ([below](#dashboard)) with the new files.
 
 Both models are averaged over 10 random seeds. With a single seed, the seed alone moved the weekly
 model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data.
@@ -485,9 +491,33 @@ picks the 200 again and publishes in `wide/` on the
 [daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily):
 `book.csv` (the 30 stocks held since the last month end), `ranking.csv` (today's 200 by momentum,
 with what the book would buy, keep and sell if the month ended today), `leaderboard.csv`,
-`status.json` and a short `README.md`. The book changes only at month ends, and its trades happen at
+`equity.csv` (the value of ₹1 in each strategy at every day's open), `status.json` and a short
+`README.md`. The book changes only at month ends, and its trades happen at
 the next open. The rule was written down on 14 December 2026, so its record from 15 December 2026
 on (the `live` columns) is the clean test.
+
+## Dashboard
+
+The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every run:
+
+* **Momentum, 200 most traded:** the live record, the book with each stock's rank today, the trades
+  the rule would make if the month ended today, the ranking of all 200, and the record since 2011,
+  2021 and July 2024: growth of ₹1, falls from the peak and each calendar year against equal weight.
+* **NIFTY 50 lab:** the leaderboard for each period, any strategy's growth against equal weight and
+  the index, what it holds today, and the day's ranking of the 50 members.
+
+![The dashboard on 14 December 2026](results/dashboard.png)
+
+It is one static file, [`dashboard/index.html`](dashboard/index.html), with no libraries: the
+browser reads the CSV and JSON files of the daily branch, and charts and tables are drawn from
+them, in light or dark mode and at any screen size. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
+publishes the page with those files on GitHub Pages after each daily run. To see it on your own
+results:
+
+```bash
+python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
+cp dashboard/index.html live/ && python -m http.server -d live  # open http://localhost:8000
+```
 
 ## Safeguards
 
@@ -514,7 +544,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 134 tests, under a minute
+python -m pytest                    # 135 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -567,11 +597,13 @@ nifty_strategy/
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
-tests/                    134 tests: look-ahead, labels, backtest, universe, rules, luck,
+dashboard/index.html      the dashboard: one static page drawn from the daily files
+tests/                    135 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline
                           and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
-.github/workflows/        the weekday job that publishes the daily branch
+.github/workflows/        the weekday job that publishes the daily branch, and the dashboard's deployment
+LICENSE                   MIT
 ```
 
 ## Limitations

@@ -440,9 +440,16 @@ def test_outputs_name_the_universe_the_cost_and_the_files_not_downloaded(tmp_pat
     runs = {k: strategy.backtest(w, t, u, 0.005) for k, t in targets.items()}
     status = write_outputs(tmp_path, w, u, targets, runs, None, cost=0.005, size=4, skip=2)
     assert status["cost_per_side"] == 0.005
+    assert status["periods"]["live"]["from"] == strategy.GO_LIVE
+    assert (status["book_size"], status["keep_while_in_top"]) == (strategy.TOP, strategy.KEEP)
     assert status["universe"] == "stocks ranked 3-6 by traded value"
     assert status["download"]["not_downloaded"] == ["bhav x"]
     assert "download" not in status["adjustments"]
+    equity = pd.read_csv(tmp_path / "wide" / "equity.csv", index_col="date", parse_dates=True)
+    assert list(equity.columns) == list(targets)
+    growth = (1 + runs["momentum"]["net"]).prod()
+    assert equity["momentum"].iloc[-1] == pytest.approx(growth, rel=1e-4)
+    assert equity.index[-1] == w.dates[-1]  # the value at the latest open
     ranking = pd.read_csv(tmp_path / "wide" / "ranking.csv")
     assert set(ranking["symbol"]) == {"S07", "S06", "S05", "S04"}
     text = (tmp_path / "wide" / "README.md").read_text()
