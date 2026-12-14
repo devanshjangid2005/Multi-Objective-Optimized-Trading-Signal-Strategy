@@ -1,13 +1,14 @@
 """The strategy lab: engine, scores, strategies, reports and the live data fixes."""
 
 import dataclasses
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from nifty_strategy.config import DEFAULT_PARAMS, Config
-from nifty_strategy.data import fix_prices
+from nifty_strategy.data import _frame_for, adjust_for_dividends, fix_prices, snapshot_paths
 from nifty_strategy.lab import (
     STRATEGIES,
     buffered_top,
@@ -126,8 +127,42 @@ def test_live_config_reaches_today_and_keeps_the_research_settings():
     cfg = live_config("2026-12-14")
     assert cfg.end == "2026-12-15" and cfg.start == Config().start
     assert len(cfg.tickers) == 84 and set(Config().tickers) < set(cfg.tickers)
-    assert {k: v for k, v in cfg.to_dict().items() if k not in ("end", "tickers")} == \
-        {k: v for k, v in Config().to_dict().items() if k not in ("end", "tickers")}
+    assert cfg.adjust == "local" and Config().adjust == "yahoo"
+    assert {k: v for k, v in cfg.to_dict().items() if k not in ("end", "tickers", "adjust")} == \
+        {k: v for k, v in Config().to_dict().items() if k not in ("end", "tickers", "adjust")}
+    assert snapshot_paths(cfg, Path("."))[0].name.endswith("_local.csv.gz")
+    assert not snapshot_paths(Config(), Path("."))[0].name.endswith("_local.csv.gz")
+
+
+def test_local_dividend_adjustment_uses_yahoos_factors_and_keeps_exact_ties():
+    days = pd.bdate_range("2024-01-01", periods=6)
+    raw = pd.DataFrame({"open": [100.0, 101.0, 101.0, 99.0, 98.0, 98.0],
+                        "high": [102.0, 102.0, 101.5, 100.0, 99.0, 98.5],
+                        "low": [99.0, 100.0, 100.5, 98.0, 97.0, 97.5],
+                        "close": [101.0, 101.0, 100.0, 98.0, 98.0, 98.0],
+                        "volume": [10.0, 11.0, 12.0, 13.0, 14.0, 15.0],
+                        "dividends": [0.0, 0.0, 2.0, 0.0, 0.0, 0.98]}, index=days)
+    adj = adjust_for_dividends(raw)
+    after_first, after_second = 1 - 2.0 / 101.0, 1 - 0.98 / 98.0
+    factor = [after_first * after_second] * 2 + [after_second] * 3 + [1.0]
+    for col in ("open", "high", "low", "close"):
+        np.testing.assert_allclose(adj[col], raw[col] * factor, rtol=1e-15)
+    assert (adj["volume"] == raw["volume"]).all()
+    # An unchanged close stays exactly unchanged, so ties survive the adjustment.
+    assert adj["close"].iloc[0] == adj["close"].iloc[1] and adj["close"].iloc[3] == adj["close"].iloc[4]
+
+
+def test_a_local_download_frame_reports_its_gap_to_yahoos_adjusted_close():
+    days = pd.bdate_range("2024-01-01", periods=3)
+    cols = pd.MultiIndex.from_product([["X.NS"], ["Open", "High", "Low", "Close", "Adj Close",
+                                                  "Volume", "Dividends", "Stock Splits"]])
+    raw = pd.DataFrame([[10, 11, 9, 10, 9.0000005, 5, 0, 0], [10, 11, 9, 10, 9.0, 5, 0, 0],
+                        [9, 9.5, 8.5, 9, 9.0, 5, 1.0, 0]], index=days, columns=cols, dtype=float)
+    df = _frame_for(raw, "X.NS", "local")
+    assert list(df.columns) == ["date", "open", "high", "low", "close", "volume"]
+    assert df["close"].tolist() == pytest.approx([9.0, 9.0, 9.0], rel=1e-15)
+    assert df.attrs["adj_close_gap"] == pytest.approx(0.5e-6 / 9.0000005, rel=1e-3)
+    assert _frame_for(raw, "X.NS", "yahoo")["close"].tolist() == [10.0, 10.0, 9.0]
 
 
 def test_price_fixes_apply_only_while_the_jump_is_in_the_data():

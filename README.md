@@ -45,6 +45,12 @@ Unseen test period, January 2021 to June 2024, after costs:
 * **Ranking stocks works better than predicting their direction, but not well enough.** The
   weekly ranking matched equal weight (2.18x against 2.17x) with a deeper drawdown. Before costs
   it made 2.91x, so the ranks hold some information, but trading cost about 8% a year.
+* **The tuned results are fragile.** Yahoo's adjusted prices change in about the seventh
+  significant digit from one download to the next. That flips exact ties in a few indicators (an
+  unchanged close, an open at the previous close), and the models amplify it: on two
+  downloads the weekly ranking made 1.76x and 2.13x over this test period and the daily signals
+  1.84x and 1.80x, while buy and hold and the trend rules moved by 0.01x at most. The table above
+  is one draw from that range.
 * **NSE data did not help** either strategy.
 * **Survivorship bias is bigger than any edge found.** Buying and holding today's index list from
   2016 would have made 5.30x by 2024; the stocks really in the index made 3.50x.
@@ -255,23 +261,24 @@ one, with Sharpe ratios, drawdowns, turnover and costs):
 | Momentum top 10 | 15.2% | -1.5% |
 | Low volatility top 10 | 12.3% | 6.8% |
 | Momentum with market filter | 11.6% | -3.0% |
-| Model ranking (tuned) | 11.4% | -4.9% |
 | Market trend rule | 11.3% | 0.2% |
 | NIFTY 50 price index (no dividends, no costs) | 11.0% | 3.3% |
-| Stock trend rule | 10.8% | -0.1% |
-| Daily model (tuned) | 10.1% | -1.0% |
-| Combined score top 10 | 9.3% | -6.4% |
+| Stock trend rule | 10.4% | -0.1% |
+| Combined score top 10 | 9.9% | -4.0% |
+| Daily model (tuned) | 9.2% | -0.7% |
+| Model ranking (tuned) | 9.0% | -7.6% |
 | Weekly reversal | 8.3% | -3.9% |
 
 ![Leaderboard](results/lab_leaderboard.png)
 
 * **July 2024 to today is out of sample for everything in the lab**: every setting was fixed with
-  data up to June 2024. Over these two and a half years both tuned models lost money while equal
-  weight made 6.5% a year and the NIFTY 50 3.3%. The study's conclusion holds on new data: the
-  models do not beat holding the index members.
-* On 2021 to mid-2024 the lab reproduces the study's numbers from fresh data (weekly ranking 2.13x
-  against 2.18x, daily model 1.80x against 1.85x), which checks the engine against the study's own
-  backtests.
+  data up to June 2024. Over these two and a half years both tuned models lost money (7.6% and
+  0.7% a year) while equal weight made 6.5% a year and the NIFTY 50 3.3%. The study's conclusion
+  holds on new data: the models do not beat holding the index members.
+* Given the same scores, the lab's engine gives exactly the study's weekly-ranking backtest
+  (`tests/test_lab.py`). On 2021 to mid-2024 the lab's weekly ranking made 2.00x and its daily model 1.70x, against the
+  study's 2.18x and 1.85x, a gap of the size that tiny price differences alone produce (see
+  [Results at a glance](#results-at-a-glance)).
 * Differences of a few percent a year over two or three years are within the noise; the leaderboard
   ranks results, it does not prove that one strategy is better.
 
@@ -292,7 +299,7 @@ between, and refuses any stock that was not in the index on the decision date. `
 gives any score as a dates x stocks table: `rank_prob`, `signal`, `momentum`, `trend`,
 `volatility`, `week_return`, `combined` and their percentiles `pct_*`.
 
-**Keeping the index list current.** `universe.py` now runs to today, with the changes of September
+**Keeping the index list current.** `universe.py` runs to today, with the changes of September
 2024, March 2025, September 2025 and September 2026 from NSE Indices' press releases. The daily job
 compares the list with NSE Indices' constituent file and fails, so GitHub emails the owner, when the
 index changes; the new change then goes into `CHANGES` (announcements come about four weeks ahead).
@@ -302,6 +309,14 @@ October 2025, and Hindustan Unilever, December 2025), which would read as one-da
 1.6%, and applies Trent's June 2026 share adjustment only back to January 2026, a false 33% drop.
 `PRICE_FIXES` in `data.py` corrects these, using NSE's own prices; every member's move of more than
 8% since July 2024 was checked against NSE's daily bhavcopy.
+
+**Prices that repeat exactly.** The lab adjusts for dividends itself, from Yahoo's unadjusted
+prices and dividend amounts, which come back identical on every download: each dividend multiplies
+every earlier price by 1 minus the dividend over the previous close, the factor behind Yahoo's
+adjusted close. The result matches Yahoo's adjusted close to within one part in a million, apart
+from two dividends Yahoo's series leaves out (Ambuja Cements and GAIL, March 2015). Two downloads
+give byte-identical files, so a day's ranking and leaderboard repeat exactly on any machine. The
+study keeps Yahoo's adjusted prices, from the snapshot its results were computed on.
 
 ## Safeguards
 
@@ -326,7 +341,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 96 tests, under a minute
+python -m pytest                    # 98 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (a minute)
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
@@ -334,8 +349,9 @@ python -m nifty_strategy --retune   # also re-runs the NSGA-II searches (about 2
 ```
 
 Prices are downloaded once into `data/` (not committed) and every later run reads that snapshot,
-so results repeat exactly. A fresh download can move them slightly, because Yahoo re-adjusts old
-prices after each dividend. The NSE download resumes where it stopped and records the few days NSE
+so results repeat exactly. The study uses Yahoo's adjusted prices, and a fresh download of those
+moves the tuned models' results (see [Results at a glance](#results-at-a-glance)); the lab adjusts
+prices itself, so its downloads repeat exactly. The NSE download resumes where it stopped and records the few days NSE
 does not have.
 
 ## Project structure
@@ -365,7 +381,7 @@ nifty_strategy/
         strategies.py     the lab's strategies and the helpers to write one
         report.py         leaderboard, charts and the daily files
         __main__.py       python -m nifty_strategy.lab
-tests/                    96 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    98 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch

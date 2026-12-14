@@ -52,8 +52,11 @@ EXACT_FLOATS = {} if int(pd.__version__.split(".")[0]) >= 3 else {"float_precisi
 # Download
 # --------------------------------------------------------------------------
 
-def _frame_for(raw: pd.DataFrame, symbol: str) -> pd.DataFrame | None:
-    """Pull one symbol out of a yfinance download as a long frame."""
+def _frame_for(raw: pd.DataFrame, symbol: str, adjust: str = "yahoo") -> pd.DataFrame | None:
+    """Pull one symbol out of a yfinance download as a long frame. With
+    ``adjust="local"`` the prices are adjusted for dividends here
+    (``adjust_for_dividends``) and ``attrs["adj_close_gap"]`` holds the largest
+    relative gap between that close and Yahoo's own adjusted close."""
     if isinstance(raw.columns, pd.MultiIndex):
         if symbol not in raw.columns.get_level_values(0):
             return None
@@ -63,38 +66,78 @@ def _frame_for(raw: pd.DataFrame, symbol: str) -> pd.DataFrame | None:
     df.columns = [str(c).lower() for c in df.columns]
     if not set(PRICE_COLS + ["volume"]).issubset(df.columns):
         return None
+    gap = None
+    if adjust == "local":
+        df = adjust_for_dividends(df.sort_index())
+        if "adj close" in df.columns:
+            rel = (df["close"] / df["adj close"] - 1).abs()
+            gap = float(rel.max()) if rel.notna().any() else None
     df = df[PRICE_COLS + ["volume"]]
     df = df.dropna(how="all")  # dates on which this symbol has no data at all
     if df.empty:
         return None
     df.index.name = "date"
-    return df.reset_index()
+    df = df.reset_index()
+    df.attrs["adj_close_gap"] = gap
+    return df
+
+
+def adjust_for_dividends(df: pd.DataFrame) -> pd.DataFrame:
+    """Adjust one symbol's split-adjusted OHLC (rows sorted by date, a
+    ``dividends`` column) for dividends with the factors behind Yahoo's
+    adjusted close: a dividend D paid from day t multiplies every price before
+    t by 1 - D / (the last close before t). Volume is left as it is."""
+    div = (df["dividends"] if "dividends" in df.columns
+           else pd.Series(0.0, index=df.index)).fillna(0.0)
+    step = 1.0 - div / df["close"].ffill().shift(1)
+    use = (div > 0) & (step > 0)
+    if ((div > 0) & ~use).any():
+        log.warning("Dividends without a usable earlier close were not applied: %s",
+                    ", ".join(str(d)[:10] for d in df.index[(div > 0) & ~use]))
+    step = step.where(use, 1.0)
+    factor = step.iloc[::-1].cumprod().iloc[::-1].shift(-1, fill_value=1.0)
+    out = df.copy()
+    out[PRICE_COLS] = df[PRICE_COLS].mul(factor, axis=0)
+    return out
+
+
+def _yahoo_download(symbols: list[str], cfg: Config) -> pd.DataFrame:
+    """yfinance download in the configured adjustment mode: Yahoo's adjusted
+    prices, or unadjusted prices with the dividends to adjust them here."""
+    import yfinance as yf
+
+    if cfg.adjust not in ("yahoo", "local"):
+        raise ValueError(f"adjust must be 'yahoo' or 'local', not {cfg.adjust!r}")
+    local = cfg.adjust == "local"
+    return yf.download(symbols, start=cfg.start, end=cfg.end, auto_adjust=not local,
+                       actions=local, group_by="ticker", progress=False, threads=True)
 
 
 def download_raw(cfg: Config) -> tuple[pd.DataFrame, dict]:
     """Download daily OHLCV for ``cfg.tickers`` from Yahoo Finance.
 
-    Prices are split- and dividend-adjusted (``auto_adjust=True``, set
-    explicitly). Symbols that return nothing are retried once on their own and
-    then reported as failed; they are never silently dropped.
+    Prices are split- and dividend-adjusted: by Yahoo (``cfg.adjust="yahoo"``,
+    ``auto_adjust=True``) or here from Yahoo's unadjusted prices and dividends
+    (``"local"``). Symbols that return nothing are retried once on their own
+    and then reported as failed; they are never silently dropped.
     """
     import yfinance as yf
 
     symbols = {t: cfg.yahoo_symbol(t) for t in cfg.tickers}
-    kwargs = dict(start=cfg.start, end=cfg.end, auto_adjust=True, actions=False,
-                  group_by="ticker", progress=False, threads=True)
-    raw = yf.download(list(symbols.values()), **kwargs)
+    raw = _yahoo_download(list(symbols.values()), cfg)
 
-    frames, failed = [], []
+    frames, failed, gaps = [], [], {}
     for ticker, symbol in symbols.items():
-        df = _frame_for(raw, symbol)
+        df = _frame_for(raw, symbol, cfg.adjust)
         if df is None:
             log.warning("%s (%s): no data in batch download, retrying alone", ticker, symbol)
-            df = _frame_for(yf.download([symbol], **kwargs), symbol)
+            df = _frame_for(_yahoo_download([symbol], cfg), symbol, cfg.adjust)
         if df is None:
             log.error("%s (%s): download failed, ticker excluded", ticker, symbol)
             failed.append(ticker)
             continue
+        if df.attrs.get("adj_close_gap") is not None:
+            gaps[ticker] = df.attrs["adj_close_gap"]
         df["ticker"] = ticker
         frames.append(df[COLS])
 
@@ -107,11 +150,17 @@ def download_raw(cfg: Config) -> tuple[pd.DataFrame, dict]:
         "downloaded_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         "start": cfg.start,
         "end_exclusive": cfg.end,
-        "auto_adjust": True,
+        "auto_adjust": cfg.adjust == "yahoo",
+        "adjust": cfg.adjust,
         "requested": list(cfg.tickers),
         "aliases": {t: s for t, s in symbols.items() if t != s},
         "failed": failed,
     }
+    if gaps:
+        # How far the local adjustment is from Yahoo's adjusted close (Yahoo
+        # rounds its adjusted prices to about seven significant digits).
+        meta["adj_close_gap_max"] = max(gaps.values())
+        meta["adj_close_gap_over_1e-5"] = {t: g for t, g in gaps.items() if g > 1e-5}
     return long, meta
 
 
@@ -124,9 +173,13 @@ def tickers_tag(tickers) -> str:
     return hashlib.sha256(",".join(tickers).encode()).hexdigest()[:8]
 
 
+def _mode_suffix(cfg: Config) -> str:
+    return "" if cfg.adjust == "yahoo" else f"_{cfg.adjust}"
+
+
 def snapshot_paths(cfg: Config, root: Path) -> tuple[Path, Path]:
     name = f"prices_{cfg.start}_{cfg.end}_{len(cfg.tickers)}t_{tickers_tag(cfg.tickers)}"
-    base = Path(root) / cfg.data_dir / name
+    base = Path(root) / cfg.data_dir / (name + _mode_suffix(cfg))
     return base.with_suffix(".csv.gz"), base.with_suffix(".meta.json")
 
 
@@ -172,12 +225,16 @@ def load_prices(cfg: Config, root: Path = Path("."), refresh: bool = False,
     if meta.get("requested") is not None and list(meta["requested"]) != list(cfg.tickers):
         raise ValueError(f"{csv_path.name} was downloaded for a different ticker list; "
                          "delete it or run with --refresh")
+    if meta.get("adjust", "yahoo") != cfg.adjust:
+        raise ValueError(f"{csv_path.name} holds {meta.get('adjust', 'yahoo')}-adjusted prices, "
+                         f"not {cfg.adjust}; delete it or run with --refresh")
     log.info("Price snapshot %s (sha256 %s)", csv_path.name, meta["sha256"][:12])
     raw, fixes = fix_prices(raw)
     prices, quality = clean_prices(raw)
     quality["price_fixes"] = fixes
     quality.update({k: meta.get(k) for k in ("sha256", "downloaded_at_utc", "yfinance_version",
                                               "failed", "aliases", "requested")})
+    quality["adjust"] = meta.get("adjust", "yahoo")
     quality["snapshot"] = str(csv_path)
     return prices, quality
 
@@ -301,7 +358,7 @@ MARKET_COLS = ["date", "symbol", *PRICE_COLS]
 
 
 def market_paths(cfg: Config, root: Path) -> tuple[Path, Path]:
-    base = Path(root) / cfg.data_dir / f"market_{cfg.start}_{cfg.end}"
+    base = Path(root) / cfg.data_dir / f"market_{cfg.start}_{cfg.end}{_mode_suffix(cfg)}"
     return base.with_suffix(".csv.gz"), base.with_suffix(".meta.json")
 
 
@@ -322,12 +379,10 @@ def load_market(cfg: Config, root: Path = Path("."), refresh: bool = False,
         import yfinance as yf
 
         log.info("Downloading %s from Yahoo Finance", ", ".join(cfg.market_symbols))
-        raw = yf.download(list(cfg.market_symbols), start=cfg.start, end=cfg.end,
-                          auto_adjust=True, actions=False, group_by="ticker",
-                          progress=False, threads=True)
+        raw = _yahoo_download(list(cfg.market_symbols), cfg)
         frames, failed = [], []
         for symbol in cfg.market_symbols:
-            df = _frame_for(raw, symbol)
+            df = _frame_for(raw, symbol, cfg.adjust)
             if df is None:
                 failed.append(symbol)
                 continue
@@ -338,7 +393,7 @@ def load_market(cfg: Config, root: Path = Path("."), refresh: bool = False,
         meta = {"source": "Yahoo Finance via yfinance",
                 "yfinance_version": getattr(yf, "__version__", "unknown"),
                 "downloaded_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-                "start": cfg.start, "end_exclusive": cfg.end,
+                "start": cfg.start, "end_exclusive": cfg.end, "adjust": cfg.adjust,
                 "requested": list(cfg.market_symbols), "failed": failed}
         write_snapshot(pd.concat(frames, ignore_index=True), meta, csv_path, meta_path)
     raw, meta = read_snapshot(csv_path, meta_path)

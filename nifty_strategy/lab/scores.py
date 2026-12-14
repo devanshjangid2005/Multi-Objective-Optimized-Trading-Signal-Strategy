@@ -67,12 +67,13 @@ COMBINED_OF = ("model", "momentum", "trend", "low_vol")
 
 def live_config(today=None, **overrides) -> Config:
     """The study's settings with prices up to ``today`` (default: today's date
-    in India) for every stock that has been a member since 2015."""
+    in India) for every stock that has been a member since 2015, adjusted for
+    dividends locally so that every download gives the same scores."""
     day = (pd.Timestamp(today) if today is not None
            else pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)).normalize()
     end = (day + pd.Timedelta(days=1)).strftime("%Y-%m-%d")  # Yahoo's end is exclusive
     tickers = tuple(to_ticker(s) for s in symbols_between(STUDY_START, end))
-    return Config(end=end, tickers=tickers, **overrides)
+    return Config(**{"end": end, "tickers": tickers, "adjust": "local", **overrides})
 
 
 def tuned_params(root: Path = ROOT, results_dir: str = "results") -> tuple[dict, dict]:

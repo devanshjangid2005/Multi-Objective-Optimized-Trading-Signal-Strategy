@@ -350,8 +350,8 @@ def write_outputs(out: Path, lab: Lab, runs: dict[str, dict], board: pd.DataFram
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "code_commit": _git_commit(root),
         "index_list_check": check,
-        "prices": {k: q.get(k) for k in ("sha256", "downloaded_at_utc", "yfinance_version",
-                                         "failed", "price_fixes")},
+        "prices": {k: q.get(k) for k in ("sha256", "adjust", "downloaded_at_utc",
+                                         "yfinance_version", "failed", "price_fixes")},
         "stocks_scored_today": int(len(table)),
         "books": held,
     }
@@ -392,8 +392,9 @@ def daily_readme(lab: Lab, table: pd.DataFrame, board: pd.DataFrame, held: list[
         "momentum, trend and low volatility). **Daily signal** is the tuned daily model's "
         "long/flat call for the next open.", "",
         "This is a research tool. The model's edge in testing was small (rank correlation "
-        "about 0.02 with the next week's returns), so read the ranks as weak evidence, not as "
-        "a buy list.", "",
+        "about 0.02 with the next week's returns), and changes in the seventh digit of the "
+        "input prices reorder its top picks, so read the ranks as weak evidence, not as a buy "
+        "list.", "",
         "| # | Symbol | Company | Model | Combined | Momentum | Trend | Low vol | Reversal | "
         "Daily signal |",
         "|---:|---|---|---:|---:|---:|---:|---:|---:|:---:|"]

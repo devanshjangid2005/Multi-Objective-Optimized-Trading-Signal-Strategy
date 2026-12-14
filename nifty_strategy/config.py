@@ -50,6 +50,14 @@ class Config:
     tickers: tuple[str, ...] = TICKERS
     aliases: tuple[tuple[str, str], ...] = ALIASES
     market_symbols: tuple[str, ...] = MARKET_SYMBOLS
+    # Dividend adjustment. "yahoo": Yahoo's adjusted prices. "local": Yahoo's
+    # unadjusted (split-adjusted) prices and dividends, adjusted in data.py
+    # with the same factors. Yahoo's adjusted prices differ in about the
+    # seventh significant digit from one download to the next, which is enough
+    # to break exact ties (an unchanged close, an open at the previous close)
+    # in some indicators; locally adjusted prices are the same on every
+    # download. The study's snapshot uses Yahoo's; the lab adjusts locally.
+    adjust: str = "yahoo"
     # Trade only the stocks in the index on each date (False: every ticker
     # with data, e.g. for synthetic test data).
     point_in_time: bool = True
