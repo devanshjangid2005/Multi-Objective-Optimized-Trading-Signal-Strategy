@@ -1,8 +1,8 @@
-"""Point-in-time NIFTY 50 membership, January 2015 to June 2024.
+"""Point-in-time NIFTY 50 membership, from January 2015 to today.
 
 Testing today's index list on past years keeps only the companies that did well
 enough to still be in the index, which flatters every result (survivorship
-bias). This module rebuilds the list in force on every date from the June 2024
+bias). This module rebuilds the list in force on every date from the latest
 composition and the dated changes announced by NSE Indices, so that on each day
 only the stocks that were really in the index can be traded.
 
@@ -13,8 +13,10 @@ events a few days ahead), so the list in force on a date was public on that
 date.
 
 Sources: NSE Indices (IISL) press releases on index changes, cross-checked with
-news reports and the NIFTY 50 Wikipedia article. The checks in
-``compositions()`` fail loudly if the list of changes is inconsistent.
+news reports and the NIFTY 50 Wikipedia article, and NSE Indices' list of
+current constituents (ind_nifty50list.csv). The checks in ``compositions()``
+fail loudly if the list of changes is inconsistent. When NSE Indices announces
+a change, add it to ``CHANGES`` and update ``NIFTY50_LATEST``.
 """
 
 from __future__ import annotations
@@ -26,8 +28,25 @@ import pandas as pd
 
 FIRST_DATE = "2015-01-01"
 
-# The composition after the last change below (in force from 28 March 2024 to
-# the end of June 2024), as NSE symbols.
+# The composition after the last change below (in force from 30 September
+# 2026), as the symbols used in this project. It is NSE Indices' constituent
+# list of 14 December 2026, with Tata Motors' passenger-vehicle company under
+# its older symbol TATAMOTORS (see NSE_SYMBOL_NOW).
+NIFTY50_LATEST: tuple[str, ...] = (
+    "ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK",
+    "BAJAJ-AUTO", "BAJAJFINSV", "BAJFINANCE", "BEL", "BHARTIARTL",
+    "BSE", "CIPLA", "COALINDIA", "DRREDDY", "EICHERMOT",
+    "ETERNAL", "GRASIM", "HCLTECH", "HDFCBANK", "HDFCLIFE",
+    "HINDALCO", "HINDUNILVR", "ICICIBANK", "INDIGO", "INFY",
+    "ITC", "JIOFIN", "JSWSTEEL", "KOTAKBANK", "LT",
+    "M&M", "MARUTI", "MAXHEALTH", "NESTLEIND", "NTPC",
+    "ONGC", "POWERGRID", "RELIANCE", "SBILIFE", "SBIN",
+    "SHRIRAMFIN", "SUNPHARMA", "TATACONSUM", "TATAMOTORS", "TATASTEEL",
+    "TCS", "TECHM", "TITAN", "TRENT", "ULTRACEMCO",
+)
+
+# The composition in force from 28 March 2024 to 29 September 2024, which
+# covers the end of the research period (June 2024).
 NIFTY50_JUNE_2024: tuple[str, ...] = (
     "ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK",
     "BAJAJ-AUTO", "BAJFINANCE", "BAJAJFINSV", "BPCL", "BHARTIARTL",
@@ -41,11 +60,18 @@ NIFTY50_JUNE_2024: tuple[str, ...] = (
     "TATASTEEL", "TECHM", "TITAN", "ULTRACEMCO", "WIPRO",
 )
 
+# Project symbol -> the NSE symbol it trades under today, where they differ.
+# Tata Motors demerged its commercial-vehicle business in October 2025; the
+# listed company that stayed in the index (passenger vehicles) trades as TMPV.
+NSE_SYMBOL_NOW: dict[str, str] = {"TATAMOTORS": "TMPV"}
+
 # (effective date, removed, added). From 1 April 2016 to 28 September 2017 the
 # index held 51 securities, because Tata Motors' DVR shares were included next
-# to its ordinary shares. The temporary Jio Financial Services entry after the
-# Reliance demerger (July-August 2023) had no price before listing and is left
-# out.
+# to its ordinary shares. Companies spun off from a member join the index for a
+# few days around their listing (Jio Financial Services in 2023, TML Commercial
+# Vehicles in 2025); those temporary entries have no price before they list and
+# are left out. Zomato joined in March 2025 and was renamed Eternal soon after;
+# it is listed under its current symbol.
 CHANGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("2015-03-27", ("DLF", "JINDALSTEL"), ("IDEA", "YESBANK")),
     ("2015-05-29", ("IDFC",), ("BOSCHLTD",)),
@@ -66,6 +92,10 @@ CHANGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("2022-09-30", ("SHREECEM",), ("ADANIENT",)),
     ("2023-07-13", ("HDFC",), ("LTIM",)),
     ("2024-03-28", ("UPL",), ("SHRIRAMFIN",)),
+    ("2024-09-30", ("DIVISLAB", "LTIM"), ("BEL", "TRENT")),
+    ("2025-03-28", ("BPCL", "BRITANNIA"), ("ETERNAL", "JIOFIN")),
+    ("2025-09-30", ("HEROMOTOCO", "INDUSINDBK"), ("INDIGO", "MAXHEALTH")),
+    ("2026-09-30", ("WIPRO",), ("BSE",)),
 )
 
 
@@ -83,7 +113,7 @@ def compositions() -> tuple[tuple[pd.Timestamp, frozenset[str]], ...]:
     """(first day in force, members) for every period, oldest first.
 
     Built by undoing the changes one by one, newest first, starting from the
-    June 2024 list. Each step checks that the stocks added on that date are in
+    latest list. Each step checks that the stocks added on that date are in
     the list after it and the stocks removed are not, and every list must hold
     50 stocks (51 with the Tata Motors DVR), so a wrong or missing entry in
     ``CHANGES`` raises instead of producing a wrong list.
@@ -91,9 +121,9 @@ def compositions() -> tuple[tuple[pd.Timestamp, frozenset[str]], ...]:
     dates = [pd.Timestamp(d) for d, _, _ in CHANGES]
     if dates != sorted(dates) or len(set(dates)) != len(dates):
         raise ValueError("CHANGES must be in date order with one entry per date")
-    current = set(NIFTY50_JUNE_2024)
+    current = set(NIFTY50_LATEST)
     if len(current) != 50:
-        raise ValueError("the June 2024 list must hold 50 distinct symbols")
+        raise ValueError("the latest list must hold 50 distinct symbols")
     periods = []
     for (date, removed, added) in reversed(CHANGES):
         if not set(added) <= current:
@@ -122,9 +152,28 @@ def members_on(date) -> frozenset[str]:
     return current
 
 
+def symbols_between(start, end=None) -> list[str]:
+    """Every symbol that was a member on at least one day in [start, end)
+    (``end`` None: up to today), sorted."""
+    lo = pd.Timestamp(start)
+    hi = pd.Timestamp(end) if end is not None else None
+    comps = compositions()
+    out: set[str] = set()
+    for i, (first, members) in enumerate(comps):
+        until = comps[i + 1][0] if i + 1 < len(comps) else None
+        if (until is None or until > lo) and (hi is None or first < hi):
+            out |= members
+    return sorted(out)
+
+
 def all_symbols() -> list[str]:
     """Every symbol that was a member at any time since ``FIRST_DATE``."""
-    return sorted(set().union(*(m for _, m in compositions())))
+    return symbols_between(FIRST_DATE)
+
+
+def nse_symbol(symbol: str) -> str:
+    """The NSE symbol a stock trades under today (project symbol otherwise)."""
+    return NSE_SYMBOL_NOW.get(symbol, symbol)
 
 
 def membership_intervals() -> pd.DataFrame:

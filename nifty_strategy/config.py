@@ -5,12 +5,15 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from .universe import all_symbols, to_ticker
+from .universe import symbols_between, to_ticker
 
-# Every stock that was in the NIFTY 50 at any time from January 2015 to June
-# 2024. Each day only the members in force that day are traded (see
-# universe.py), so the backtest has no survivorship bias from using today's list.
-TICKERS: tuple[str, ...] = tuple(to_ticker(s) for s in all_symbols())
+# The research period. Yahoo's end date is exclusive.
+STUDY_START, STUDY_END = "2015-01-01", "2024-06-27"
+
+# Every stock that was in the NIFTY 50 at any time in the research period. Each
+# day only the members in force that day are traded (see universe.py), so the
+# backtest has no survivorship bias from using today's list.
+TICKERS: tuple[str, ...] = tuple(to_ticker(s) for s in symbols_between(STUDY_START, STUDY_END))
 
 # Yahoo symbols that have changed: Tata Motors' history now sits under TMPV.NS
 # (October 2025 demerger), LTIMindtree's under LTM.NS, Bharti Infratel's under
@@ -42,8 +45,8 @@ STOP_TARGET_VARIANT = (0.02, 0.04)
 @dataclass(frozen=True)
 class Config:
     # Price history (Yahoo's end date is exclusive).
-    start: str = "2015-01-01"
-    end: str = "2024-06-27"
+    start: str = STUDY_START
+    end: str = STUDY_END
     tickers: tuple[str, ...] = TICKERS
     aliases: tuple[tuple[str, str], ...] = ALIASES
     market_symbols: tuple[str, ...] = MARKET_SYMBOLS

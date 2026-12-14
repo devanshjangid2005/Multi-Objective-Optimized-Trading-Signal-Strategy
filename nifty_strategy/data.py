@@ -26,6 +26,23 @@ log = logging.getLogger(__name__)
 PRICE_COLS = ["open", "high", "low", "close"]
 COLS = ["date", "ticker", *PRICE_COLS, "volume"]
 LARGE_MOVE = 0.20  # open-to-open moves bigger than this are listed for review
+
+# Corrections to Yahoo's history, checked against NSE's daily bhavcopy. Prices
+# before ``date`` are multiplied by ``factor``:
+# * spin-off: Yahoo leaves the parent's drop on the ex-date in the history, so
+#   a holder would seem to lose the value of the shares handed out. The factor
+#   is the special pre-open price on the ex-date over the last close before it.
+# * split: an adjustment Yahoo applied to only part of the history; volumes
+#   are divided by the factor as well.
+# A fix is applied only while the data still shows the jump (the open on
+# ``date`` is nearer ``factor`` times the previous close than the previous
+# close itself), so a later correction on Yahoo's side is not applied twice.
+PRICE_FIXES: tuple[tuple[str, str, float, str], ...] = (
+    ("TATAMOTORS.NS", "2025-10-14", 400.00 / 660.75, "spin-off"),   # TML Commercial Vehicles
+    ("HINDUNILVR.NS", "2025-12-05", 2422.00 / 2462.20, "spin-off"),  # Kwality Wall's (India)
+    ("TRENT.NS", "2026-01-01", 2 / 3, "split"),  # June 2026 issue, adjusted back to January only
+)
+
 # Read prices back bit for bit: pandas 3 parses floats exactly by default,
 # pandas 2 needs the round-trip parser.
 EXACT_FLOATS = {} if int(pd.__version__.split(".")[0]) >= 3 else {"float_precision": "round_trip"}
@@ -156,7 +173,9 @@ def load_prices(cfg: Config, root: Path = Path("."), refresh: bool = False,
         raise ValueError(f"{csv_path.name} was downloaded for a different ticker list; "
                          "delete it or run with --refresh")
     log.info("Price snapshot %s (sha256 %s)", csv_path.name, meta["sha256"][:12])
+    raw, fixes = fix_prices(raw)
     prices, quality = clean_prices(raw)
+    quality["price_fixes"] = fixes
     quality.update({k: meta.get(k) for k in ("sha256", "downloaded_at_utc", "yfinance_version",
                                               "failed", "aliases", "requested")})
     quality["snapshot"] = str(csv_path)
@@ -166,6 +185,34 @@ def load_prices(cfg: Config, root: Path = Path("."), refresh: bool = False,
 # --------------------------------------------------------------------------
 # Cleaning
 # --------------------------------------------------------------------------
+
+def fix_prices(raw: pd.DataFrame, fixes=PRICE_FIXES) -> tuple[pd.DataFrame, list[dict]]:
+    """Apply ``PRICE_FIXES`` to a raw download; return the fixed frame and the
+    fixes applied."""
+    out, applied = raw, []
+    dates = _naive_dates(raw["date"])
+    for ticker, date, factor, kind in fixes:
+        rows = (raw["ticker"] == ticker).to_numpy()
+        on = rows & (dates == pd.Timestamp(date)).to_numpy()
+        before = rows & (dates < pd.Timestamp(date)).to_numpy()
+        if not on.any() or not before.any():
+            continue
+        last = np.flatnonzero(before)[np.argmax(dates.to_numpy()[before])]
+        jump = float(raw["open"].to_numpy()[on][0] / raw["close"].to_numpy()[last])
+        if not np.isfinite(jump) or abs(jump - factor) >= abs(1 - factor) / 2:
+            log.info("%s: no %s jump on %s in the data (%.4f), left as it is", ticker, kind,
+                     date, jump)
+            continue
+        if out is raw:
+            out = raw.copy()
+        out.loc[before, PRICE_COLS] = out.loc[before, PRICE_COLS] * factor
+        if kind == "split":
+            out.loc[before, "volume"] = out.loc[before, "volume"] / factor
+        applied.append({"ticker": ticker, "date": date, "kind": kind, "factor": round(factor, 6),
+                        "rows": int(before.sum())})
+        log.info("%s: prices before %s multiplied by %.4f (%s)", ticker, date, factor, kind)
+    return out, applied
+
 
 def _naive_dates(s: pd.Series) -> pd.Series:
     s = pd.to_datetime(s)

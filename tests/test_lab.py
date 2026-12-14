@@ -1,0 +1,205 @@
+"""The strategy lab: engine, scores, strategies, reports and the live data fixes."""
+
+import dataclasses
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from nifty_strategy.config import DEFAULT_PARAMS, Config
+from nifty_strategy.data import fix_prices
+from nifty_strategy.lab import (
+    STRATEGIES,
+    buffered_top,
+    latest_book,
+    live_config,
+    make_lab,
+    simulate_weights,
+)
+from nifty_strategy.lab.report import (
+    NIFTY,
+    check_members,
+    daily_readme,
+    leaderboard,
+    ranking_table,
+    run_all,
+    write_outputs,
+)
+from nifty_strategy.lab.scores import factor_scores
+from nifty_strategy.ranking import DEFAULT_RANKING_PARAMS, Market, build_market, simulate
+from nifty_strategy.synthetic import synthetic_prices
+
+
+def tiny_market() -> Market:
+    dates = pd.bdate_range("2024-01-01", periods=5)
+    opens = np.array([[100, 50], [100, 50], [110, 50], [110, 45], [121, 45]], dtype=float)
+    return Market(dates=dates, tickers=pd.Index(["A.NS", "B.NS"]), opens=opens,
+                  returns=opens[1:] / opens[:-1] - 1, rebalance_dates=dates[:0])
+
+
+def test_the_engine_trades_at_the_next_open_lets_weights_drift_and_pays_costs():
+    market = tiny_market()
+    targets = pd.DataFrame({"A.NS": [0.5], "B.NS": [0.5]}, index=market.dates[:1])
+    daily = simulate_weights(targets, market, cost_per_side=0.0015)
+    assert list(daily.index) == list(market.dates[1:4])  # bought at the open of day 1
+    assert daily["turnover"].tolist() == [1.0, 0.0, 0.0]
+    # Half in A (+10%, 0, +10%) and half in B (0, -10%, 0), after 15 bp on the purchase.
+    growth = (1 + daily["net"]).prod()
+    assert growth == pytest.approx(0.9985 * (0.5 * 1.1 * 1.1 + 0.5 * 0.9))
+    assert daily["gross"].iloc[1] == pytest.approx(-0.10 * 0.5 / 1.05)  # B drifted below half
+
+    switch = pd.DataFrame({"A.NS": [0.5, 1.0], "B.NS": [0.5, 0.0]}, index=market.dates[[0, 2]])
+    daily = simulate_weights(switch, market, cost_per_side=0.0015)
+    assert daily["turnover"].iloc[2] == pytest.approx(2 * 0.45)  # sell B's 45%, buy A up to 100%
+    assert daily["net"].iloc[2] == pytest.approx((1 - 0.0015 * 0.9) * 1.1 - 1)
+
+    hold = pd.DataFrame({"A.NS": [0.5, 0.5], "B.NS": [0.5, 0.5]}, index=market.dates[[0, 2]])
+    drifted = simulate_weights(hold, market, cost_per_side=0.0015, drift=True)
+    assert drifted["turnover"].iloc[2] == 0.0  # both names kept, so nothing is traded
+    assert simulate_weights(hold, market, 0.0015)["turnover"].iloc[2] == pytest.approx(0.1)
+
+
+def test_the_engine_refuses_leverage_shorts_and_non_members():
+    market = tiny_market()
+    day0 = market.dates[:1]
+    with pytest.raises(ValueError, match="more than 1"):
+        simulate_weights(pd.DataFrame({"A.NS": [0.7], "B.NS": [0.7]}, index=day0), market, 0.0)
+    with pytest.raises(ValueError, match="negative"):
+        simulate_weights(pd.DataFrame({"A.NS": [-0.5]}, index=day0), market, 0.0)
+    members = pd.DataFrame(True, index=market.dates, columns=market.tickers)
+    members.loc[market.dates[0], "B.NS"] = False
+    with pytest.raises(ValueError, match="B.NS is not an index member"):
+        simulate_weights(pd.DataFrame({"A.NS": [0.5], "B.NS": [0.5]}, index=day0), market, 0.0,
+                         members=members)
+
+
+def test_new_names_are_scaled_to_the_cash_left_when_weights_drift():
+    market = tiny_market()
+    targets = pd.DataFrame({"A.NS": [0.5, 0.5], "B.NS": [0.0, 0.5]}, index=market.dates[[0, 2]])
+    daily = simulate_weights(targets, market, 0.0, drift=True)
+    # A grew to 0.55 / 1.05 of the book and is kept; B gets only the cash left.
+    assert daily["exposure"].iloc[2] == pytest.approx(1.0)
+    assert daily["turnover"].iloc[2] == pytest.approx(1 - 0.55 / 1.05)
+    assert daily["holdings"].iloc[2] == 2
+    assert latest_book(targets).to_dict() == {"A.NS": 0.5, "B.NS": 0.5}
+
+
+def test_the_engine_reproduces_the_weekly_ranking_book():
+    prices = synthetic_prices(n_tickers=8, n_days=300, seed=5)
+    market = build_market(prices)
+    rng = np.random.default_rng(0)
+    rows = [{"date": d, "ticker": t, "prob": rng.random()}
+            for d in market.rebalance_dates for t in market.tickers]
+    preds = pd.DataFrame(rows)
+    expected, _ = simulate(preds, market, top_k=3, buffer=2, cost_per_side=0.0015)
+
+    score = preds.pivot(index="date", columns="ticker", values="prob").reindex(
+        index=market.dates, columns=market.tickers)
+    targets = buffered_top(score, score.notna(), market.rebalance_dates, 3, 2)
+    got = simulate_weights(targets, market, 0.0015)
+    common = expected.index.intersection(got.index)
+    assert len(common) == len(expected) > 200
+    np.testing.assert_allclose(got.loc[common, "net"], expected.loc[common, "net"], atol=1e-12)
+    np.testing.assert_allclose(got.loc[common, "turnover"], expected.loc[common, "turnover"],
+                               atol=1e-12)
+
+
+def test_factor_scores_use_only_past_prices():
+    prices = synthetic_prices(n_tickers=2, n_days=400, seed=7)
+    cutoff = prices["date"].sort_values().unique()[300]
+    changed = prices.copy()
+    later = changed["date"] > cutoff
+    changed.loc[later, ["open", "high", "low", "close"]] *= 1.5
+    a, b = factor_scores(prices), factor_scores(changed)
+    cols = ["momentum", "trend", "volatility", "week_return"]
+    early = a["date"] <= cutoff
+    pd.testing.assert_frame_equal(a.loc[early, cols], b.loc[early, cols])
+
+    one = prices[prices["ticker"] == prices["ticker"].iloc[0]].sort_values("date")
+    c = one["close"].to_numpy()
+    scores = a[a["ticker"] == one["ticker"].iloc[0]].sort_values("date")
+    assert scores["momentum"].iloc[300] == pytest.approx(c[300 - 21] / c[300 - 252] - 1)
+    assert scores["week_return"].iloc[300] == pytest.approx(c[300] / c[295] - 1)
+
+
+def test_live_config_reaches_today_and_keeps_the_research_settings():
+    cfg = live_config("2026-12-14")
+    assert cfg.end == "2026-12-15" and cfg.start == Config().start
+    assert len(cfg.tickers) == 84 and set(Config().tickers) < set(cfg.tickers)
+    assert {k: v for k, v in cfg.to_dict().items() if k not in ("end", "tickers")} == \
+        {k: v for k, v in Config().to_dict().items() if k not in ("end", "tickers")}
+
+
+def test_price_fixes_apply_only_while_the_jump_is_in_the_data():
+    raw = pd.DataFrame({"date": pd.to_datetime(["2025-10-13", "2025-10-14"] * 2),
+                        "ticker": ["TATAMOTORS.NS"] * 2 + ["TRENT.NS"] * 2,
+                        "open": [679.0, 400.0, 10.0, 10.0], "high": [679.4, 421.55, 10.0, 10.0],
+                        "low": [658.1, 376.3, 10.0, 10.0], "close": [660.75, 395.45, 10.0, 10.0],
+                        "volume": [100.0, 200.0, 5.0, 5.0]})
+    fixed, applied = fix_prices(raw)
+    assert [a["ticker"] for a in applied] == ["TATAMOTORS.NS"]
+    assert fixed.loc[0, "close"] == pytest.approx(400.0)
+    assert fixed.loc[0, "volume"] == 100.0  # a spin-off leaves the share count alone
+    already = raw.copy()
+    already.loc[0, ["open", "high", "low", "close"]] *= 400.0 / 660.75  # adjusted upstream
+    _, applied = fix_prices(already)
+    assert applied == []
+
+
+# --------------------------------------------------------------------------
+# A small lab on synthetic data
+# --------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def lab():
+    prices = synthetic_prices(n_tickers=12, n_days=1200, start="2020-06-01", seed=11)
+    index = prices.groupby("date")[["open", "high", "low", "close"]].mean().reset_index()
+    index["symbol"] = "^NSEI"
+    cfg = Config(n_estimators=10, point_in_time=False)
+    return make_lab(prices, index, cfg, dict(DEFAULT_RANKING_PARAMS, top_k=3, buffer=2),
+                    dict(DEFAULT_PARAMS), min_train=300)
+
+
+def test_every_strategy_runs_and_respects_the_rules(lab):
+    runs = run_all(lab)
+    assert set(runs) == set(STRATEGIES)
+    for name, run in runs.items():
+        t = run["targets"]
+        assert (t.to_numpy() >= 0).all() and (t.sum(axis=1) <= 1 + 1e-9).all(), name
+        assert t.index.min() >= lab.first_scored, name
+        assert run["daily"]["net"].notna().all(), name
+    held = (runs["model_ranking"]["targets"] > 0).sum(axis=1)
+    assert held.max() == 3
+
+
+def test_week_and_month_ends_count_the_last_day_when_it_closes_the_period(lab):
+    dates = pd.Series(lab.dates, index=lab.dates)
+    week_last = set(dates.groupby(lab.dates.to_period("W-SUN")).max())
+    month_last = set(dates.groupby(lab.dates.to_period("M")).max())
+    assert set(lab.week_ends()) <= week_last and set(lab.month_ends()) <= month_last
+    last = lab.dates[-1]
+    assert (last in lab.week_ends()) == (last.day_of_week == 4)
+    assert (last in lab.month_ends()) == (last + pd.offsets.BMonthEnd(0) == last)
+    shortened = pd.DatetimeIndex([d for d in lab.dates if d <= pd.Timestamp("2022-06-24")])
+    assert shortened[-1].day_of_week == 4  # a run made after a Friday close decides that week
+    market = Market(dates=shortened, tickers=lab.market.tickers,
+                    opens=lab.market.opens[:len(shortened)],
+                    returns=lab.market.returns[:len(shortened) - 1],
+                    rebalance_dates=lab.market.rebalance_dates)
+    assert dataclasses.replace(lab, market=market).week_ends()[-1] == shortened[-1]
+
+
+def test_the_reports_cover_every_strategy_and_the_index(lab, tmp_path):
+    runs = run_all(lab, ["equal_weight", "model_ranking", "daily_signal"])
+    board = leaderboard(lab, runs)
+    assert set(board["strategy"]) == {"equal_weight", "model_ranking", "daily_signal", NIFTY}
+    for _period, b in board.groupby("period"):
+        assert b["cagr"].is_monotonic_decreasing
+    table = ranking_table(lab)
+    assert len(table) == 12 and table["model_rank"].tolist() == sorted(table["model_rank"])
+    assert check_members(lab, None) == {"status": "unavailable"}
+    status = write_outputs(tmp_path, lab, runs, board, table, {"status": "skipped"})
+    assert (tmp_path / "rankings" / f"{lab.dates[-1]:%Y-%m-%d}.csv").exists()
+    assert (tmp_path / "charts" / "leaderboard.png").exists()
+    assert status["ranking_date"] == str(lab.dates[-1].date())
+    assert "| 1 |" in daily_readme(lab, table, board, status["books"], {"status": "ok"})

@@ -15,6 +15,10 @@ against buy and hold, two **200-day trend rules**, the **NIFTY 50 index** and **
 strategies**, and a last experiment adds **NSE market data** (delivery, open interest, FII
 positions) to see whether it helps.
 
+On top of the study runs a **[daily ranking and strategy lab](#daily-ranking-and-strategy-lab)**:
+after every trading day a scheduled job scores all 50 members, backtests ten strategies up to that
+day and publishes the results on the [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily).
+
 ## Results at a glance
 
 Unseen test period, January 2021 to June 2024, after costs:
@@ -214,6 +218,91 @@ The daily model's AUC barely moved, and the ranking got worse. (Dropping the 1.1
 NSE data also moves the ranking's own result from 2.11x to 1.88x, a reminder of how noisy these
 numbers are.)
 
+## Daily ranking and strategy lab
+
+Every weekday at 5 PM IST a GitHub Actions job ([`.github/workflows/daily.yml`](.github/workflows/daily.yml))
+downloads prices up to that day's close and:
+
+1. **Ranks the 50 members.** Each stock gets the weekly ranking model's score (the settings NSGA-II
+   chose on 2017-2020, refit every quarter) and four simple scores: 12-1 month momentum, distance
+   above its 200-day average, low 60-day volatility and the past week's fall. A combined score
+   averages the model, momentum, trend and low-volatility percentiles with equal weights.
+2. **Backtests every strategy in the lab** up to that day with one engine: decisions at the close,
+   trades at the next open, 0.15% per side, and only the stocks in the index on each day.
+3. **Publishes** the ranking, what each strategy holds now, the leaderboard and its charts on the
+   [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily). Every day's ranking is kept in `rankings/`, so a live record builds
+   up from 14 December 2026.
+
+| Strategy | What it holds | Trades |
+|---|---|---|
+| Equal weight | Every member, equal weights | Monthly |
+| Market trend rule | Every member while the NIFTY 50 is above its 200-day average, else cash | When the signal changes |
+| Stock trend rule | Each member while it is above its own 200-day average | When a signal changes |
+| Momentum top 10 | The 10 best 12-1 month returns | Monthly |
+| Momentum with market filter | The momentum picks, only while the NIFTY 50 is above its 200-day average | Monthly, and when the signal changes |
+| Low volatility top 10 | The 10 lowest 60-day volatilities | Monthly |
+| Weekly reversal | The 10 biggest losers of the past week | Weekly |
+| Model ranking (tuned) | The weekly ranking strategy above: top 6, kept while in the top 18 | Weekly |
+| Daily model (tuned) | The daily signal strategy above | When a signal changes |
+| Combined score top 10 | The 10 best combined scores, kept while in the top 20 | Weekly |
+
+Leaderboard on 14 December 2026, CAGR after costs (the [daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily) has the current
+one, with Sharpe ratios, drawdowns, turnover and costs):
+
+| Strategy | 2021 to today | July 2024 to today |
+|---|---:|---:|
+| Equal weight | 17.2% | 6.5% |
+| Momentum top 10 | 15.2% | -1.5% |
+| Low volatility top 10 | 12.3% | 6.8% |
+| Momentum with market filter | 11.6% | -3.0% |
+| Model ranking (tuned) | 11.4% | -4.9% |
+| Market trend rule | 11.3% | 0.2% |
+| NIFTY 50 price index (no dividends, no costs) | 11.0% | 3.3% |
+| Stock trend rule | 10.8% | -0.1% |
+| Daily model (tuned) | 10.1% | -1.0% |
+| Combined score top 10 | 9.3% | -6.4% |
+| Weekly reversal | 8.3% | -3.9% |
+
+![Leaderboard](results/lab_leaderboard.png)
+
+* **July 2024 to today is out of sample for everything in the lab**: every setting was fixed with
+  data up to June 2024. Over these two and a half years both tuned models lost money while equal
+  weight made 6.5% a year and the NIFTY 50 3.3%. The study's conclusion holds on new data: the
+  models do not beat holding the index members.
+* On 2021 to mid-2024 the lab reproduces the study's numbers from fresh data (weekly ranking 2.13x
+  against 2.18x, daily model 1.80x against 1.85x), which checks the engine against the study's own
+  backtests.
+* Differences of a few percent a year over two or three years are within the noise; the leaderboard
+  ranks results, it does not prove that one strategy is better.
+
+**Add a strategy** in `nifty_strategy/lab/strategies.py` (or in a notebook) and it joins the
+leaderboard:
+
+```python
+from nifty_strategy.lab import equal_weight, strategy, top_n
+
+@strategy("momentum_5", "Top 5 by 12-1 month momentum, monthly")
+def momentum_5(lab):
+    picks = top_n(lab.wide("momentum"), lab.universe, 5)   # True for the 5 best each day
+    return equal_weight(picks).loc[lab.month_ends()]       # target weights on decision dates
+```
+
+A strategy returns target weights on the dates it trades; the engine holds and lets them drift in
+between, and refuses any stock that was not in the index on the decision date. `lab.wide(name)`
+gives any score as a dates x stocks table: `rank_prob`, `signal`, `momentum`, `trend`,
+`volatility`, `week_return`, `combined` and their percentiles `pct_*`.
+
+**Keeping the index list current.** `universe.py` now runs to today, with the changes of September
+2024, March 2025, September 2025 and September 2026 from NSE Indices' press releases. The daily job
+compares the list with NSE Indices' constituent file and fails, so GitHub emails the owner, when the
+index changes; the new change then goes into `CHANGES` (announcements come about four weeks ahead).
+
+**Corrections to Yahoo's prices.** Yahoo leaves two demergers in the price history (Tata Motors,
+October 2025, and Hindustan Unilever, December 2025), which would read as one-day losses of 39% and
+1.6%, and applies Trent's June 2026 share adjustment only back to January 2026, a false 33% drop.
+`PRICE_FIXES` in `data.py` corrects these, using NSE's own prices; every member's move of more than
+8% since July 2024 was checked against NSE's daily bhavcopy.
+
 ## Safeguards
 
 | Risk in backtests like this | How this project handles it | Checked by |
@@ -237,8 +326,9 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 86 tests, under a minute
+python -m pytest                    # 96 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
+python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (a minute)
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
 python -m nifty_strategy --retune   # also re-runs the NSGA-II searches (about 25 minutes on 4 cores)
 ```
@@ -252,9 +342,10 @@ does not have.
 
 ```
 strategy.ipynb            the study, step by step, with results
+lab.ipynb                 the daily ranking and the strategy lab
 nifty_strategy/
     config.py             every setting in one place
-    universe.py           NIFTY 50 members on every date, 2015 to 2024
+    universe.py           NIFTY 50 members on every date, 2015 to today
     data.py               price download, cleaning, cached snapshots with SHA-256
     features.py           27 indicators per stock, past data only
     labels.py             next-open trade outcomes
@@ -268,9 +359,16 @@ nifty_strategy/
     ablation.py           models with and without the NSE features
     plots.py              charts
     pipeline.py           runs the whole study (python -m nifty_strategy)
-tests/                    86 tests: look-ahead, labels, backtest, universe, rules, luck,
-                          tuning, ranking, NSE parsing and an end-to-end run
+    lab/
+        scores.py         every member scored every day, point in time
+        engine.py         backtest engine for target weights
+        strategies.py     the lab's strategies and the helpers to write one
+        report.py         leaderboard, charts and the daily files
+        __main__.py       python -m nifty_strategy.lab
+tests/                    96 tests: look-ahead, labels, backtest, universe, rules, luck,
+                          tuning, ranking, NSE parsing, the lab and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
+.github/workflows/        the weekday job that publishes the daily branch
 ```
 
 ## Limitations
@@ -286,6 +384,8 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
   year), while the stock prices, and so the strategies and buy and hold, include them.
 * **FII and DII cash-market flows are not used**, because NSE's archives do not have them; FII
   positions in index derivatives stand in for them.
+* **The daily job depends on Yahoo Finance.** If Yahoo blocks or delays the download, that day's
+  run fails after three attempts and the next one catches up.
 * **Sharpe ratios use a zero risk-free rate.** Indian T-bills paid roughly 4 to 7% a year over this
   period, so every Sharpe ratio here would be lower measured against cash, and cash itself earns
   nothing in these backtests.
@@ -294,6 +394,8 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
 
 * Prices: Yahoo Finance via `yfinance` (not redistributed; downloaded on first run).
 * Index changes: NSE Indices press releases on NIFTY 50 changes, cross-checked with news reports
-  and the NIFTY 50 article on Wikipedia (see `nifty_strategy/universe.py`).
+  and the NIFTY 50 article on Wikipedia, and NSE Indices' current constituent list (see
+  `nifty_strategy/universe.py`).
+* Price checks: NSE's daily bhavcopy (closing prices and special pre-open prices on demerger dates).
 * NSE archives: security-wise delivery positions, F&O bhavcopies and participant-wise open
   interest.

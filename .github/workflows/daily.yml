@@ -1,0 +1,64 @@
+name: Daily NIFTY 50 ranking
+
+on:
+  schedule:
+    - cron: "30 11 * * 1-5"  # 17:00 IST on weekdays, 90 minutes after the NSE close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-ranking
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install the requirements
+        run: pip install -r requirements.txt
+
+      - name: Check out the published results (daily branch)
+        run: |
+          git fetch --depth=1 origin daily
+          git worktree add --detach live FETCH_HEAD
+
+      - name: Rank the NIFTY 50 and run the strategy lab
+        id: lab
+        run: |
+          set +e
+          python -m nifty_strategy.lab --out live
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
+
+      - name: Publish to the daily branch
+        working-directory: live
+        run: |
+          git add -A
+          if [ -z "$(git diff --cached --name-only | grep -v '^status.json$')" ]; then
+            echo "No new trading day to publish"
+            exit 0
+          fi
+          day=$(python -c "import json; print(json.load(open('status.json'))['ranking_date'])")
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Ranking for $day"
+          git push origin HEAD:daily
+
+      - name: Fail when the index list has changed
+        if: steps.lab.outputs.code == '3'
+        run: |
+          echo "::error::NSE Indices' NIFTY 50 list differs from nifty_strategy/universe.py (see status.json on the daily branch). Add the change to CHANGES."
+          exit 1

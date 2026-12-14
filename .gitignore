@@ -9,3 +9,6 @@ __pycache__/
 # Jupyter / Colab
 .ipynb_checkpoints/
 repo/
+
+# Daily ranking and lab output (published on the daily branch)
+live/
