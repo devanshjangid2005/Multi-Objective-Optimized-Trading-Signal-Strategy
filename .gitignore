@@ -1,0 +1,11 @@
+# Downloaded prices and intermediate files (Yahoo data is not redistributed)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+repo/
