@@ -93,6 +93,26 @@ def test_update_archive_marks_old_404s_only(tmp_path, monkeypatch):
     assert not any("2026/DEC/cm01DEC" in c or "20261201" in c for c in calls)
 
 
+def test_update_archive_gives_up_when_nse_refuses_and_stops_on_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(archive, "fetch", lambda url, *a, **k: (403, None))
+    with pytest.raises(RuntimeError, match="refused the first 5 downloads"):
+        archive.update_archive(tmp_path, "2026-01-01", "2026-06-30", workers=1, give_up_after=5)
+    assert not list((tmp_path / "bhav").glob("*"))  # nothing marked missing
+
+    def fake_fetch(url, *a, **k):
+        if "symbolchange" in url:
+            return 200, b"NAME OF THE COMPANY,OLD SYMBOL,NEW SYMBOL,EFFECTIVE DATE\n"
+        return 404, None
+
+    monkeypatch.setattr(archive, "fetch", fake_fetch)
+    with pytest.raises(RuntimeError, match="files were not tried"):
+        archive.update_archive(tmp_path, "2026-01-01", "2026-06-30", workers=1, max_minutes=0)
+    done = len(list((tmp_path / "bhav").glob("*.missing")))
+    assert 1 <= done < 100  # stopped early, with the first files kept
+    out = archive.update_archive(tmp_path, "2026-01-01", "2026-06-30", workers=1)
+    assert out["fetched"]["missing"] > 100  # the next run carries on
+
+
 # --------------------------------------------------------------------------
 # Corporate-action lists
 # --------------------------------------------------------------------------

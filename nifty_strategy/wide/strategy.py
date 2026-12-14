@@ -98,10 +98,18 @@ def from_panel(adj: pd.DataFrame, report: dict | None = None) -> Wide:
     )
 
 
-def load(root: Path, end, start: str = START, offline: bool = False, workers: int = 4) -> Wide:
-    """Update the NSE archive (unless ``offline``), then build and adjust."""
+def load(
+    root: Path,
+    end,
+    start: str = START,
+    offline: bool = False,
+    workers: int = 4,
+    max_minutes: float | None = None,
+) -> Wide:
+    """Update the NSE archive (unless ``offline``), then build and adjust.
+    ``max_minutes`` caps the download (see archive.update_archive)."""
     base = wide_dir(root)
-    fetched = None if offline else update_archive(base, start, end)
+    fetched = None if offline else update_archive(base, start, end, max_minutes=max_minutes)
     if fetched and fetched["errors"]:
         log.warning(
             "%d NSE files could not be downloaded; the next run retries them: %s",

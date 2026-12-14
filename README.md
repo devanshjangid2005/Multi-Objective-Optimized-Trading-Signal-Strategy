@@ -514,7 +514,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 132 tests, under a minute
+python -m pytest                    # 133 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -567,7 +567,7 @@ nifty_strategy/
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
-tests/                    132 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    133 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline
                           and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
@@ -598,7 +598,9 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
   keep real opening moves within 20%. Some dividends of state-owned companies are missing, which
   understates those stocks' returns by about 1 to 1.5% a year.
 * **The momentum run depends on NSE's archive.** A day's file that is late, or a download that
-  fails, is fetched by the next evening's run.
+  fails, is fetched by the next evening's run. If NSE refuses the first 40 downloads, or the
+  download runs past 70 minutes, the run stops, keeps what it fetched and the job reports the
+  failure; the NIFTY 50 results are published either way.
 
 ## Data sources
 

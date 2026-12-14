@@ -21,6 +21,11 @@ def main(argv: list[str] | None = None) -> None:
         "--out", type=Path, default=ROOT / "live", help="write to OUT/wide (default: live/)"
     )
     ap.add_argument("--offline", action="store_true", help="use the cached NSE files only")
+    ap.add_argument(
+        "--max-minutes",
+        type=float,
+        help="stop downloading after this long and fail; the next run continues",
+    )
     ap.add_argument("--cost", type=float, default=COST, help="cost per side (default 0.003)")
     ap.add_argument("--size", type=int, default=SIZE, help="stocks in the universe (default 200)")
     ap.add_argument(
@@ -37,7 +42,7 @@ def main(argv: list[str] | None = None) -> None:
         args.end or (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date().isoformat()
     )
 
-    w = load(ROOT, end=end, offline=args.offline)
+    w = load(ROOT, end=end, offline=args.offline, max_minutes=args.max_minutes)
     universe = liquid_universe(w, n=args.size, skip=args.skip)
     targets = strategies(w, universe)
     runs = {name: backtest(w, t, universe, args.cost) for name, t in targets.items()}

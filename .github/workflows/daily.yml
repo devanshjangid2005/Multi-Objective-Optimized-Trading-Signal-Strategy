@@ -56,7 +56,7 @@ jobs:
       - name: Momentum on the 200 most traded NSE stocks
         id: wide
         continue-on-error: true
-        run: python -m nifty_strategy.wide --out live
+        run: python -m nifty_strategy.wide --out live --max-minutes 70
 
       - name: Save the NSE files
         if: always() && steps.cache.outputs.cache-hit != 'true'

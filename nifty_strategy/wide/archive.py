@@ -133,9 +133,20 @@ def _pending(folder: Path, keys) -> list[pd.Timestamp]:
     ]
 
 
-def update_archive(base: Path, start, end, workers: int = MAX_WORKERS) -> dict:
+def update_archive(
+    base: Path,
+    start,
+    end,
+    workers: int = MAX_WORKERS,
+    max_minutes: float | None = None,
+    give_up_after: int = 40,
+) -> dict:
     """Fetch every bhavcopy and weekly Bc list from ``start`` to ``end`` that
-    is not cached yet, and refresh symbolchange.csv. Resumable."""
+    is not cached yet, and refresh symbolchange.csv. Resumable.
+
+    Stops early, keeping what it fetched, and raises RuntimeError when the
+    first ``give_up_after`` downloads all fail (NSE refusing this machine) or
+    when it has run for ``max_minutes``; a later run continues from there."""
     base = Path(base)
     today = pd.Timestamp(end).normalize()
     days = _pending(base / "bhav", weekdays(start, end))
@@ -146,6 +157,7 @@ def update_archive(base: Path, start, end, workers: int = MAX_WORKERS) -> dict:
     log.info("NSE archive: %d bhavcopies and %d weekly lists to fetch", len(days), len(weeks))
     counts = {"ok": 0, "missing": 0, "error": 0}
     errors = []
+    stopped = None
     started = time.monotonic()
     jobs = [("bhav", d) for d in days] + [("bc", m) for m in weeks]
     with ThreadPoolExecutor(max_workers=max(1, min(workers, MAX_WORKERS))) as pool:
@@ -174,6 +186,18 @@ def update_archive(base: Path, start, end, workers: int = MAX_WORKERS) -> dict:
                     counts,
                     time.monotonic() - started,
                 )
+            if counts["error"] >= give_up_after and counts["ok"] + counts["missing"] == 0:
+                stopped = f"NSE's archive refused the first {counts['error']} downloads"
+            elif max_minutes is not None and time.monotonic() - started > 60 * max_minutes:
+                stopped = f"the download ran for more than {max_minutes:g} minutes"
+            if stopped:
+                left = sum(f.cancel() for f in futures)
+                break
+    if stopped:
+        raise RuntimeError(
+            f"{stopped}; {left} files were not tried. The files fetched so far are kept, "
+            "so the next run continues from there."
+        )
     status, body = fetch(SYMBOL_CHANGES_URL)
     if body is not None:
         _write_atomic(base / "symbolchange.csv", body)
