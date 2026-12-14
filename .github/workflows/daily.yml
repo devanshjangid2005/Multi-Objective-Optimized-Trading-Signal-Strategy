@@ -87,8 +87,12 @@ jobs:
           echo "::error::NSE Indices' NIFTY 50 list differs from nifty_strategy/universe.py (see status.json on the daily branch). Add the change to CHANGES."
           exit 1
 
+      - name: Note a day Yahoo has not filled in yet
+        if: steps.lab.outputs.code == '4'
+        run: echo "::warning::Yahoo's prices end before the published NIFTY 50 ranking, so it was kept; the next run catches up."
+
       - name: Fail when the lab failed
-        if: steps.lab.outputs.code != '0' && steps.lab.outputs.code != '3'
+        if: steps.lab.outputs.code != '0' && steps.lab.outputs.code != '3' && steps.lab.outputs.code != '4'
         run: |
           echo "::error::The NIFTY 50 lab exited with code ${{ steps.lab.outputs.code }} (see its step above); the NSE momentum results were still published."
           exit 1

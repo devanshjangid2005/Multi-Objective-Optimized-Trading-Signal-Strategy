@@ -1,6 +1,7 @@
 """The strategy lab: engine, scores, strategies, reports and the live data fixes."""
 
 import dataclasses
+import json
 from pathlib import Path
 
 import numpy as np
@@ -342,3 +343,18 @@ def test_52_week_high_and_residual_momentum_hold_the_ten_best_scores(lab):
     held = resid.loc[day][resid.loc[day] > 0].index
     assert len(held) == 10 and expected[held].min() >= expected.drop(held).max()
     np.testing.assert_allclose(resid.loc[day, held].sum(), 1.0)
+
+
+def test_the_lab_never_replaces_a_later_ranking_with_an_earlier_one(lab, tmp_path, monkeypatch):
+    from nifty_strategy.lab import __main__ as cli
+    monkeypatch.setattr(cli, "build_lab", lambda *a, **k: lab)
+    monkeypatch.setattr(cli, "live_config", lambda *a, **k: None)
+    later = (lab.dates[-1] + pd.Timedelta(days=3)).date()
+    (tmp_path / "status.json").write_text(json.dumps({"ranking_date": str(later)}))
+    assert cli.main(["--out", str(tmp_path), "--no-check", "--no-charts"]) == 4
+    assert [p.name for p in tmp_path.iterdir()] == ["status.json"]
+    (tmp_path / "status.json").write_text(json.dumps({"ranking_date": str(lab.dates[-1].date())}))
+    assert cli.main(["--out", str(tmp_path), "--no-check", "--no-charts",
+                     "--strategies", "equal_weight"]) == 0
+    assert json.loads((tmp_path / "status.json").read_text())["ranking_date"] == str(
+        lab.dates[-1].date())

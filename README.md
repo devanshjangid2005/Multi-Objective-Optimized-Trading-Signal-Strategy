@@ -514,7 +514,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 133 tests, under a minute
+python -m pytest                    # 134 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -567,7 +567,7 @@ nifty_strategy/
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
-tests/                    133 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    134 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline
                           and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
@@ -588,7 +588,8 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
 * **FII and DII cash-market flows are not used**, because NSE's archives do not have them; FII
   positions in index derivatives stand in for them.
 * **The daily job depends on Yahoo Finance.** If Yahoo blocks or delays the download, that day's
-  run fails after three attempts and the next one catches up.
+  run fails after three attempts and the next one catches up. Yahoo sometimes leaves the last
+  day empty for a few hours; the lab then keeps the ranking it has already published.
 * **Sharpe ratios use a zero risk-free rate.** Indian T-bills paid roughly 4 to 7% a year over this
   period, so every Sharpe ratio here would be lower measured against cash, and cash itself earns
   nothing in these backtests.

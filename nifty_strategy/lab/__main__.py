@@ -3,7 +3,9 @@
 Downloads prices up to the date (default: today in India), scores every
 member, backtests every strategy and writes today's ranking, the leaderboard
 and charts to ``--out``. Exits with status 3 when NSE Indices' current list
-differs from the index members in nifty_strategy/universe.py.
+differs from the index members in nifty_strategy/universe.py, and with status
+4, writing nothing, when the prices end before the ranking already in
+``--out`` (Yahoo sometimes leaves the last day empty for a few hours).
 
 ``--luck NAME[,NAME]`` runs the luck test (luck.py) for those strategies
 instead and writes luck.json to ``--out``.
@@ -17,6 +19,8 @@ import logging
 import sys
 import time
 from pathlib import Path
+
+import pandas as pd
 
 from .luck import luck_test
 from .report import (
@@ -78,6 +82,12 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(60)
     if lucky:
         return _luck(lab, lucky, args.draws, Path(args.out))
+    published = _published_day(Path(args.out))
+    if published is not None and published > lab.dates[-1]:
+        log.error("Prices end on %s, before the ranking for %s already in %s; keeping it. Yahoo "
+                  "has probably not filled in the last day yet.", lab.dates[-1].date(),
+                  published.date(), args.out)
+        return 4
     runs = run_all(lab, names)
     board = leaderboard(lab, runs)
     official = None if args.no_check else official_list()
@@ -94,6 +104,14 @@ def main(argv: list[str] | None = None) -> int:
                   check["in_nse_list_only"], check["in_lab_only"])
         return 3
     return 0
+
+
+def _published_day(out: Path) -> pd.Timestamp | None:
+    """The ranking date in ``out/status.json``, if there is one."""
+    try:
+        return pd.Timestamp(json.loads((out / "status.json").read_text())["ranking_date"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _luck(lab, names: list[str], draws: int, out: Path) -> int:
