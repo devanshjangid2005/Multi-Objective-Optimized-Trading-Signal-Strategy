@@ -317,3 +317,28 @@ def test_the_new_strategies_and_the_luck_test_run_on_the_lab(lab):
     assert set(res) == {"since_2021", "after_study", "full"}
     for r in res.values():
         assert len(r["twins"]) == 5 and 0.0 <= r["percentile"] <= 1.0
+
+
+def test_52_week_high_and_residual_momentum_hold_the_ten_best_scores(lab):
+    high = STRATEGIES["high_52w"].build(lab)
+    day = high.index[-1]
+    members = lab.universe.loc[day]
+    members = members[members].index
+    near = (lab.close / lab.close.rolling(252, min_periods=200).max()).loc[day, members]
+    held = high.loc[day][high.loc[day] > 0].index
+    assert len(held) == 10 and near[held].min() >= near.drop(held).max()
+
+    resid = STRATEGIES["residual_momentum"].build(lab)
+    day = resid.index[-1]
+    t = lab.dates.get_loc(day)
+    r = np.log(lab.close / lab.close.shift(1))
+    market = r.where(lab.universe).mean(axis=1)
+    expected = {}
+    for ticker in members:
+        beta, alpha = np.polyfit(market.iloc[t - 755:t + 1], r[ticker].iloc[t - 755:t + 1], 1)
+        e = r[ticker].iloc[t - 251:t - 20] - alpha - beta * market.iloc[t - 251:t - 20]
+        expected[ticker] = e.sum() / e.std(ddof=1)
+    expected = pd.Series(expected)
+    held = resid.loc[day][resid.loc[day] > 0].index
+    assert len(held) == 10 and expected[held].min() >= expected.drop(held).max()
+    np.testing.assert_allclose(resid.loc[day, held].sum(), 1.0)

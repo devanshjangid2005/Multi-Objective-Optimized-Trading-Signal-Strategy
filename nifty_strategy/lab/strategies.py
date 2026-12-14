@@ -228,3 +228,52 @@ def inverse_volatility(lab):
     inv = 1.0 / vol
     weights = inv.div(inv.sum(axis=1), axis=0).fillna(0.0)
     return weights.loc[lab.month_ends()]
+
+
+@strategy("high_52w", "Top 10 by closeness to the 52-week high, monthly",
+          short="52-week-high momentum top 10")
+def high_52w(lab):
+    """The 10 members whose close is nearest their highest close of the past
+    252 trading days (ties, such as several stocks at their high, go to the
+    better 12-1 month momentum), equal weight, rebalanced at each month end."""
+    close = lab.close
+    score = close / close.rolling(252, min_periods=200).max()
+    score = score + 1e-9 * lab.wide("pct_momentum").fillna(0.0)
+    return equal_weight(top_n(score, lab.universe, 10)).loc[lab.month_ends()]
+
+
+@strategy("residual_momentum", "Top 10 by residual momentum (the return the market does not "
+          "explain), monthly", short="Residual momentum top 10")
+def residual_momentum(lab):
+    """Each member's daily log returns are regressed on the equal-weight
+    member index over the past three years (at least two); the score is the
+    sum of the residual returns from 12 months to 1 month ago over their
+    standard deviation. The 10 best, equal weight, rebalanced at each month end."""
+    r = np.log(lab.close / lab.close.shift(1))
+    market = r.where(lab.universe).mean(axis=1).to_numpy()
+    returns = r.to_numpy()
+    dates = lab.month_ends()
+    pos = lab.dates.get_indexer(dates)
+    scores = np.full((len(dates), returns.shape[1]), np.nan)
+    for k, t in enumerate(pos):
+        if t < 755:
+            continue
+        y, x = returns[t - 755:t + 1], market[t - 755:t + 1, None]
+        ok = np.isfinite(y) & np.isfinite(x)
+        n = ok.sum(axis=0)
+        xm = np.where(ok, x, 0.0).sum(axis=0) / np.maximum(n, 1)
+        ym = np.where(ok, y, 0.0).sum(axis=0) / np.maximum(n, 1)
+        cov = np.where(ok, (x - xm) * (y - ym), 0.0).sum(axis=0)
+        var = np.where(ok, (x - xm) ** 2, 0.0).sum(axis=0)
+        beta = cov / np.where(var > 0, var, np.nan)
+        alpha = ym - beta * xm
+        resid = returns[t - 251:t - 20] - alpha - beta * market[t - 251:t - 20, None]
+        count = np.isfinite(resid).sum(axis=0)
+        total = np.nansum(resid, axis=0)
+        spread = np.sqrt(np.nansum((resid - total / np.maximum(count, 1)) ** 2, axis=0)
+                         / np.maximum(count - 1, 1))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            score = total / spread
+        scores[k] = np.where((n >= 504) & (count >= 150), score, np.nan)
+    score = pd.DataFrame(scores, index=dates, columns=lab.close.columns)
+    return equal_weight(top_n(score, lab.universe.loc[dates], 10))

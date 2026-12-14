@@ -2,7 +2,7 @@ name: Daily NIFTY 50 ranking
 
 on:
   schedule:
-    - cron: "30 11 * * 1-5"  # 17:00 IST on weekdays, 90 minutes after the NSE close
+    - cron: "40 13 * * 1-5"  # 19:10 IST on weekdays, once NSE has published the day's files
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   rank:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 100  # the first run downloads every NSE file since 2010 (about 30 minutes)
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -39,19 +39,43 @@ jobs:
         run: |
           set +e
           python -m nifty_strategy.lab --out live
-          code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Name this week's NSE file cache
+        id: week
+        run: echo "id=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the NSE files
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/nse_wide
+          key: nse-wide-v1-${{ steps.week.outputs.id }}
+          restore-keys: nse-wide-v1-
+
+      - name: Momentum on the 200 most traded NSE stocks
+        id: wide
+        continue-on-error: true
+        run: python -m nifty_strategy.wide --out live
+
+      - name: Save the NSE files
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/nse_wide
+          key: nse-wide-v1-${{ steps.week.outputs.id }}
 
       - name: Publish to the daily branch
         working-directory: live
         run: |
           git add -A
-          if [ -z "$(git diff --cached --name-only | grep -v '^status.json$')" ]; then
+          if [ -z "$(git diff --cached --name-only | grep -Ev '^(wide/)?status\.json$')" ]; then
             echo "No new trading day to publish"
             exit 0
           fi
           day=$(python -c "import json; print(json.load(open('status.json'))['ranking_date'])")
+          wide=$(python -c "import json; print(json.load(open('wide/status.json'))['data_last_day'])" 2>/dev/null || true)
+          if [ -n "$wide" ] && [ "$wide" \> "$day" ]; then day="$wide"; fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "Ranking for $day"
@@ -61,4 +85,16 @@ jobs:
         if: steps.lab.outputs.code == '3'
         run: |
           echo "::error::NSE Indices' NIFTY 50 list differs from nifty_strategy/universe.py (see status.json on the daily branch). Add the change to CHANGES."
+          exit 1
+
+      - name: Fail when the lab failed
+        if: steps.lab.outputs.code != '0' && steps.lab.outputs.code != '3'
+        run: |
+          echo "::error::The NIFTY 50 lab exited with code ${{ steps.lab.outputs.code }} (see its step above); the NSE momentum results were still published."
+          exit 1
+
+      - name: Fail when the NSE momentum run failed
+        if: steps.wide.outcome == 'failure'
+        run: |
+          echo "::error::The momentum run on NSE's files failed (see its step above); the NIFTY 50 results were still published."
           exit 1

@@ -16,8 +16,11 @@ strategies**, and a last experiment adds **NSE market data** (delivery, open int
 positions) to see whether it helps.
 
 On top of the study runs a **[daily ranking and strategy lab](#daily-ranking-and-strategy-lab)**:
-after every trading day a scheduled job scores all 50 members, backtests ten strategies up to that
-day and publishes the results on the [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily).
+after every trading day a scheduled job scores all 50 members, backtests sixteen strategies up to
+that day and publishes the results on the [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily).
+The same job runs the one rule that passed every test in this project,
+**[momentum on the 200 most traded NSE stocks](#momentum-on-the-200-most-traded-nse-stocks)**,
+on NSE's own daily files for every listed stock since 2010.
 
 ## Results at a glance
 
@@ -59,6 +62,14 @@ Unseen test period, January 2021 to June 2024, after costs:
 **Bottom line:** daily technical indicators did not predict these large, heavily traded stocks
 well enough to pay for trading them. What the project shows is a research pipeline that would
 catch an edge if there were one, and that does not invent one when there is not.
+
+**One idea did work**, on a wider set of stocks: each month, hold the 30 of the 200 most traded
+NSE stocks with the best return over the past year, leaving out the last month. From 2021 it made
+24.0% a year after costs against 18.4% for holding all 200, beat 99.8% of random portfolios that
+traded the same way, and did better still on the next 300 stocks, which played no part in
+choosing it. It is also riskier: it fell 36% at worst since 2021, against 24%, and lagged in 2022
+and 2025. See [its section](#momentum-on-the-200-most-traded-nse-stocks); its live record starts
+on 15 December 2026.
 
 ## How it works
 
@@ -227,7 +238,7 @@ numbers are.)
 
 ## Daily ranking and strategy lab
 
-Every weekday at 5 PM IST a GitHub Actions job ([`.github/workflows/daily.yml`](.github/workflows/daily.yml))
+Every weekday at 7:10 PM IST a GitHub Actions job ([`.github/workflows/daily.yml`](.github/workflows/daily.yml))
 downloads prices up to that day's close and:
 
 1. **Ranks the 50 members.** Each stock gets the weekly ranking model's score (the settings NSGA-II
@@ -240,6 +251,9 @@ downloads prices up to that day's close and:
 3. **Publishes** the ranking, what each strategy holds now, the leaderboard and its charts on the
    [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily). Every day's ranking is kept in `rankings/`, so a live record builds
    up from 14 December 2026.
+4. **Runs momentum on the 200 most traded NSE stocks** from NSE's own files
+   ([below](#momentum-on-the-200-most-traded-nse-stocks)) and publishes it in `wide/` on the same
+   branch.
 
 Both models are averaged over 10 random seeds. With a single seed, the seed alone moved the weekly
 model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data.
@@ -260,6 +274,8 @@ model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data
 | Equal weight minus the model's bottom 10 (tuned) | The model's best 40, kept while in the top 45 | Weekly |
 | Risk-adjusted momentum top 10 | The 10 best average z-scores of 6- and 12-month return over one-year volatility | Monthly |
 | Inverse volatility | Every member, weighted by 1 / one-year volatility | Monthly |
+| 52-week-high momentum top 10 | The 10 members closest to their highest close of the past year | Monthly |
+| Residual momentum top 10 | The 10 best 12-1 month returns after taking out each stock's link to the market | Monthly |
 
 Leaderboard on 14 December 2026, CAGR after costs (the [daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily) has the current
 one, with Sharpe ratios, drawdowns, turnover and costs):
@@ -271,6 +287,7 @@ one, with Sharpe ratios, drawdowns, turnover and costs):
 | Equal weight minus the model's bottom 10 (tuned) | 15.3% | 3.3% |
 | Momentum top 10 | 15.2% | -1.5% |
 | Low volatility top 10 | 12.3% | 6.8% |
+| Residual momentum top 10 | 11.7% | -7.5% |
 | Risk-adjusted momentum top 10 | 11.7% | 0.3% |
 | Momentum with market filter | 11.6% | -3.0% |
 | Market trend rule | 11.3% | 0.2% |
@@ -281,6 +298,7 @@ one, with Sharpe ratios, drawdowns, turnover and costs):
 | Daily model (tuned) | 9.4% | -0.7% |
 | Weekly reversal | 8.3% | -3.9% |
 | Model top 15 (tuned) | 7.0% | -6.6% |
+| 52-week-high momentum top 10 | 4.1% | -4.0% |
 
 ![Leaderboard](results/lab_leaderboard.png)
 
@@ -299,9 +317,9 @@ one, with Sharpe ratios, drawdowns, turnover and costs):
 
 ### Ideas tested in December 2026
 
-Five ideas were written down on 14 December 2026, before any of them was run. An idea would count
-as working only if, after costs, it beat equal weight both from 2021 and from July 2024, and beat
-95% of 200 random twins in the luck test. A random twin (`nifty_strategy/lab/luck.py`) trades on
+Nine ideas were tested on 14 December 2026, each written down with its pass mark before it was
+run. The first five would count as working only if, after costs, they beat equal weight both from
+2021 and from July 2024, and beat 95% of 200 random twins in the luck test. A random twin (`nifty_strategy/lab/luck.py`) trades on
 the same dates with the same number of stocks, the same weights and the same sales as the
 strategy, but picks its stocks at random, so it pays about the same costs.
 
@@ -329,6 +347,24 @@ None of the five works.
 * The low-volatility result from July 2024 was known when ideas 4 and 5 were chosen, so that
   period is not a clean test of them. Every idea stays in the daily job, so each one's record from
   15 December 2026 on will be.
+
+**Four more ideas, with a higher bar.** Each idea tried raises the odds that one passes by luck,
+so ideas 6 to 9 had to beat equal weight after costs from 2021 and from July 2024, beat 99.44% of
+2,000 random twins from 2021 (the 95% level shared out over all nine ideas), and hold up on stocks
+they were not chosen on.
+
+| Idea | Stocks | 2021 to today | July 2024 to today | Beat random twins from 2021 |
+|---|---|---:|---:|---:|
+| 6. 52-week-high momentum top 10 | NIFTY 50 | 4.1% | -4.0% | 0% |
+| 7. Residual momentum top 10 | NIFTY 50 | 11.7% | -7.5% | 8% |
+| 8. The 30 furthest below their 52-week high | 200 most traded | 11.2% | -0.2% | not run |
+| 9. Momentum: the 30 best 12-1 month returns, kept while in the top 60 | 200 most traded | 24.0% | 5.9% | 99.8% |
+| Equal weight, for reference | NIFTY 50 | 17.2% | 6.5% | |
+| Equal weight, for reference | 200 most traded | 18.4% | 3.6% | |
+
+Ideas 6 to 8 fail (6 and 7 were tested against 200 twins, enough to show how far short they fall).
+Idea 9 passes and has [its own section](#momentum-on-the-200-most-traded-nse-stocks). Ideas 6
+and 7 are in the lab and idea 8 runs beside idea 9, so all four keep a live record.
 
 **Add a strategy** in `nifty_strategy/lab/strategies.py` (or in a notebook) and it joins the
 leaderboard:
@@ -368,6 +404,91 @@ from two dividends Yahoo's series leaves out (Ambuja Cements and GAIL, March 201
 give byte-identical files, so a day's ranking and leaderboard repeat exactly on any machine. The
 study keeps Yahoo's adjusted prices, from the snapshot its results were computed on.
 
+## Momentum on the 200 most traded NSE stocks
+
+Nothing in the study or the lab beat holding the NIFTY 50 members. Momentum, buying the stocks that
+have risen most over the past year, is the best documented pattern in stock returns, but 50 large
+companies give it little to choose from: the lab's momentum top 10 made 15.2% a year from 2021
+against 17.2% for equal weight. This part tests it on a wider set of stocks, built from NSE's own
+files so that no stock that later failed is missing.
+
+**Data.** NSE's daily bhavcopy for every listed stock from January 2010 to today (about 4,200
+files), adjusted for bonuses, splits, consolidations, rights issues, dividends and demergers. The
+adjustments come from the book-closure lists in NSE's daily reports, and each one is checked
+against the stock's opening move on its ex-date (`nifty_strategy/wide/`). Stocks stay in the data
+for as long as they traded: 91 of the 574 stocks that were ever among the 200 have since been
+delisted, merged or suspended. For the NIFTY 50 stocks the adjusted prices agree with Yahoo's to
+within 0.3% over twelve years (median).
+
+**The 200 stocks**, chosen at each month end from data up to that close: the 200 with the highest
+median daily traded value over the past six months, among ordinary shares (no ETFs) that traded on
+at least 90% of those days, have a year of prices and closed at Rs 10 or more.
+
+**The rule.** At each month end, rank the 200 by their return from twelve months to one month ago
+and hold the best 30 at equal weight from the next open. A stock already held stays while it ranks
+in the top 60, which cuts the trading. These are the textbook settings, not tuned ones; every
+variant tried (20, 30 or 50 stocks, with or without the buffer) also beat equal weight from 2021.
+
+| After costs, a year | 2021 to today | July 2024 to today | July 2011 to today | Worst fall since 2021 | Volatility since 2021 |
+|---|---:|---:|---:|---:|---:|
+| **Momentum: 30 of the 200 most traded** | **24.0%** | **5.9%** | **17.7%** | -35.9% | 27.4% |
+| Equal weight of the 200 most traded | 18.4% | 3.6% | 11.5% | -24.0% | 19.3% |
+| The 30 furthest below their 52-week high (idea 8) | 11.2% | -0.2% | -2.8% | -30.9% | 24.3% |
+| **Momentum: 30 of the next 300 (ranks 201 to 500)** | **33.6%** | **13.5%** | **23.2%** | -35.3% | 28.1% |
+| Equal weight of the next 300 | 21.8% | 2.3% | 12.5% | -28.9% | 21.1% |
+
+Costs are 0.3% per side for the 200 and 0.5% for the smaller next 300. The momentum book trades
+about 3.9 times its capital a year (purchases and sales together), which costs about 1.2% a year.
+
+**Luck test.** Each period's result is compared with 2,000 random twins that hold as many stocks
+at the same weights, trade on the same days and draw from the same stocks (`luck_test` in
+`strategy.py`):
+
+| Momentum beat this share of its random twins | 2021 to today | July 2024 to today | July 2011 to today |
+|---|---:|---:|---:|
+| 200 most traded | 99.8% | 78% | 100% |
+| Next 300 | 100% | 99.8% | 100% |
+
+Year by year (2026 to 14 December):
+
+| | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Momentum | 38% | -8% | 59% | 9% | -7% | 78% | -15% | 3% | 33% | 56% | -9% | 46% | 46% | 0% | 18% |
+| Equal weight | 38% | -9% | 49% | 0% | 3% | 48% | -14% | -7% | 19% | 40% | 1% | 41% | 21% | 7% | 6% |
+
+What to make of it:
+
+* **It beat its yardstick in 10 of 15 years**, by 5.6 points a year from 2021 and 6.2 from 2011,
+  and by more on the 300 smaller stocks, which played no part in choosing the rule.
+* **The price is risk.** It swings about 40% more than equal weight, fell 36% at worst since 2021
+  against 24%, and trailed by 7 to 11 points in 2016, 2022 and 2025. Years like those are normal
+  for momentum, which does worst when the market turns.
+* **The recent evidence is thinner.** From July 2024, after this project's research period, it
+  made 5.9% a year against 3.6%, ahead of only 78% of its random twins: better than the yardstick,
+  but not enough on its own to rule out luck. From 2021 it cleared the 99.44% bar set for it
+  (99.6% to 99.8% across runs of the test). The next 300 stocks give the strongest support.
+* **NSE's own momentum index did worse.** The NIFTY200 Momentum 30 (30 of the NIFTY 200 by
+  volatility-adjusted 6- and 12-month return, weighted by market value, reviewed every six months
+  and tracked by several index funds) made 10.1% a year over the five years to November 2026,
+  against 11.5% for the NIFTY 200, and -0.2% in 2026 to November (total returns, from NSE Indices'
+  factsheets). Over the same five years this rule made 19.0% against 14.7% for its yardstick, and
+  17.0% in 2026 to November. The difference lies in what it holds: equal weights, a monthly review
+  and heavily traded smaller companies outside the NIFTY 200. Four stocks (Cupid, Laurus Labs, MTAR
+  Technologies and Ather Energy) made about three quarters of its 2026 gain; their moves match
+  Yahoo's prices.
+* **Taxes are not in these numbers.** Most holdings are sold within a year, and short-term gains on
+  Indian shares are taxed at 20%. Equal weights in heavily traded but smaller stocks also limit how
+  much money the rule could run before its own orders moved prices.
+
+**Every evening** the daily job brings the NSE files up to date (they are cached between runs),
+picks the 200 again and publishes in `wide/` on the
+[daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily):
+`book.csv` (the 30 stocks held since the last month end), `ranking.csv` (today's 200 by momentum,
+with what the book would buy, keep and sell if the month ended today), `leaderboard.csv`,
+`status.json` and a short `README.md`. The book changes only at month ends, and its trades happen at
+the next open. The rule was written down on 14 December 2026, so its record from 15 December 2026
+on (the `live` columns) is the clean test.
+
 ## Safeguards
 
 | Risk in backtests like this | How this project handles it | Checked by |
@@ -381,6 +502,8 @@ study keeps Yahoo's adjusted prices, from the snapshot its results were computed
 | Results that are luck | Random strategies with the same exposure and switching rate | `tests/test_luck.py` |
 | A pipeline that shows no edge only because it is broken | A planted, tradeable pattern in synthetic prices must be found | `tests/test_no_lookahead.py`, `tests/test_ranking.py` |
 | Missing or renamed stocks dropped silently | Every failed, renamed or late-listed symbol is reported, with member-day coverage | `results/metrics.json`, notebook section 1 |
+| Survivorship bias among the 200 most traded | Every listed stock from NSE's daily files, delisted ones included; the 200 are chosen each month from data up to that day | `tests/test_wide.py` |
+| Bonuses, splits and dividends read as price moves | Adjusted from NSE's book-closure lists, each one checked against the ex-date's opening move | `tests/test_wide.py` |
 
 ## Run it
 
@@ -391,10 +514,13 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 102 tests, under a minute
+python -m pytest                    # 132 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
+python -m nifty_strategy.wide       # momentum on the 200 most traded NSE stocks, in live/wide/
+python -m nifty_strategy.wide --luck                # with the luck test (a few minutes)
+python -m nifty_strategy.wide --size 300 --skip 200 --cost 0.005 --luck   # the next 300 stocks
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
 python -m nifty_strategy --retune   # also re-runs the NSGA-II searches (about 25 minutes on 4 cores)
 ```
@@ -402,8 +528,9 @@ python -m nifty_strategy --retune   # also re-runs the NSGA-II searches (about 2
 Prices are downloaded once into `data/` (not committed) and every later run reads that snapshot,
 so results repeat exactly. The study uses Yahoo's adjusted prices, and a fresh download of those
 moves the tuned models' results (see [Results at a glance](#results-at-a-glance)); the lab adjusts
-prices itself, so its downloads repeat exactly. The NSE download resumes where it stopped and records the few days NSE
-does not have.
+prices itself, so its downloads repeat exactly. The NSE downloads resume where they stopped and record the days NSE
+does not have. The first `nifty_strategy.wide` run fetches about 5,000 files from NSE's archive into
+`data/nse_wide/` (about 30 minutes); later runs fetch only the new days.
 
 ## Project structure
 
@@ -433,8 +560,16 @@ nifty_strategy/
         report.py         leaderboard, charts and the daily files
         luck.py           luck test: the same trading with random stocks
         __main__.py       python -m nifty_strategy.lab
-tests/                    102 tests: look-ahead, labels, backtest, universe, rules, luck,
-                          tuning, ranking, NSE parsing, the lab and an end-to-end run
+    wide/
+        archive.py        NSE bhavcopies, book-closure lists and symbol changes, cached
+        panel.py          every listed stock's daily prices, renamed symbols joined up
+        actions.py        bonuses, splits, rights, dividends and demergers from NSE's lists
+        strategy.py       the 200 most traded stocks, momentum, backtest and luck test
+        report.py         the files in wide/ on the daily branch
+        __main__.py       python -m nifty_strategy.wide
+tests/                    132 tests: look-ahead, labels, backtest, universe, rules, luck,
+                          tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline
+                          and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch
 ```
@@ -457,6 +592,13 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
 * **Sharpe ratios use a zero risk-free rate.** Indian T-bills paid roughly 4 to 7% a year over this
   period, so every Sharpe ratio here would be lower measured against cash, and cash itself earns
   nothing in these backtests.
+* **NSE's lists miss a few corporate actions.** The book-closure lists come from one daily report a
+  week and cut long descriptions short, so the occasional event is missed. An opening move of more
+  than 30% with no listed event is treated as an unlisted bonus or split, because NSE's price bands
+  keep real opening moves within 20%. Some dividends of state-owned companies are missing, which
+  understates those stocks' returns by about 1 to 1.5% a year.
+* **The momentum run depends on NSE's archive.** A day's file that is late, or a download that
+  fails, is fetched by the next evening's run.
 
 ## Data sources
 
@@ -466,4 +608,6 @@ results/                  metrics.json, the saved NSGA-II searches and the chart
   `nifty_strategy/universe.py`).
 * Price checks: NSE's daily bhavcopy (closing prices and special pre-open prices on demerger dates).
 * NSE archives: security-wise delivery positions, F&O bhavcopies and participant-wise open
-  interest.
+  interest; for the momentum section, the daily equity bhavcopy of every listed stock (2010 to
+  today), the book-closure lists in NSE's daily reports and NSE's list of symbol changes.
+* NSE Indices factsheets (November 2026): NIFTY200 Momentum 30 and NIFTY 200 returns.

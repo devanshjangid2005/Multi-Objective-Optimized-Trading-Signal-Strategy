@@ -1,0 +1,62 @@
+"""Momentum on the 200 most traded NSE stocks: python -m nifty_strategy.wide
+[--out live] [--offline] [--luck] [--size 300 --skip 200 --cost 0.005]"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from .report import leaderboard, write_outputs
+from .strategy import COST, PERIODS, SIZE, backtest, liquid_universe, load, luck_test, strategies
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--end", help="last day (default: today in India)")
+    ap.add_argument(
+        "--out", type=Path, default=ROOT / "live", help="write to OUT/wide (default: live/)"
+    )
+    ap.add_argument("--offline", action="store_true", help="use the cached NSE files only")
+    ap.add_argument("--cost", type=float, default=COST, help="cost per side (default 0.003)")
+    ap.add_argument("--size", type=int, default=SIZE, help="stocks in the universe (default 200)")
+    ap.add_argument(
+        "--skip",
+        type=int,
+        default=0,
+        help="leave out the most traded stocks first (200 with --size 300: ranks 201-500)",
+    )
+    ap.add_argument("--luck", action="store_true", help="run the random-twin luck test")
+    ap.add_argument("--draws", type=int, default=1000, help="random twins (default 1000)")
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    end = (
+        args.end or (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date().isoformat()
+    )
+
+    w = load(ROOT, end=end, offline=args.offline)
+    universe = liquid_universe(w, n=args.size, skip=args.skip)
+    targets = strategies(w, universe)
+    runs = {name: backtest(w, t, universe, args.cost) for name, t in targets.items()}
+    board = leaderboard(runs, args.size, args.skip)
+    for name, row in board.iterrows():
+        print(
+            f"{name:15s} "
+            + "  ".join(f"{k} {100 * row[f'{k}_cagr']:5.1f}%" for k, _, _ in PERIODS[:3])
+        )
+    luck = None
+    if args.luck:
+        luck = luck_test(w, targets["momentum"], universe, args.cost, draws=args.draws)
+        for k, v in luck.items():
+            print(
+                f"luck {k}: momentum {100 * v['cagr']:.1f}% beat {100 * v['beaten']:.2f}% "
+                f"of {len(v['twins'])} random twins"
+            )
+    write_outputs(args.out, w, universe, targets, runs, luck, args.cost, args.size, args.skip)
+
+
+if __name__ == "__main__":
+    main()
