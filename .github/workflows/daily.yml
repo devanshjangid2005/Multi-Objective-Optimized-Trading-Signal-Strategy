@@ -18,10 +18,10 @@ jobs:
     timeout-minutes: 100  # the first run downloads every NSE file since 2010 (about 30 minutes)
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -47,7 +47,7 @@ jobs:
 
       - name: Restore the NSE files
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: data/nse_wide
           key: nse-wide-v1-${{ steps.week.outputs.id }}
@@ -60,7 +60,7 @@ jobs:
 
       - name: Save the NSE files
         if: always() && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: data/nse_wide
           key: nse-wide-v1-${{ steps.week.outputs.id }}

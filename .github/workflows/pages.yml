@@ -30,7 +30,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out the page
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check that GitHub Pages publishes from GitHub Actions
         id: pages
@@ -53,11 +53,11 @@ jobs:
 
       - name: Upload the site
         if: steps.pages.outputs.source == 'workflow'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
       - name: Deploy to GitHub Pages
         if: steps.pages.outputs.source == 'workflow'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
