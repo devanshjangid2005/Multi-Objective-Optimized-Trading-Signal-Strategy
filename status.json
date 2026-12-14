@@ -1,7 +1,7 @@
 {
   "ranking_date": "2026-12-14",
-  "generated_at_utc": "2026-12-14 21:19 UTC",
-  "code_commit": "66d385b",
+  "generated_at_utc": "2026-12-14 22:05 UTC",
+  "code_commit": "ee03ed5",
   "index_list_check": {
     "status": "ok"
   },
@@ -42,6 +42,7 @@
   },
   "stocks_scored_today": 50,
   "model_seeds": 10,
+  "cost_per_side": 0.0015,
   "books": [
     {
       "strategy": "equal_weight",
