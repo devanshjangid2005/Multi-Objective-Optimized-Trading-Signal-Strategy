@@ -1,14 +1,14 @@
 {
-  "ranking_date": "2026-12-11",
-  "generated_at_utc": "2026-12-14 19:16 UTC",
-  "code_commit": "bfed4b6",
+  "ranking_date": "2026-12-14",
+  "generated_at_utc": "2026-12-14 21:19 UTC",
+  "code_commit": "66d385b",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "3e7d51fc8d65b338be796739ef77e522b92a6aa4fa464a45fe862dfa6926e63f",
+    "sha256": "430fb16096f448934cb2a6d1b536589ddb2bc3ae8f4293a3a5ae8a6cd64401bb",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-14 19:13:14",
+    "downloaded_at_utc": "2026-12-14 16:10:19",
     "yfinance_version": "1.8.0",
     "failed": [
       "CAIRN.NS",
@@ -105,7 +105,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-14",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -164,7 +164,7 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-14",
       "holdings": 37,
       "invested": 0.7400000000000001,
       "symbols": [
@@ -229,7 +229,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-14",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -301,7 +301,7 @@
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-14",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
