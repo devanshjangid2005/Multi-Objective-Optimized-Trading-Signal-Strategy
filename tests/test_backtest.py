@@ -80,3 +80,37 @@ def test_entry_and_exit_levels_hold_positions_through_noise():
     assert sig.tolist() == [1, 1, 0, 1, 0, 1, 1, 0]
     plain = make_signals(p, entry=0.55, exit_=0.55)
     assert plain.tolist() == [1, 0, 0, 1, 0, 1, 0, 0]
+
+
+def test_a_stock_missing_a_day_is_sold_and_bought_back():
+    p = book({"A": [1, 1, 1, 1], "B": [0, 0, 0, 0]},
+             {"A": [0.01, 0.02, 0.03, 0.04], "B": [0.0] * 4})
+    p = p[~((p["ticker"] == "A") & (p["date"] == DATES[2]))]  # A has no row on day 3
+    d = backtest(p, C)
+    # Buy on day 1; sale at the end of day 2 (A is gone on day 3); buy back on day 4.
+    np.testing.assert_allclose(d["cost"], [C / 2, C / 2, 0.0, C / 2])
+    np.testing.assert_allclose(d["gross"], [0.005, 0.01, 0.0, 0.02])
+
+
+def test_a_stock_that_leaves_for_good_is_sold_but_the_last_day_is_not():
+    p = book({"A": [1, 1], "B": [1, 1, 1, 1]}, {"A": [0.0, 0.0], "B": [0.0] * 4})
+    d = backtest(p, C)
+    # Day 1: two buys; day 2: A is sold (no row after it); B stays open at the end.
+    np.testing.assert_allclose(d["trades"], [2, 1, 0, 0])
+
+
+def test_signals_restart_after_a_missing_day():
+    p = pd.DataFrame({"date": list(DATES) * 2, "ticker": ["A"] * 4 + ["B"] * 4,
+                      "prob_up": [0.60, 0.50, 0.50, 0.50, 0.40, 0.40, 0.40, 0.40]})
+    assert make_signals(p, entry=0.55, exit_=0.45).tolist()[:4] == [1, 1, 1, 1]
+    gap = p.drop(index=2).reset_index(drop=True)  # A missing on day 3
+    # Day 4 starts flat again, and 0.50 is below the entry level.
+    assert make_signals(gap, entry=0.55, exit_=0.45).tolist()[:3] == [1, 1, 0]
+
+
+def test_levels_can_change_from_row_to_row_and_positions_carry_over():
+    p = pd.DataFrame({"date": DATES, "ticker": "A", "prob_up": [0.60, 0.50, 0.52, 0.40],
+                      "entry": [0.55, 0.55, 0.60, 0.60], "exit": [0.45, 0.45, 0.50, 0.50]})
+    # Day 3 uses the new levels: 0.52 keeps the position (above the 0.50 exit)
+    # although it would not open one (below the 0.60 entry).
+    assert make_signals(p).tolist() == [1, 1, 1, 0]

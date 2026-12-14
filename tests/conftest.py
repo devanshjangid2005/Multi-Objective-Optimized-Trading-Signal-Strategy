@@ -12,8 +12,10 @@ from nifty_strategy.labels import make_labels  # noqa: E402
 from nifty_strategy.model import build_dataset  # noqa: E402
 from nifty_strategy.synthetic import synthetic_prices  # noqa: E402
 
-# Small and single-threaded so the tests are quick and exactly repeatable.
-FAST = Config(n_estimators=20, n_jobs=1, population=4, generations=1)
+# Small and single-process so the tests are quick and exactly repeatable. The
+# synthetic tickers were never index members, so every row is traded.
+FAST = Config(n_estimators=20, n_jobs=1, workers=1, population=4, generations=1,
+              point_in_time=False)
 
 
 def dataset_from(prices: pd.DataFrame) -> pd.DataFrame:

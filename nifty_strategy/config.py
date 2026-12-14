@@ -5,26 +5,27 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-# NIFTY 50 constituents (the 2024 index list). Using today's list for earlier
-# years adds survivorship bias (see README).
-TICKERS: tuple[str, ...] = (
-    "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS",
-    "HINDUNILVR.NS", "KOTAKBANK.NS", "SBIN.NS", "BHARTIARTL.NS", "HDFC.NS",
-    "ITC.NS", "LT.NS", "AXISBANK.NS", "HCLTECH.NS", "TECHM.NS",
-    "BAJFINANCE.NS", "MARUTI.NS", "ULTRACEMCO.NS", "TITAN.NS",
-    "ONGC.NS", "BPCL.NS", "NTPC.NS", "JSWSTEEL.NS", "GRASIM.NS",
-    "NESTLEIND.NS", "SUNPHARMA.NS", "BRITANNIA.NS", "WIPRO.NS", "SBILIFE.NS",
-    "COALINDIA.NS", "DIVISLAB.NS", "M&M.NS", "TATAMOTORS.NS", "ADANIPORTS.NS",
-    "HDFCLIFE.NS", "EICHERMOT.NS", "CIPLA.NS", "UPL.NS",
-    "TATASTEEL.NS", "POWERGRID.NS", "VEDL.NS", "TATACONSUM.NS",
-    "LTIM.NS", "HINDALCO.NS", "ADANIENT.NS",
-)
+from .universe import all_symbols, to_ticker
+
+# Every stock that was in the NIFTY 50 at any time from January 2015 to June
+# 2024. Each day only the members in force that day are traded (see
+# universe.py), so the backtest has no survivorship bias from using today's list.
+TICKERS: tuple[str, ...] = tuple(to_ticker(s) for s in all_symbols())
 
 # Yahoo symbols that have changed: Tata Motors' history now sits under TMPV.NS
-# (October 2025 demerger) and LTIMindtree's under LTM.NS.
-# HDFC.NS was delisted in July 2023 after merging into HDFC Bank, and Yahoo no
-# longer serves its history, so it is reported as failed.
-ALIASES: tuple[tuple[str, str], ...] = (("TATAMOTORS.NS", "TMPV.NS"), ("LTIM.NS", "LTM.NS"))
+# (October 2025 demerger), LTIMindtree's under LTM.NS, Bharti Infratel's under
+# INDUSTOWER.NS (merger with Indus Towers) and Indiabulls Housing Finance's
+# under SAMMAANCAP.NS (renamed Sammaan Capital). Yahoo serves no history for
+# HDFC (merged into HDFC Bank in 2023), Cairn India (merged into Vedanta in
+# 2017), IDFC (merged into IDFC First Bank) and Tata Motors DVR (cancelled in
+# 2024); they are reported as failed and their member-days are counted.
+ALIASES: tuple[tuple[str, str], ...] = (
+    ("TATAMOTORS.NS", "TMPV.NS"), ("LTIM.NS", "LTM.NS"),
+    ("INFRATEL.NS", "INDUSTOWER.NS"), ("IBULHSGFIN.NS", "SAMMAANCAP.NS"),
+)
+
+# Index series from Yahoo: the NIFTY 50 price index (no dividends) and India VIX.
+MARKET_SYMBOLS: tuple[str, ...] = ("^NSEI", "^INDIAVIX")
 
 # XGBoost's standard settings and a plain 0.5 threshold: the untuned baseline.
 DEFAULT_PARAMS: dict = {
@@ -40,11 +41,15 @@ STOP_TARGET_VARIANT = (0.02, 0.04)
 
 @dataclass(frozen=True)
 class Config:
-    # Price history (Yahoo's end date is exclusive). Same window as before.
+    # Price history (Yahoo's end date is exclusive).
     start: str = "2015-01-01"
     end: str = "2024-06-27"
     tickers: tuple[str, ...] = TICKERS
     aliases: tuple[tuple[str, str], ...] = ALIASES
+    market_symbols: tuple[str, ...] = MARKET_SYMBOLS
+    # Trade only the stocks in the index on each date (False: every ticker
+    # with data, e.g. for synthetic test data).
+    point_in_time: bool = True
 
     # Walk-forward: train on the previous 12 months, retrain every quarter.
     train_months: int = 12
@@ -59,7 +64,11 @@ class Config:
     pca_variance: float = 0.95
     n_estimators: int = 100
     seed: int = 42
-    n_jobs: int = -1
+    # XGBoost threads per model. One thread builds the same trees on any
+    # machine; speed comes from scoring NSGA-II candidates in parallel
+    # processes instead (``workers``; 0 = one per CPU core).
+    n_jobs: int = 1
+    workers: int = 0
 
     # Trading: decide after the close, buy at the next open, sell at the open
     # after that. Optional stop-loss / target, checked against the entry day's
@@ -76,6 +85,19 @@ class Config:
     generations: int = 15
     crossover_prob: float = 0.85
     mutation_prob: float = 0.15
+    # The pick from the Pareto front is the highest Calmar ratio among the
+    # profitable candidates that are at least this much invested on average.
+    # Without a floor a setting that almost never buys wins, because a tiny
+    # gain over a tiny drawdown is a huge ratio.
+    min_exposure: float = 0.10
+    # Rolling re-tuning: each test year is tuned on the quarters just before
+    # it (16 = four years; the first year gets what exists).
+    rolling_years: tuple[int, ...] = (2020, 2021, 2022, 2023, 2024)
+    rolling_quarters: int = 16
+
+    # Simple rules and the luck test used as yardsticks.
+    sma_days: int = 200
+    luck_draws: int = 1000
 
     # Paths, relative to the repository root.
     data_dir: str = "data"

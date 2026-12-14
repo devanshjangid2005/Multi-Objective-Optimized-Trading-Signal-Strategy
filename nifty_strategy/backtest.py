@@ -12,7 +12,10 @@ as a stop-loss: a real stop can be gapped through, and clipping would hide
 those losses and inflate the Sharpe ratio even of random signals.
 
 Costs: ``cost_per_side`` on every buy and every sale, including sales at the
-stop or target and the re-entry after one. The book starts in cash.
+stop or target and the re-entry after one. The book starts in cash. A stock
+that misses a trading day of the panel (it left the index, or has no data that
+day) is sold at the end of its last holding period, and counts as a new buy
+when it comes back. Positions still open on the last day are not sold.
 
 Benchmark: the equal-weight average of the same stocks over the same days
 (open to open), with no costs.
@@ -51,8 +54,16 @@ def backtest(preds: pd.DataFrame, cost_per_side: float, stop_loss: float = 0.0,
     early = early & (held == 1)
     # Position still open going into the next decision: held and not stopped out.
     carried = (held * (~early).astype("int64"))
-    prev = carried.groupby(p["ticker"], sort=False).shift(1).fillna(0)
-    p["trades"] = (held - prev).abs() + early.astype("int64")  # buys/sells per slot
+    calendar = np.unique(p["date"].to_numpy())
+    pos = pd.Series(np.searchsorted(calendar, p["date"].to_numpy()), index=p.index)
+    # Rows whose ticker is missing on the next / previous trading day of the panel.
+    next_pos = pos.groupby(p["ticker"], sort=False).shift(-1)
+    gap_after = (next_pos != pos + 1) & (pos < len(calendar) - 1)
+    gap_before = pos.groupby(p["ticker"], sort=False).shift(1) != pos - 1
+    forced_exit = (carried == 1) & gap_after
+    prev = carried.groupby(p["ticker"], sort=False).shift(1).fillna(0).where(~gap_before, 0)
+    p["trades"] = ((held - prev).abs() + early.astype("int64")
+                   + forced_exit.astype("int64"))  # buys/sells per slot
     p["earned"] = held * ret
     p["held"] = held
     p["early_exit"] = early.astype("int64")

@@ -63,11 +63,12 @@ def window_starts(dates: pd.Series, cfg: Config, first: str | None = None,
 
 
 def prepare_windows(data: pd.DataFrame, cfg: Config, first: str | None = None,
-                    last: str | None = None, min_train: int = 500, min_test: int = 100
-                    ) -> list[Window]:
+                    last: str | None = None, min_train: int = 500, min_test: int = 100,
+                    features: list[str] | None = None) -> list[Window]:
     """Split ``data`` (sorted by date) into walk-forward windows and fit the
-    scaler and PCA inside each training window."""
-    X = data[FEATURES].to_numpy(dtype="float64")
+    scaler and PCA inside each training window. ``features`` defaults to the
+    27 price features."""
+    X = data[list(features or FEATURES)].to_numpy(dtype="float64")
     y = data["label"].to_numpy(dtype="int64")
     dates, label_end = data["date"], data["label_end"]
     last_ts = pd.Timestamp(last) if last is not None else None
@@ -119,30 +120,43 @@ def predict_windows(data: pd.DataFrame, windows: list[Window], cfg: Config,
         part["window"] = w.start
         parts.append(part)
     preds = pd.concat(parts, ignore_index=True)
-    preds["signal"] = make_signals(preds, params["threshold"],
-                                   params["threshold"] - params.get("exit_gap", 0.0))
+    preds["entry"] = float(params["threshold"])
+    preds["exit"] = float(params["threshold"] - params.get("exit_gap", 0.0))
+    preds["signal"] = make_signals(preds)
     return preds
 
 
-def make_signals(preds: pd.DataFrame, entry: float, exit_: float) -> pd.Series:
+def make_signals(preds: pd.DataFrame, entry: float | None = None,
+                 exit_: float | None = None) -> pd.Series:
     """Long/flat signal per ticker with an entry and an exit level.
 
     Go long when the probability rises above ``entry``; once long, stay long
     until it falls below ``exit_``. With ``exit_ == entry`` this is a plain
     threshold rule. A gap between the two stops the position flipping every
     day on noise, which is what costs punish.
-    State carries across retraining windows, as a real position would.
+
+    The levels default to the per-row ``entry`` and ``exit`` columns, so
+    predictions made with different settings (one per re-tuned year) can be
+    chained. State carries across retraining windows and settings, as a real
+    position would, but resets when a stock misses a trading day of the panel
+    (it left the index, or has no data), because the backtest sells it then.
     """
     flat = preds.reset_index(drop=True)
     order = flat.sort_values(["ticker", "date"], kind="mergesort").index.to_numpy()
     prob = flat["prob_up"].to_numpy()[order]
     ticker = flat["ticker"].to_numpy()[order]
-    out = np.zeros(len(order), dtype="int64")
-    holding, current = 0, None
-    for i in range(len(order)):
-        if ticker[i] != current:
-            holding, current = 0, ticker[i]
-        holding = int(prob[i] >= exit_) if holding else int(prob[i] > entry)
+    n = len(order)
+    enter = np.full(n, entry) if entry is not None else flat["entry"].to_numpy(float)[order]
+    leave = np.full(n, exit_) if exit_ is not None else flat["exit"].to_numpy(float)[order]
+    calendar = np.unique(flat["date"].to_numpy())
+    pos = np.searchsorted(calendar, flat["date"].to_numpy()[order])
+    out = np.zeros(n, dtype="int64")
+    holding = 0
+    for i in range(n):
+        continues = i > 0 and ticker[i] == ticker[i - 1] and pos[i] == pos[i - 1] + 1
+        if not continues:
+            holding = 0
+        holding = int(prob[i] >= leave[i]) if holding else int(prob[i] > enter[i])
         out[i] = holding
     signal = np.empty_like(out)
     signal[order] = out

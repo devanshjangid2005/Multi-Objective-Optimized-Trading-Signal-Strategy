@@ -1,4 +1,4 @@
-"""Command line: ``python -m nifty_strategy [--refresh] [--retune]``."""
+"""Command line: ``python -m nifty_strategy [--refresh] [--retune] [--workers N]``."""
 
 from __future__ import annotations
 
@@ -14,12 +14,15 @@ def main(argv: list[str] | None = None) -> None:
                                      description="Run the full study and write results/.")
     parser.add_argument("--refresh", action="store_true", help="download a fresh price snapshot")
     parser.add_argument("--retune", action="store_true",
-                        help="run NSGA-II again instead of loading results/nsga2.json")
+                        help="run the NSGA-II searches again instead of loading the saved "
+                             "ones (results/nsga2*.json)")
+    parser.add_argument("--workers", type=int, default=0,
+                        help="processes that score NSGA-II candidates (default: one per core)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)  # failures are logged by .data
     logging.getLogger("matplotlib").setLevel(logging.WARNING)
-    run(Config(), refresh=args.refresh, retune=args.retune)
+    run(Config(workers=args.workers), refresh=args.refresh, retune=args.retune)
 
 
 if __name__ == "__main__":

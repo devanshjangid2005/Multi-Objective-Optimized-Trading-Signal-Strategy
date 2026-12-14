@@ -26,6 +26,9 @@ log = logging.getLogger(__name__)
 PRICE_COLS = ["open", "high", "low", "close"]
 COLS = ["date", "ticker", *PRICE_COLS, "volume"]
 LARGE_MOVE = 0.20  # open-to-open moves bigger than this are listed for review
+# Read prices back bit for bit: pandas 3 parses floats exactly by default,
+# pandas 2 needs the round-trip parser.
+EXACT_FLOATS = {} if int(pd.__version__.split(".")[0]) >= 3 else {"float_precision": "round_trip"}
 
 
 # --------------------------------------------------------------------------
@@ -99,8 +102,14 @@ def download_raw(cfg: Config) -> tuple[pd.DataFrame, dict]:
 # Snapshot file
 # --------------------------------------------------------------------------
 
+def tickers_tag(tickers) -> str:
+    """Short fingerprint of a ticker list, so each universe gets its own file."""
+    return hashlib.sha256(",".join(tickers).encode()).hexdigest()[:8]
+
+
 def snapshot_paths(cfg: Config, root: Path) -> tuple[Path, Path]:
-    base = Path(root) / cfg.data_dir / f"prices_{cfg.start}_{cfg.end}"
+    name = f"prices_{cfg.start}_{cfg.end}_{len(cfg.tickers)}t_{tickers_tag(cfg.tickers)}"
+    base = Path(root) / cfg.data_dir / name
     return base.with_suffix(".csv.gz"), base.with_suffix(".meta.json")
 
 
@@ -124,7 +133,7 @@ def read_snapshot(csv_path: Path, meta_path: Path) -> tuple[pd.DataFrame, dict]:
     if meta.get("sha256") and meta["sha256"] != sha:
         raise RuntimeError(f"{csv_path} does not match the hash in {meta_path}")
     meta["sha256"] = sha
-    raw = pd.read_csv(io.BytesIO(text), parse_dates=["date"], float_precision="round_trip")
+    raw = pd.read_csv(io.BytesIO(text), parse_dates=["date"], **EXACT_FLOATS)
     return raw, meta
 
 
@@ -143,6 +152,9 @@ def load_prices(cfg: Config, root: Path = Path("."), refresh: bool = False,
         raw, meta = download_raw(cfg)
         write_snapshot(raw, meta, csv_path, meta_path)
     raw, meta = read_snapshot(csv_path, meta_path)
+    if meta.get("requested") is not None and list(meta["requested"]) != list(cfg.tickers):
+        raise ValueError(f"{csv_path.name} was downloaded for a different ticker list; "
+                         "delete it or run with --refresh")
     log.info("Price snapshot %s (sha256 %s)", csv_path.name, meta["sha256"][:12])
     prices, quality = clean_prices(raw)
     quality.update({k: meta.get(k) for k in ("sha256", "downloaded_at_utc", "yfinance_version",
@@ -232,3 +244,67 @@ def clean_prices(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "per_ticker": per_ticker,
     }
     return prices, quality
+
+
+# --------------------------------------------------------------------------
+# Index series (NIFTY 50, India VIX)
+# --------------------------------------------------------------------------
+
+MARKET_COLS = ["date", "symbol", *PRICE_COLS]
+
+
+def market_paths(cfg: Config, root: Path) -> tuple[Path, Path]:
+    base = Path(root) / cfg.data_dir / f"market_{cfg.start}_{cfg.end}"
+    return base.with_suffix(".csv.gz"), base.with_suffix(".meta.json")
+
+
+def load_market(cfg: Config, root: Path = Path("."), refresh: bool = False,
+                offline: bool = False) -> pd.DataFrame:
+    """Daily open, high, low and close of ``cfg.market_symbols`` (long format:
+    date, symbol, open, high, low, close), from a cached snapshot like prices.
+
+    Index series are not filtered on volume: Yahoo reports no volume for India
+    VIX and none for the NIFTY 50 on some days. Rows without a close, or with a
+    non-positive price, are dropped. ``df.attrs["sha256"]`` holds the snapshot
+    hash.
+    """
+    csv_path, meta_path = market_paths(cfg, root)
+    if refresh or not csv_path.exists():
+        if offline:
+            raise FileNotFoundError(f"{csv_path} not found and offline mode is on")
+        import yfinance as yf
+
+        log.info("Downloading %s from Yahoo Finance", ", ".join(cfg.market_symbols))
+        raw = yf.download(list(cfg.market_symbols), start=cfg.start, end=cfg.end,
+                          auto_adjust=True, actions=False, group_by="ticker",
+                          progress=False, threads=True)
+        frames, failed = [], []
+        for symbol in cfg.market_symbols:
+            df = _frame_for(raw, symbol)
+            if df is None:
+                failed.append(symbol)
+                continue
+            df["ticker"] = symbol
+            frames.append(df[COLS])
+        if not frames:
+            raise RuntimeError("Yahoo Finance returned no index data")
+        meta = {"source": "Yahoo Finance via yfinance",
+                "yfinance_version": getattr(yf, "__version__", "unknown"),
+                "downloaded_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+                "start": cfg.start, "end_exclusive": cfg.end,
+                "requested": list(cfg.market_symbols), "failed": failed}
+        write_snapshot(pd.concat(frames, ignore_index=True), meta, csv_path, meta_path)
+    raw, meta = read_snapshot(csv_path, meta_path)
+    if meta.get("requested") is not None and list(meta["requested"]) != list(cfg.market_symbols):
+        raise ValueError(f"{csv_path.name} was downloaded for other index symbols; "
+                         "delete it or run with --refresh")
+    raw["date"] = _naive_dates(raw["date"])
+    raw = raw.rename(columns={"ticker": "symbol"})
+    keep = raw["close"].notna() & (raw[PRICE_COLS].fillna(1.0) > 0).all(axis=1)
+    out = (raw.loc[keep, MARKET_COLS]
+           .drop_duplicates(["symbol", "date"], keep="last")
+           .sort_values(["symbol", "date"], kind="mergesort")
+           .reset_index(drop=True))
+    out.attrs["sha256"] = meta["sha256"]
+    log.info("Index snapshot %s (sha256 %s)", csv_path.name, meta["sha256"][:12])
+    return out
