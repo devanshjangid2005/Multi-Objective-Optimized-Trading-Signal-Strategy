@@ -1,13 +1,14 @@
 {
   "ranking_date": "2026-12-14",
-  "generated_at_utc": "2026-12-14 15:58 UTC",
-  "code_commit": "9194e60",
+  "generated_at_utc": "2026-12-14 16:19 UTC",
+  "code_commit": "ef477fe",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "fcb5f238f7b069ad17b382b8bf3cd69c1ceb0c380d8915c875ff22a5433509f8",
-    "downloaded_at_utc": "2026-12-14 15:58:14",
+    "sha256": "430fb16096f448934cb2a6d1b536589ddb2bc3ae8f4293a3a5ae8a6cd64401bb",
+    "adjust": "local",
+    "downloaded_at_utc": "2026-12-14 16:18:56",
     "yfinance_version": "1.8.0",
     "failed": [
       "CAIRN.NS",
@@ -291,9 +292,9 @@
         "APOLLOHOSP",
         "BEL",
         "CIPLA",
+        "HINDUNILVR",
         "MAXHEALTH",
-        "SBILIFE",
-        "TRENT"
+        "SBILIFE"
       ]
     },
     {
@@ -311,14 +312,14 @@
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
-        "APOLLOHOSP",
-        "BSE",
+        "ADANIPORTS",
+        "AXISBANK",
         "CIPLA",
-        "DRREDDY",
         "EICHERMOT",
+        "ETERNAL",
         "ICICIBANK",
         "KOTAKBANK",
-        "SBIN",
+        "LT",
         "SUNPHARMA",
         "TECHM"
       ]
