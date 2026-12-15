@@ -58,6 +58,11 @@ class Wide:
     equity: pd.Series  # True for ordinary shares
     market: Market  # open-to-open returns for the engine
     report: dict = field(default_factory=dict)
+    # corporate actions: date, symbol, factor (F) and shares (the part of F
+    # that changes the number of shares), one row per ex-date (actions.adjust)
+    events: pd.DataFrame = field(
+        default_factory=lambda: pd.DataFrame(columns=["date", "symbol", "factor", "shares"])
+    )
 
 
 def from_panel(adj: pd.DataFrame, report: dict | None = None) -> Wide:
@@ -86,7 +91,7 @@ def from_panel(adj: pd.DataFrame, report: dict | None = None) -> Wide:
         returns=returns,
         rebalance_dates=month_ends(dates),
     )
-    return Wide(
+    w = Wide(
         dates,
         tickers,
         close,
@@ -96,6 +101,18 @@ def from_panel(adj: pd.DataFrame, report: dict | None = None) -> Wide:
         market,
         report or {},
     )
+    if "F" in df.columns:
+        shares = df["F_shares"] if "F_shares" in df.columns else df["F"]
+        hit = (df["F"] != 1) | (shares != 1)
+        w.events = pd.DataFrame(
+            {
+                "date": df.loc[hit, "date"],
+                "symbol": df.loc[hit, "symbol"],
+                "factor": df.loc[hit, "F"],
+                "shares": shares[hit],
+            }
+        ).reset_index(drop=True)
+    return w
 
 
 def load(

@@ -11,7 +11,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..alerts import inr
 from ..lab.engine import growth_at_opens
+from .paper import Paper, write_paper
 from .strategy import (
     COST,
     GO_LIVE,
@@ -97,7 +99,12 @@ def write_outputs(
     cost: float = COST,
     size: int = SIZE,
     skip: int = 0,
+    paper: Paper | None = None,
+    yardstick: Paper | None = None,
 ) -> dict:
+    """Write OUT/wide: the leaderboard, equity, book, ranking, status and
+    README, the luck test when run, and the paper account (OUT/wide/paper)
+    when given, with ``yardstick`` (equal weight, same rules) beside it."""
     out = Path(out) / "wide"
     out.mkdir(parents=True, exist_ok=True)
     board = leaderboard(runs, size, skip)
@@ -141,6 +148,8 @@ def write_outputs(
     }
     if "download" in w.report:
         status["download"] = w.report["download"]
+    if paper is not None:
+        status["paper"] = write_paper(out / "paper", paper, yardstick)
     if luck:
         status["luck"] = {
             k: {"cagr": v["cagr"], "beaten": v["beaten"], "draws": len(v["twins"])}
@@ -199,4 +208,39 @@ def readme(board: pd.DataFrame, book: pd.Series, table: pd.DataFrame, status: di
         "",
         "Full ranking: `ranking.csv`; numbers behind the table: `leaderboard.csv`.",
     ]
+    if "paper" in status:
+        lines += ["", *paper_lines(status["paper"])]
     return "\n".join(lines) + "\n"
+
+
+def paper_lines(p: dict) -> list[str]:
+    """The paper account section of README.md."""
+    lines = [
+        "## Paper account",
+        "",
+        f"{inr(p['capital'])} from the open of {p['starts_on']}, trading this book in whole "
+        f"shares at real opening prices, {100 * p['cost_per_side']:.2f}% a side, with "
+        f"{100 * p['cash_reserve']:.0f}% kept in cash. Files in `paper/`.",
+    ]
+    if p["last_day"]:
+        ew = p.get("equal_weight")
+        lines += [
+            "",
+            f"On {p['last_day']}: {inr(p['value'])} ({100 * p['return']:+.1f}%), "
+            f"{p['stocks']} stocks and {inr(p['cash'])} in cash; worst fall "
+            f"{100 * p['max_drawdown']:.1f}%."
+            + (f" Equal weight on the same terms: {100 * ew['return']:+.1f}%." if ew else ""),
+        ]
+    o = p.get("orders")
+    if o:
+        what = " and ".join(
+            f"{k} {word}{'s' if k > 1 else ''}"
+            for k, word in ((o["sells"], "sell"), (o["buys"], "buy"))
+            if k
+        )
+        lines += [
+            "",
+            f"Orders made at the close of {o['decided_on']} for {o['fill']}: {what} "
+            "(`paper/orders.csv`).",
+        ]
+    return lines

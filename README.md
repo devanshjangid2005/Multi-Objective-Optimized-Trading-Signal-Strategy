@@ -22,9 +22,12 @@ after every trading day a scheduled job scores all 50 members, backtests sixteen
 that day and publishes the results on the [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily).
 The same job runs the one rule that passed every test in this project,
 **[momentum on the 200 most traded NSE stocks](#momentum-on-the-200-most-traded-nse-stocks)**,
-on NSE's own daily files for every listed stock since 2010. The **[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
-all on one page: today's momentum book and month-end trades, both rankings, the live record and the
-lab's leaderboard.
+on NSE's own daily files for every listed stock since 2010, with a
+**[₹10 lakh paper account](#paper-account)** that trades its book in whole shares at real opening
+prices. The **[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
+all on one page: today's momentum book and month-end trades, the paper account, both rankings, the
+live record and the lab's leaderboard. **[Alerts](#alerts)** by Telegram or email bring the
+month-end orders, the paper account's trades and anything that goes wrong.
 
 ## Results at a glance
 
@@ -257,9 +260,11 @@ downloads prices up to that day's close and:
    [`daily` branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily). Every day's ranking is kept in `rankings/`, so a live record builds
    up from 14 December 2026.
 4. **Runs momentum on the 200 most traded NSE stocks** from NSE's own files
-   ([below](#momentum-on-the-200-most-traded-nse-stocks)) and publishes it in `wide/` on the same
-   branch.
+   ([below](#momentum-on-the-200-most-traded-nse-stocks)) and its
+   [paper account](#paper-account), and publishes them in `wide/` on the same branch.
 5. **Updates the [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** ([below](#dashboard)) with the new files.
+6. **Sends [alerts](#alerts)** by Telegram or email, once they are set up: the month-end orders,
+   the paper account's trades, large falls, a Friday summary and any step that failed.
 
 Both models are averaged over 10 random seeds. With a single seed, the seed alone moved the weekly
 model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data.
@@ -491,10 +496,37 @@ picks the 200 again and publishes in `wide/` on the
 [daily branch](https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy/tree/daily):
 `book.csv` (the 30 stocks held since the last month end), `ranking.csv` (today's 200 by momentum,
 with what the book would buy, keep and sell if the month ended today), `leaderboard.csv`,
-`equity.csv` (the value of ₹1 in each strategy at every day's open), `status.json` and a short
-`README.md`. The book changes only at month ends, and its trades happen at
-the next open. The rule was written down on 14 December 2026, so its record from 15 December 2026
-on (the `live` columns) is the clean test.
+`equity.csv` (the value of ₹1 in each strategy at every day's open), `status.json`, a short
+`README.md` and the paper account in `paper/`. The book changes only at month ends, and its trades
+happen at the next open. The rule was written down on 14 December 2026, so its record from 15
+December 2026 on (the `live` columns) is the clean test.
+
+## Paper account
+
+The backtest holds exact equal weights and trades at the open it decides on. A real account buys
+whole shares, keeps some cash and places its orders the evening before. The paper account
+([`nifty_strategy/wide/paper.py`](nifty_strategy/wide/paper.py)) follows the momentum book that
+way with ₹10,00,000 from the open of 15 December 2026, so its record shows what the rule earns in
+practice:
+
+* **Orders are made the evening of a review**, from that day's closing prices: each stock of the
+  book gets an equal share of the account, less 1% kept in cash for costs and opening gaps, in
+  whole shares. A stock that left the book is sold in full; one that stays is traded back to its
+  equal share.
+* **They fill at the next open**, sells first, at NSE's opening price and 0.3% per side, as orders
+  placed for the next morning would. A buy the cash cannot cover is cut.
+* **Corporate actions arrive as they would in a demat account:** bonus shares and splits change the
+  number of shares, and dividends, rights and demergers are paid in cash on the ex-date.
+* **Equal weight under the same rules** (the 200 stocks, with fractions of shares) runs beside it
+  as the yardstick.
+
+Every run replays the account from its first day, so it depends only on NSE's files and these
+rules, and the daily branch's history keeps each day's state. Replayed over the past, the account
+made 17.4% a year from July 2011 against the backtest's 17.7%, and 23.1% from 2021 against 24.0%:
+whole shares, the cash reserve and orders sized at the previous close cost a few tenths of a point
+a year. Its files in `wide/paper/`: `account.csv` (value, cash and fall from the peak at each
+close, with the yardstick), `holdings.csv`, `trades.csv`, `orders.csv` (orders waiting for the
+next open) and `corporate_actions.csv`.
 
 ## Dashboard
 
@@ -503,6 +535,8 @@ The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Tr
 * **Momentum, 200 most traded:** the live record, the book with each stock's rank today, the trades
   the rule would make if the month ended today, the ranking of all 200, and the record since 2011,
   2021 and July 2024: growth of ₹1, falls from the peak and each calendar year against equal weight.
+* **Paper account:** its value against equal weight, cash, worst fall, the orders waiting for the
+  next open, holdings with their gains, every trade and the corporate actions it received.
 * **NIFTY 50 lab:** the leaderboard for each period, any strategy's growth against equal weight and
   the index, what it holds today, and the day's ranking of the 50 members.
 
@@ -519,6 +553,39 @@ python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
 cp dashboard/index.html live/ && python -m http.server -d live  # open http://localhost:8000
 ```
 
+## Alerts
+
+After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/alerts.py)):
+
+| Alert | When |
+|---|---|
+| **Orders for the next open** | The evening of a month-end review: what the paper account sells, buys and resizes, in shares |
+| **Trades at today's open** | The day the paper account trades, with the prices it got |
+| **A fall** | The paper account is 10% below its high, then 15%, 20% and so on |
+| **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
+| **A failure** | Any step of the run failed, with a link to it |
+
+Messages about a trading day are sent once, on the run that reaches that day. To get them on
+Telegram:
+
+1. In Telegram, open **@BotFather**, send `/newbot` and pick a name and a username ending in `bot`.
+   BotFather replies with the bot's token.
+2. Open a chat with the new bot and press **Start** (a bot can only write to people who wrote to
+   it first).
+3. Open `https://api.telegram.org/bot<token>/getUpdates` in a browser and copy the number after
+   `"chat":{"id":`. That is the chat id.
+4. In this repository's **Settings > Secrets and variables > Actions**, add two repository secrets:
+   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+5. Run **Actions > Test the alerts > Run workflow**; a test message arrives within a minute.
+
+For email instead (or as well), add the secrets `ALERT_EMAIL_TO`, `SMTP_USER` and `SMTP_PASSWORD`.
+With Gmail, `SMTP_USER` is the address and `SMTP_PASSWORD` an
+[app password](https://support.google.com/accounts/answer/185833); for another provider, set the
+repository variables `SMTP_HOST` and `SMTP_PORT`. A repository variable `ALERTS` limits the kinds,
+for example `orders,fills,failure`. Secrets never appear in the logs. The messages themselves also
+appear on each run's summary page, which is public like the dashboard. To see today's messages
+without sending them: `python -m nifty_strategy.alerts --live live --dry-run`.
+
 ## Safeguards
 
 | Risk in backtests like this | How this project handles it | Checked by |
@@ -534,6 +601,7 @@ cp dashboard/index.html live/ && python -m http.server -d live  # open http://lo
 | Missing or renamed stocks dropped silently | Every failed, renamed or late-listed symbol is reported, with member-day coverage | `results/metrics.json`, notebook section 1 |
 | Survivorship bias among the 200 most traded | Every listed stock from NSE's daily files, delisted ones included; the 200 are chosen each month from data up to that day | `tests/test_wide.py` |
 | Bonuses, splits and dividends read as price moves | Adjusted from NSE's book-closure lists, each one checked against the ex-date's opening move | `tests/test_wide.py` |
+| Returns a real account could not get | The paper account trades whole shares at NSE's opening prices, with orders sized the evening before and corporate actions as a demat account gets them | `tests/test_wide.py` |
 
 ## Run it
 
@@ -544,7 +612,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 135 tests, under a minute
+python -m pytest                    # 150 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -583,6 +651,7 @@ nifty_strategy/
     ablation.py           models with and without the NSE features
     plots.py              charts
     pipeline.py           runs the whole study (python -m nifty_strategy)
+    alerts.py             Telegram and email alerts from the daily run
     lab/
         scores.py         every member scored every day, point in time
         engine.py         backtest engine for target weights
@@ -595,14 +664,16 @@ nifty_strategy/
         panel.py          every listed stock's daily prices, renamed symbols joined up
         actions.py        bonuses, splits, rights, dividends and demergers from NSE's lists
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
+        paper.py          the paper account: whole shares, real opening prices
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
 dashboard/index.html      the dashboard: one static page drawn from the daily files
-tests/                    135 tests: look-ahead, labels, backtest, universe, rules, luck,
-                          tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline
-                          and an end-to-end run
+tests/                    150 tests: look-ahead, labels, backtest, universe, rules, luck,
+                          tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
+                          the paper account, the alerts and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
-.github/workflows/        the weekday job that publishes the daily branch, and the dashboard's deployment
+.github/workflows/        the weekday job that publishes the daily branch and sends the alerts,
+                          the dashboard's deployment and a test of the alerts
 LICENSE                   MIT
 ```
 

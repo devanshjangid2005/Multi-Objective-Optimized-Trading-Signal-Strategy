@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nifty_strategy.wide import actions, archive, panel, strategy
+from nifty_strategy.wide import actions, archive, panel, paper, strategy
 from nifty_strategy.wide.report import leaderboard, preview, write_outputs
 
 
@@ -455,3 +455,156 @@ def test_outputs_name_the_universe_the_cost_and_the_files_not_downloaded(tmp_pat
     text = (tmp_path / "wide" / "README.md").read_text()
     assert text.startswith("# NSE momentum: stocks ranked 3-6 by traded value")
     assert "Momentum: 30 best of stocks ranked 3-6 by traded value" in text
+
+
+# --------------------------------------------------------------------------
+# Paper account
+# --------------------------------------------------------------------------
+
+
+def _paper_wide(paths, events=None, start="2020-01-27") -> strategy.Wide:
+    """A Wide frame built the way the daily run builds it: raw (open, close)
+    paths, corporate actions through actions.adjust, then from_panel."""
+    p = _panel(paths, start=start)
+    if events:
+        ev = _events(events)
+    else:
+        text, num, day = (pd.Series(dtype=t) for t in (object, float, "datetime64[ns]"))
+        ev = pd.DataFrame(
+            {"symbol": text, "ex_date": day, "kind": text, "factor": num, "amount": num}
+            | {"ratio": num, "price": num, "published": day, "purpose": text}
+        )
+    adj, _ = actions.adjust(p, ev)
+    return strategy.from_panel(adj)
+
+
+def test_paper_account_trades_whole_shares_at_the_next_open():
+    flat = lambda o, n: [(o, o)] * n  # noqa: E731
+    w = _paper_wide(
+        {
+            "A": flat(100.0, 5) + flat(110.0, 5),  # opens 10% higher on Monday 3 Feb
+            "B": flat(50.0, 10),
+            "C": flat(300.0, 10),
+        }
+    )
+    day = w.dates  # 27, 28, 29, 30, 31 Jan, 3, 4, 5, 6, 7 Feb 2020
+    targets = pd.DataFrame(
+        {"A": [0.5, 0.0], "B": [0.5, 0.5], "C": [0.0, 0.5]}, index=[day[0], day[4]]
+    )
+    ranks = pd.DataFrame(
+        {"A": [1.0, np.nan], "B": [2.0, 2.0], "C": [3.0, 1.0]}, index=targets.index
+    )
+    p = paper.run_paper(
+        w, targets, start=str(day[2].date()), capital=10_000, cost=0.01, reserve=0.0, ranks=ranks
+    )
+    t = p.trades
+    first = t[t["date"] == day[2]]
+    assert list(first["symbol"]) == ["A", "B"] and list(first["shares"]) == [50, 98]
+    assert first["reason"].iloc[1].endswith("cut from 100 shares, not enough cash")
+    assert first["reason"].iloc[0] == "starting book (rank 1 on 27 Jan 2020)"
+    assert p.account.loc[day[2], "value"] == pytest.approx(9_901.0)
+    # the review at the close of Friday 31 January (the month's last weekday) fills on
+    # Monday: sells first, then buys in the order of the ranking
+    review = t[t["date"] == day[5]]
+    assert list(zip(review["side"], review["symbol"], review["shares"])) == [
+        ("sell", "A", 50),
+        ("buy", "C", 16),
+        ("buy", "B", 1),
+    ]
+    assert review["price"].iloc[0] == pytest.approx(110.0)  # the opening price
+    assert review["reason"].tolist() == [
+        "left the book: no longer among the 200 most traded stocks",
+        "joins the book (rank 1)",
+        "back to an equal share",
+    ]
+    assert p.account.loc[day[5], "cash"] == pytest.approx(547.5)
+    assert p.account.loc[day[5], "value"] == pytest.approx(10_297.5)
+    assert p.summary["costs_paid"] == pytest.approx(t["cost"].sum())
+    assert dict(p.holdings["shares"]) == {"B": 99, "C": 16}
+    assert p.holdings.loc["B", "since"] == day[2] and p.orders.empty
+
+
+def test_paper_orders_wait_for_the_next_open():
+    w = _paper_wide({"A": [(100.0, 100.0)] * 5, "B": [(50.0, 50.0)] * 5})
+    day = w.dates  # 27 to 31 Jan 2020
+    targets = pd.DataFrame({"A": [1.0, 0.0], "B": [0.0, 1.0]}, index=[day[0], day[4]])
+    p = paper.run_paper(w, targets, start=str(day[1].date()), capital=1_000, cost=0.0, reserve=0.0)
+    assert p.orders[["side", "symbol", "shares"]].values.tolist() == [
+        ["sell", "A", 10],
+        ["buy", "B", 20],
+    ]
+    assert (p.orders["decided"] == day[4]).all()
+    assert p.summary["orders"] == {
+        "decided_on": "2020-01-31",
+        "count": 2,
+        "sells": 1,
+        "buys": 1,
+        "fill": "the next open",
+    }
+    before = paper.run_paper(w, targets.iloc[:1], start="2020-02-03", capital=1_000, cost=0.0)
+    assert before.account.empty and before.summary["last_day"] is None
+    assert before.summary["orders"]["fill"] == "the first live day's open"
+    assert before.orders["shares"].tolist() == [9]  # 1% kept in cash: 990 / 100
+
+
+def test_paper_bonus_shares_and_dividends():
+    w = _paper_wide(
+        {
+            "D": [(100.0, 100.0)] * 3 + [(200 / 3, 200 / 3)] * 2,  # 1:2 bonus on day 4
+            "E": [(100.0, 100.0)] * 3 + [(90.0, 90.0)] * 2,  # Rs 10 dividend on day 4
+        },
+        [
+            {
+                "symbol": "D",
+                "ex_date": pd.Timestamp("2020-01-30"),
+                "kind": "bonus",
+                "factor": 2 / 3,
+            },
+            {
+                "symbol": "E",
+                "ex_date": pd.Timestamp("2020-01-30"),
+                "kind": "dividend",
+                "amount": 10.0,
+            },
+        ],
+    )
+    day = w.dates
+    targets = pd.DataFrame({"D": [0.3], "E": [0.7]}, index=[day[0]])
+    p = paper.run_paper(w, targets, start=str(day[1].date()), capital=1_000, cost=0.0, reserve=0.0)
+    ca = p.actions.set_index("symbol")
+    assert (ca.loc["D", "shares_before"], ca.loc["D", "shares_after"]) == (3, 4)
+    assert ca.loc["D", "cash"] == pytest.approx(0.5 * 200 / 3)  # half a new share, in cash
+    assert ca.loc["D", "kind"] == "bonus or split"
+    assert ca.loc["E", "cash"] == pytest.approx(70.0) and ca.loc["E", "kind"].startswith("dividend")
+    assert p.account["value"].tolist() == pytest.approx([1_000.0] * 4)  # nothing lost on the way
+    assert p.holdings.loc["D", "avg_price"] == pytest.approx(75.0)  # 300 rupees over 4 shares
+
+
+def test_known_on_waits_for_the_next_month_after_a_holiday():
+    days = pd.DatetimeIndex(["2020-01-29", "2020-01-30", "2020-02-03"])  # 31 Jan a holiday
+    assert paper.known_on("2020-01-30", days) == pd.Timestamp("2020-02-03")
+    assert paper.known_on("2020-01-30", days[:2]) is None
+    assert paper.known_on("2020-01-31", days) == pd.Timestamp("2020-01-31")
+
+
+def test_paper_files_and_status(tmp_path):
+    w = _wide(n_days=500)
+    u = strategy.liquid_universe(w, n=6, start="2020-01-31", history=250)
+    targets = strategy.strategies(w, u)
+    runs = {k: strategy.backtest(w, t, u) for k, t in targets.items()}
+    start = str(w.dates[-40].date())
+    mom = paper.run_paper(w, targets["momentum"], start=start, ranks=paper.momentum_ranks(w, u))
+    ew = paper.run_paper(w, targets["equal_weight"], start=start, whole=False, reserve=0.0)
+    status = write_outputs(tmp_path, w, u, targets, runs, None, paper=mom, yardstick=ew)
+    folder = tmp_path / "wide" / "paper"
+    names = {"account.csv", "holdings.csv", "trades.csv", "orders.csv", "corporate_actions.csv"}
+    assert {f.name for f in folder.iterdir()} == names
+    acc = pd.read_csv(folder / "account.csv", index_col="date", parse_dates=True)
+    assert list(acc.columns) == [*paper.ACCOUNT_COLS, "equal_weight"]
+    assert acc.index[0] == pd.Timestamp(start) and acc.index[-1] == w.dates[-1]
+    assert status["paper"]["value"] == pytest.approx(acc["value"].iloc[-1], abs=0.01)
+    assert status["paper"]["equal_weight"]["return"] == pytest.approx(ew.summary["return"])
+    assert (acc["cash"] >= 0).all() and acc["stocks"].iloc[-1] > 0
+    trades = pd.read_csv(folder / "trades.csv")
+    assert trades["shares"].dtype == np.int64 and (trades["shares"] > 0).all()
+    assert "## Paper account" in (tmp_path / "wide" / "README.md").read_text()

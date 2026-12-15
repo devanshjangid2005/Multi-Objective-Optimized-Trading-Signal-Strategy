@@ -216,8 +216,10 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
     """Adjusted prices for ``panel`` (from panel.build_panel, sorted by
     symbol and date). ``events`` come from events_from_lists with symbols
     already mapped to current names. Returns the panel with F (the factor
-    on each row), adj_open, adj_high, adj_low, adj_close and a report of
-    what was applied."""
+    on each row), F_shares (the part of F that changes the number of shares:
+    bonus, split, consolidation and unlisted gaps; the rest is paid out to the
+    holder: dividends, rights and demergers), adj_open, adj_high, adj_low,
+    adj_close and a report of what was applied."""
     p = panel.reset_index(drop=True).copy()
     prev_close = p.groupby("symbol", sort=False)["close"].shift(1).to_numpy()
     prev_date = p.groupby("symbol", sort=False)["date"].shift(1)
@@ -243,6 +245,7 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
     ev = ev.assign(row=land)[land >= 0]
 
     F = np.ones(len(p))
+    S = np.ones(len(p))  # the share events within F
     structural = np.zeros(len(p), dtype=bool)
 
     # bonus, split, consolidation: verified against the opening gap
@@ -281,6 +284,7 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
             dropped.append((r.symbol, str(p["date"].iat[r.row].date()), r.kinds, round(f, 4)))
     for (row, _), f in placed.items():
         F[row] *= f
+        S[row] *= f
         structural[row] = True
     report["share_events"] = {"applied": len(placed), "moved": moved, "dropped": dropped}
 
@@ -347,6 +351,7 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
             & ~structural
         )
     F[wild] *= residual[wild]
+    S[wild] *= residual[wild]
     w = p.loc[wild, ["symbol", "date", "value"]].assign(gap=residual[wild])
     report["unlisted_gaps"] = {
         "count": int(wild.sum()),
@@ -360,6 +365,7 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
 
     # backward adjustment: rows before an ex-date are multiplied by its factor
     p["F"] = F
+    p["F_shares"] = S
     after = (
         p["F"][::-1].groupby(p["symbol"][::-1], sort=False).cumprod()[::-1] / p["F"]
     ).to_numpy()

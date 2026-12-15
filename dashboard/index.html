@@ -162,11 +162,12 @@ footer p { margin: 0 0 8px; max-width: 90ch; }
 <header class="top">
   <div class="wrap">
     <h1>NSE momentum and the NIFTY 50 strategy lab</h1>
-    <p class="sub">Momentum on the 200 most traded NSE stocks, and sixteen strategies on the NIFTY 50, rebuilt after every trading day from NSE and Yahoo prices. All results are after trading costs.</p>
+    <p class="sub">Momentum on the 200 most traded NSE stocks, a ₹10 lakh paper account that trades it, and sixteen strategies on the NIFTY 50, rebuilt after every trading day from NSE and Yahoo prices. All results are after trading costs.</p>
     <p class="fresh" id="fresh">Loading the latest files…</p>
     <div class="notice" id="stale" hidden></div>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" id="tab-momentum" aria-controls="panel-momentum" aria-selected="true">Momentum: 200 most traded</button>
+      <button type="button" role="tab" id="tab-paper" aria-controls="panel-paper" aria-selected="false" tabindex="-1">Paper account</button>
       <button type="button" role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">NIFTY 50 lab</button>
     </nav>
   </div>
@@ -232,6 +233,47 @@ footer p { margin: 0 0 8px; max-width: 90ch; }
     <p class="note" id="w-note"></p>
   </section>
 
+  <section id="panel-paper" role="tabpanel" aria-labelledby="tab-paper" hidden>
+    <p class="lede" id="p-lede"></p>
+    <div class="tiles" id="p-tiles"></div>
+    <article class="card" id="p-orders-card" style="margin-top:16px" hidden>
+      <h3 id="p-orders-title">Orders for the next open</h3>
+      <p class="meta" id="p-orders-meta"></p>
+      <div class="table-wrap" id="p-orders"></div>
+    </article>
+
+    <h2>Value</h2>
+    <article class="card">
+      <div class="card-head">
+        <h3>Value at each close</h3>
+        <button type="button" class="link-btn" id="p-value-twin-btn" aria-expanded="false" aria-controls="p-value-twin">Show as table</button>
+      </div>
+      <p class="meta" id="p-value-meta"></p>
+      <div class="legend" id="p-legend"></div>
+      <div class="chart" id="p-value"></div>
+      <div class="table-wrap tall twin" id="p-value-twin" hidden></div>
+    </article>
+
+    <h2>Holdings</h2>
+    <article class="card">
+      <p class="meta" id="p-holdings-meta"></p>
+      <div class="table-wrap" id="p-holdings"></div>
+    </article>
+
+    <h2>Trades</h2>
+    <article class="card">
+      <p class="meta" id="p-trades-meta"></p>
+      <div class="table-wrap tall" id="p-trades"></div>
+      <button type="button" class="link-btn more" id="p-more" hidden></button>
+    </article>
+    <article class="card" id="p-actions-card" hidden>
+      <h3>Corporate actions</h3>
+      <p class="meta">Applied at the open of each ex-date: bonus shares and splits change the number of shares (a fraction of a share is paid in cash); dividends, rights and demergers are paid in cash at their value then.</p>
+      <div class="table-wrap" id="p-actions"></div>
+    </article>
+    <p class="note" id="p-note"></p>
+  </section>
+
   <section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
     <p class="lede" id="l-lede"></p>
     <div class="filters">
@@ -281,7 +323,9 @@ footer p { margin: 0 0 8px; max-width: 90ch; }
     <p id="files">Files behind this page:
       <a href="wide/status.json">wide/status.json</a>, <a href="wide/book.csv">wide/book.csv</a>,
       <a href="wide/ranking.csv">wide/ranking.csv</a>, <a href="wide/leaderboard.csv">wide/leaderboard.csv</a>,
-      <a href="wide/equity.csv">wide/equity.csv</a>, <a href="status.json">status.json</a>,
+      <a href="wide/equity.csv">wide/equity.csv</a>, <a href="wide/paper/account.csv">wide/paper/account.csv</a>,
+      <a href="wide/paper/holdings.csv">wide/paper/holdings.csv</a>, <a href="wide/paper/trades.csv">wide/paper/trades.csv</a>,
+      <a href="wide/paper/orders.csv">wide/paper/orders.csv</a>, <a href="status.json">status.json</a>,
       <a href="ranking_latest.csv">ranking_latest.csv</a>, <a href="leaderboard.csv">leaderboard.csv</a>,
       <a href="equity.csv">equity.csv</a>.</p>
     <p>Code and method: <a href="https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy">Multi-Objective Optimized Trading Signal Strategy</a><span id="commit"></span>.</p>
@@ -1063,6 +1107,166 @@ function renderMomentum(d) {
     `on NSE's daily files, adjusted locally for splits, bonuses, dividends, rights and demergers.`;
 }
 
+// ---------------------------------------------------------------- paper tab
+const PAPER_SERIES = [
+  { key: "value", name: "Paper account", color: "--s1" },
+  { key: "equal_weight", name: "Equal weight, same terms", color: "--s2" },
+];
+const rs0 = (x) => (Number.isFinite(x) ? (x < 0 ? MINUS : "") + "₹" + inr0.format(Math.abs(x)) : "–");
+const rs2 = (x) => (Number.isFinite(x) ? "₹" + inr.format(x) : "–");
+const lakhTick = (x) => "₹" + String(+(x / 1e5).toFixed(2)) + "L";
+const sideText = (side) => (side === "sell" ? h("span", null, glyph(false), "Sell") : h("span", null, glyph(true), "Buy"));
+
+function renderPaper(d) {
+  const st = d.wStatus.paper, acc = d.pAccount;
+  const n = acc.dates.length, started = n > 0;
+  const capital = num(st.capital), cost = num(st.cost_per_side), reserve = num(st.cash_reserve);
+  $("p-lede").textContent = `A pretend account that follows the momentum book with ${rs0(capital)} from the open of ` +
+    `${fmtDate(st.starts_on, "long")}: whole shares, real opening prices, ${pct(cost, 1)} per side, and ` +
+    `${pct(reserve, 0)} kept in cash for costs and opening gaps. It shows how closely the rule can be followed with real money.`;
+
+  // tiles
+  const tiles = $("p-tiles");
+  tiles.replaceChildren();
+  const ew = st.equal_weight || {};
+  if (started) {
+    const last = acc.dates[n - 1];
+    const r = num(st.return), re = num(ew.return);
+    tiles.append(tile(`Value on ${fmtDate(last)}`, rs0(num(st.value)), null,
+      `Started with ${rs0(capital)} on ${fmtDate(st.first_day)}`));
+    tiles.append(tile(`Return since ${fmtDate(st.first_day)}`, pct(r, 1, true), `in ${n} trading day${n > 1 ? "s" : ""}`,
+      Number.isFinite(re) ? versus(r, re, r >= re, `${r >= re ? "ahead of" : "behind"} equal weight (${pct(re, 1, true)})`) : null));
+    tiles.append(tile("Cash", rs0(num(st.cash)), null,
+      `${pct(num(st.cash) / num(st.value), 1)} of the account. Costs paid so far: ${rs0(num(st.costs_paid))}.`));
+    const dm = num(st.max_drawdown), de = num(ew.max_drawdown);
+    tiles.append(tile("Worst fall so far", pct(dm), null,
+      Number.isFinite(de) ? versus(dm, de, dm >= de, `${dm >= de ? "shallower" : "deeper"} than equal weight (${pct(de)})`) : null));
+  } else {
+    tiles.append(tile("Starts", fmtDate(st.starts_on).replace(/ \d{4}$/, ""), st.starts_on.slice(0, 4),
+      `with ${rs0(capital)} at the open of the first live day`));
+    if (st.orders) tiles.append(tile("Orders waiting", String(st.orders.count), "buys",
+      `made at the close of ${fmtDate(st.orders.decided_on)}`));
+  }
+
+  // orders for the next open
+  const orders = d.pOrders.map((o) => ({ ...o, shares: num(o.shares), price: num(o.price), value: num(o.value) }));
+  $("p-orders-card").hidden = !orders.length;
+  if (orders.length) {
+    const o = st.orders || {};
+    $("p-orders-title").textContent = started ? "Orders for the next open" : "Orders for the first live day";
+    const count = (k, word) => (k ? `${k} ${word}${k > 1 ? "s" : ""}` : null);
+    const what = [count(o.sells, "sell"), count(o.buys, "buy")].filter(Boolean).join(" and ");
+    $("p-orders-meta").textContent = `Made at the close of ${fmtDate(orders[0].decided, "long")} from that day's closing prices: ` +
+      `${what}. They fill at ${started ? "the next open" : "the open of " + fmtDate(st.starts_on)}, sells first.`;
+    const ot = dataTable($("p-orders"), [
+      { key: "side", label: "Order", render: (r) => sideText(r.side) },
+      { key: "symbol", label: "Stock", head: true },
+      { key: "shares", label: "Shares", num: true },
+      { key: "price", label: "Close", num: true, opt: true, render: (r) => rs2(r.price), title: "Closing price the order was sized at" },
+      { key: "value", label: "About", num: true, opt: true, render: (r) => rs0(r.value) },
+      { key: "reason", label: "Why", cls: "wrapcell" },
+    ], { sortable: false, caption: "Orders for the next open" });
+    ot.rows = orders;
+  }
+
+  // value at each close
+  const hidden = new Set();
+  const keys = PAPER_SERIES.filter((x) => acc.cols[x.key]);
+  const series = keys.map((x) => ({ ...x, values: acc.cols[x.key] }));
+  const chart = lineChart($("p-value"), 300);
+  function drawValue() {
+    chart.update({
+      dates: acc.dates, times: acc.times, series, hidden, scale: "linear", base: capital,
+      fmt: rs0, fmtAxis: lakhTick, endLabels: true, tipNote: "close",
+      emptyText: started ? "The chart starts after the second trading day." : "The account has not started yet.",
+      label: started ? `Value of the paper account at each close from ${fmtDate(acc.dates[0])}: ` +
+        series.map((x) => `${x.name} ${rs0(x.values[n - 1])}`).join(", ") : "No values yet",
+    });
+  }
+  legend($("p-legend"), keys, hidden, drawValue);
+  drawValue();
+  $("p-value-meta").textContent = started
+    ? `${rs0(capital)} at the open of ${fmtDate(acc.dates[0])}, valued at each day's close. Equal weight is the same money ` +
+      `in the 200 stocks at equal weights, under the same rules but with fractions of shares.`
+    : "Values start with the first live day.";
+  const twinRows = acc.dates.map((dt, i) => ({ date: dt, value: acc.cols.value[i], equal_weight: acc.cols.equal_weight ? acc.cols.equal_weight[i] : NaN })).reverse();
+  const vt = dataTable($("p-value-twin"), [
+    { key: "date", label: "Day", head: true, render: (r) => fmtDate(r.date) },
+    ...keys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => rs0(r[x.key]) })),
+  ], { sortable: false, caption: "Value at each close", empty: "No values yet." });
+  vt.rows = twinRows;
+  twinToggle($("p-value-twin-btn"), $("p-value-twin"));
+
+  // holdings
+  const hold = d.pHoldings.map((r) => ({
+    symbol: r.symbol, shares: num(r.shares), avg: num(r.avg_price), close: num(r.close), value: num(r.value),
+    weight: num(r.weight), gain: num(r.gain), gainPct: num(r.gain_pct), since: r.since,
+  }));
+  $("p-holdings-meta").textContent = hold.length
+    ? `${hold.length} stocks at the close of ${fmtDate(acc.dates[n - 1])}. Bought at is the average price paid, costs included.`
+    : "No holdings yet.";
+  const ht = dataTable($("p-holdings"), [
+    { key: "symbol", label: "Stock", head: true },
+    { key: "shares", label: "Shares", num: true },
+    { key: "avg", label: "Bought at", num: true, opt: true, render: (r) => rs2(r.avg) },
+    { key: "close", label: "Close", num: true, opt: true, render: (r) => rs2(r.close) },
+    { key: "value", label: "Value", num: true, desc: true, render: (r) => rs0(r.value) },
+    { key: "weight", label: "Weight", num: true, desc: true, opt: true, render: (r) => pct(r.weight) },
+    { key: "gain", label: "Gain", num: true, desc: true, opt: true, render: (r) => rs0(r.gain) },
+    { key: "gainPct", label: "Gain %", num: true, desc: true, render: (r) => h("span", null, glyph(r.gainPct >= 0), pct(Math.abs(r.gainPct))) },
+    { key: "since", label: "Since", opt: true, render: (r) => fmtDate(r.since) },
+  ], { caption: "Holdings of the paper account", empty: "No holdings yet." });
+  ht.rows = hold;
+
+  // trades
+  const trades = d.pTrades.map((t) => ({ ...t, shares: num(t.shares), price: num(t.price), value: num(t.value), cost: num(t.cost) })).reverse();
+  const tradeDays = new Set(trades.map((t) => t.date)).size;
+  $("p-trades-meta").textContent = trades.length
+    ? `${trades.length} trades on ${tradeDays} day${tradeDays > 1 ? "s" : ""}, latest first, each at that day's opening price. ` +
+      `Costs are ${pct(cost, 1)} of each trade's value.`
+    : "No trades yet.";
+  const more = $("p-more");
+  let expanded = false;
+  const LIMIT = 40;
+  const tt = dataTable($("p-trades"), [
+    { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
+    { key: "side", label: "Trade", render: (r) => sideText(r.side) },
+    { key: "symbol", label: "Stock", head: true },
+    { key: "shares", label: "Shares", num: true },
+    { key: "price", label: "Price", num: true, opt: true, render: (r) => rs2(r.price) },
+    { key: "value", label: "Value", num: true, opt: true, render: (r) => rs0(r.value) },
+    { key: "cost", label: "Cost", num: true, opt: true, render: (r) => rs0(r.cost) },
+    { key: "reason", label: "Why", cls: "wrapcell", opt: true },
+  ], {
+    limit: LIMIT, search: (r) => r.symbol, caption: "Trades of the paper account", empty: "No trades yet.",
+    onRender: (total, shown, state) => {
+      more.hidden = !!state.filter || total <= LIMIT;
+      more.textContent = expanded ? `Show the latest ${LIMIT} only` : `Show all ${total}`;
+    },
+  });
+  tt.rows = trades;
+  more.addEventListener("click", () => { expanded = !expanded; tt.limit(expanded ? Infinity : LIMIT); });
+
+  // corporate actions
+  const actions = d.pActions.map((a) => ({ ...a, cash: num(a.cash) })).reverse();
+  $("p-actions-card").hidden = !actions.length;
+  if (actions.length) {
+    const at = dataTable($("p-actions"), [
+      { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
+      { key: "symbol", label: "Stock", head: true },
+      { key: "kind", label: "What", cls: "wrapcell", opt: true },
+      { key: "shares", label: "Shares", num: true, render: (r) => (r.shares_before === r.shares_after ? r.shares_after : `${r.shares_before} → ${r.shares_after}`) },
+      { key: "cash", label: "Cash paid", num: true, render: (r) => rs2(r.cash) },
+    ], { sortable: false, caption: "Corporate actions on the paper account" });
+    at.rows = actions;
+  }
+
+  $("p-note").textContent = "The account is replayed from its first day on every run, from NSE's daily files and these rules " +
+    "(nifty_strategy/wide/paper.py). Orders are made after the close of a review day, from that day's closing prices, " +
+    "as orders placed for the next morning would be; a buy the cash cannot cover is cut. Values here are at each close, " +
+    "while the backtest on the momentum tab is valued at each open, so the two differ a little.";
+}
+
 // ---------------------------------------------------------------- lab tab
 const NIFTY = "nifty50";
 function renderLab(d) {
@@ -1264,7 +1468,7 @@ function setupTabs() {
       select(tabs[(i + step + tabs.length) % tabs.length].id.slice(4), true);
     });
   });
-  const pick = () => select(location.hash === "#lab" ? "lab" : "momentum");
+  const pick = () => select({ "#lab": "lab", "#paper": "paper" }[location.hash] || "momentum");
   window.addEventListener("hashchange", pick);
   pick();
 }
@@ -1298,6 +1502,9 @@ async function main() {
     wRank: ["wide/ranking.csv"], wEquity: ["wide/equity.csv", "series"],
     lStatus: ["status.json", "json"], lBoard: ["leaderboard.csv"], lRank: ["ranking_latest.csv"],
     lEquity: ["equity.csv", "series"],
+    pAccount: ["wide/paper/account.csv", "series"], pHoldings: ["wide/paper/holdings.csv"],
+    pTrades: ["wide/paper/trades.csv"], pOrders: ["wide/paper/orders.csv"],
+    pActions: ["wide/paper/corporate_actions.csv"],
   };
   const names = Object.keys(files);
   const got = await Promise.allSettled(names.map((k) => fetchFile(...files[k])));
@@ -1336,6 +1543,13 @@ async function main() {
   if (wide) failed($("panel-momentum"), "the momentum files", wide);
   else {
     try { renderMomentum(d); } catch (e) { failed($("panel-momentum"), "the momentum section", e); console.error(e); }
+  }
+  const paper = firstError(["wStatus", "pAccount", "pHoldings", "pTrades", "pOrders", "pActions"]);
+  if (d.wStatus && !d.wStatus.paper) {
+    $("panel-paper").replaceChildren(h("p", { class: "lede", text: "The paper account appears after the next daily run." }));
+  } else if (paper) failed($("panel-paper"), "the paper account's files", paper);
+  else {
+    try { renderPaper(d); } catch (e) { failed($("panel-paper"), "the paper account", e); console.error(e); }
   }
   const lab = firstError(["lStatus", "lBoard", "lRank", "lEquity"]);
   if (lab) failed($("panel-lab"), "the NIFTY 50 lab files", lab);
