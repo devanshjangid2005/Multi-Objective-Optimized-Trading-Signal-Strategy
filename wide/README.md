@@ -17,3 +17,9 @@ ACUTAAS, ADANIENSOL, AEGISLOG, APARINDS, ATHERENERG, AZAD, BSE, CHENNPETRO, CUPI
 If the month ended on 2026-12-14: sell RRKABEL; buy RATNAVEER.
 
 Full ranking: `ranking.csv`; numbers behind the table: `leaderboard.csv`.
+
+## Paper account
+
+₹10,00,000 from the open of 2026-12-15, trading this book in whole shares at real opening prices, 0.30% a side, with 1% kept in cash. Files in `paper/`.
+
+Orders made at the close of 2026-12-14 for the first live day's open: 30 buys (`paper/orders.csv`).
