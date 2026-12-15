@@ -530,23 +530,35 @@ next open) and `corporate_actions.csv`.
 
 ## Dashboard
 
-The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every run:
+The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
+run. A bar at the top switches between three tabs, shows when the files were last rebuilt (and
+warns if the daily job has stopped), and sets the theme: light, dark or the device's own.
 
-* **Momentum, 200 most traded:** the live record, the book with each stock's rank today, the trades
-  the rule would make if the month ended today, the ranking of all 200, and the record since 2011,
-  2021 and July 2024: growth of ₹1, falls from the peak and each calendar year against equal weight.
-* **Paper account:** its value against equal weight, cash, worst fall, the orders waiting for the
-  next open, holdings with their gains, every trade and the corporate actions it received.
-* **NIFTY 50 lab:** the leaderboard for each period, any strategy's growth against equal weight and
-  the index, what it holds today, and the day's ranking of the 50 members.
+* **Momentum, 200 most traded:** the return a year since 2021 as the headline, with ₹1's growth
+  beside it; cards for the live record, July 2024 and July 2011 to today, and the worst fall, each
+  against equal weight. Then the book with each stock's rank and 12-1 return today; a countdown to
+  the next month-end review with the sales and buys the rule would make if the month ended today;
+  and the ranking of all 200, filtered to the book or to the stocks that would trade, with a search.
+  The record, for any period since 2011: growth of ₹1, falls from the peak, each calendar year
+  against equal weight, and a month-by-month heatmap.
+* **Paper account:** its value, profit and lead over equal weight, a sparkline and where the money
+  sits (stocks and cash); cards for equal weight on the same terms, cash, worst fall and costs paid;
+  the orders waiting for the next open; its value at each close; a map of the holdings, sized by
+  value and colored by gain or loss, with the full table below; every trade, searchable; and the
+  corporate actions it received.
+* **NIFTY 50 lab:** one row of filters (period and strategy) drives a headline card for the chosen
+  strategy (return, worst fall, Sharpe ratio, turnover, costs and what it holds today), the
+  leaderboard, a chart of each strategy's return against its worst fall, growth of ₹1 against equal
+  weight and the index, and the day's ranking of the 50 members.
 
-![The dashboard on 14 December 2026](results/dashboard.png)
+![The dashboard on 15 December 2026](results/dashboard.png)
 
+Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
+shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
 It is one static file, [`dashboard/index.html`](dashboard/index.html), with no libraries: the
-browser reads the CSV and JSON files of the daily branch, and charts and tables are drawn from
-them, in light or dark mode and at any screen size. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
-publishes the page with those files on GitHub Pages after each daily run. To see it on your own
-results:
+browser reads the CSV and JSON files of the daily branch and draws every chart and table from them,
+at any screen size. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes the page
+with those files on GitHub Pages after each daily run. To see it on your own results:
 
 ```bash
 python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
