@@ -1157,7 +1157,7 @@ function renderPaper(d) {
     const count = (k, word) => (k ? `${k} ${word}${k > 1 ? "s" : ""}` : null);
     const what = [count(o.sells, "sell"), count(o.buys, "buy")].filter(Boolean).join(" and ");
     $("p-orders-meta").textContent = `Made at the close of ${fmtDate(orders[0].decided, "long")} from that day's closing prices: ` +
-      `${what}. They fill at ${started ? "the next open" : "the open of " + fmtDate(st.starts_on)}, sells first.`;
+      `${what}. They fill at ${started ? "the next open" : "the open of " + fmtDate(st.starts_on)}${o.sells ? ", sells first" : ""}.`;
     const ot = dataTable($("p-orders"), [
       { key: "side", label: "Order", render: (r) => sideText(r.side) },
       { key: "symbol", label: "Stock", head: true },

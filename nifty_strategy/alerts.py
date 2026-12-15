@@ -185,7 +185,7 @@ def orders_message(data: dict, dashboard: str | None = None) -> str | None:
             lines.append(f"• Sell: {_list(resize_sells, price=False)}")
         if resize_buys:
             lines.append(f"• Buy: {_list(resize_buys, price=False)}")
-    lines += ["", "The paper account fills them at the open, sells first."]
+    lines += ["", "The paper account fills them at the open" + (", sells first." if sells else ".")]
     return "\n".join(lines + _footer(dashboard, "#paper"))
 
 
