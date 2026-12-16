@@ -1,12 +1,12 @@
 # NSE momentum: the 200 most traded stocks
 
-Data up to 2026-12-15. Book decided at the close of 2026-11-30; it trades at the next open and is reviewed at each month end. Rule: top 30 by 12-1 month return among the 200 most traded stocks, kept while in the top 60. Costs: 0.30% a side.
+Data up to 2026-12-16. Book decided at the close of 2026-11-30; it trades at the next open and is reviewed at each month end. Rule: top 30 by 12-1 month return among the 200 most traded stocks, kept while in the top 60. Costs: 0.30% a side.
 
 | Strategy | 2021 to today | July 2024 to today | July 2011 to today | live, from 15 December 2026 | Turnover a year |
 |---|---:|---:|---:|---:|---:|
-| Momentum: 30 best of the 200 most traded stocks (12-1 months) | 23.7% | 5.5% | 17.6% | not started | 3.9x |
-| The 30 furthest below their 52-week high, of the 200 most traded stocks | 10.9% | -0.8% | -2.9% | not started | 7.2x |
-| Equal weight of the 200 most traded stocks (yardstick) | 18.4% | 3.5% | 11.4% | not started | 1.6x |
+| Momentum: 30 best of the 200 most traded stocks (12-1 months) | 23.6% | 5.2% | 17.5% | -0.6% total | 3.9x |
+| The 30 furthest below their 52-week high, of the 200 most traded stocks | 10.6% | -1.3% | -3.0% | -1.4% total | 7.2x |
+| Equal weight of the 200 most traded stocks (yardstick) | 18.2% | 3.1% | 11.4% | -0.7% total | 1.6x |
 
 Yearly rates (CAGR) after costs; periods shorter than a year show the total return. The live column starts on 2026-12-15, after the rule was written down.
 
@@ -14,7 +14,7 @@ Yearly rates (CAGR) after costs; periods shorter than a year show the total retu
 
 ACUTAAS, ADANIENSOL, AEGISLOG, APARINDS, ATHERENERG, AZAD, BSE, CHENNPETRO, CUPID, DIVISLAB, GLAND, GVT&D, HFCL, HINDCOPPER, LAURUSLABS, LENSKART, MCX, MTARTECH, NATIONALUM, NYKAA, PARAS, POWERINDIA, RRKABEL, SONACOMS, STLTECH, SYRMA, TDPOWERSYS, TFCILTD, VEDL, WELCORP
 
-If the month ended on 2026-12-15: sell HINDCOPPER, NATIONALUM, RRKABEL; buy RATNAVEER, APOLLO, NAVINFLUOR.
+If the month ended on 2026-12-16: sell HINDCOPPER, NATIONALUM, RRKABEL; buy RATNAVEER, APOLLO, NAVINFLUOR.
 
 Full ranking: `ranking.csv`; numbers behind the table: `leaderboard.csv`.
 
@@ -22,4 +22,4 @@ Full ranking: `ranking.csv`; numbers behind the table: `leaderboard.csv`.
 
 ₹10,00,000 from the open of 2026-12-15, trading this book in whole shares at real opening prices, 0.30% a side, with 1% kept in cash. Files in `paper/`.
 
-On 2026-12-15: ₹9,94,043 (-0.6%), 30 stocks and ₹16,768 in cash; worst fall -0.6%. Equal weight on the same terms: -0.7%.
+On 2026-12-16: ₹9,86,089 (-1.4%), 30 stocks and ₹16,768 in cash; worst fall -1.4%. Equal weight on the same terms: -1.4%.
