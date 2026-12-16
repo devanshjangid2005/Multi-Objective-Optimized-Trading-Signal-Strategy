@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nifty_strategy.wide import actions, archive, panel, paper, strategy
+from nifty_strategy.wide import actions, archive, gold, panel, paper, strategy
 from nifty_strategy.wide.report import leaderboard, preview, write_outputs
 
 
@@ -347,7 +347,7 @@ def test_isin_links_join_renames_missing_from_the_list():
 # --------------------------------------------------------------------------
 
 
-def _wide(n_days=400, seed=0, listed_for=None) -> strategy.Wide:
+def _wide(n_days=400, seed=0, listed_for=None, with_gold=False) -> strategy.Wide:
     rng = np.random.default_rng(seed)
     days = pd.bdate_range("2019-01-01", periods=n_days)
     rows = []
@@ -367,6 +367,20 @@ def _wide(n_days=400, seed=0, listed_for=None) -> strategy.Wide:
                     "adj_open": price[k],
                     "value": 1e7 * (i + 1),
                     "isin": isin,
+                }
+            )
+    if with_gold:  # a gold ETF whose opens are stray prints 2% off its close
+        price = 50 * np.exp(np.cumsum(0.0005 + 0.008 * rng.standard_normal(n_days)))
+        for k, d in enumerate(days):
+            rows.append(
+                {
+                    "date": d,
+                    "symbol": gold.GOLD,
+                    "close": price[k],
+                    "adj_close": price[k],
+                    "adj_open": price[k] * (1.02 if k % 2 else 0.98),
+                    "value": 5e9,
+                    "isin": "INF204KB17I5",
                 }
             )
     if listed_for:  # the most traded stock of all, listed ``listed_for`` days before the end
@@ -634,3 +648,119 @@ def test_paper_files_and_status(tmp_path):
     trades = pd.read_csv(folder / "trades.csv")
     assert trades["shares"].dtype == np.int64 and (trades["shares"] > 0).all()
     assert "## Paper account" in (tmp_path / "wide" / "README.md").read_text()
+
+
+# --------------------------------------------------------------------------
+# Momentum + gold
+# --------------------------------------------------------------------------
+
+
+def test_gold_book_is_half_momentum_half_gold():
+    idx = pd.to_datetime(["2020-01-31", "2020-02-28"])
+    mom = pd.DataFrame({"A": [0.5, 0.0], "B": [0.5, 0.5], "C": [0.0, 0.5]}, index=idx)
+    t = gold.with_gold(mom)
+    assert np.allclose(t.sum(axis=1), 1.0)
+    assert (t[gold.GOLD] == 0.5).all() and t.loc[idx[1], "C"] == 0.25
+    assert list(gold.gold_only(idx)[gold.GOLD]) == [1.0, 1.0]
+
+
+def test_gold_trades_close_to_close_and_stays_out_of_the_universe():
+    w = _wide(n_days=500, with_gold=True)
+    u = strategy.liquid_universe(w, n=6, start="2020-01-31", history=250)
+    assert not u[gold.GOLD].any()  # an ETF: never one of the stocks
+    cols = pd.Index(["S05", gold.GOLD])
+    m = gold.gold_market(w, cols)
+    close = w.close[gold.GOLD].to_numpy()
+    assert np.allclose(m.returns[:, 1], close[1:] / close[:-1] - 1)
+    assert np.allclose(m.returns[:, 0], w.market.returns[:, w.tickers.get_loc("S05")])
+    mom = strategy.buffered_top(strategy.momentum_scores(w, u.index), u, 3, 5)
+    runs = gold.backtests(w, mom, u, cost=0.003)
+    g = runs["gold"]
+    k = w.dates.get_loc(g.index[0])  # gold bought at this day's close
+    assert (1 + g["net"]).prod() == pytest.approx(0.997 * close[-1] / close[k])
+    assert g["turnover"].sum() == pytest.approx(1.0)  # bought once, never traded again
+    mix = runs["momentum_gold"]
+    alone = strategy.backtest(w, mom, u, 0.003)
+    assert mix.index.equals(alone.index)
+    assert mix["turnover"].iloc[0] == pytest.approx(1.0)
+
+
+def test_gold_paper_fills_gold_at_the_close_and_waits_for_its_sale():
+    flat = lambda o, n: [(o, o)] * n  # noqa: E731
+    w = _paper_wide(
+        {
+            "A": flat(100.0, 10),
+            "B": flat(100.0, 10),
+            # gold ends 30 Jan 50% higher; its opens are stray prints
+            gold.GOLD: [(100.0, 100.0)] * 3 + [(100.0, 150.0)] + [(120.0, 150.0)] * 6,
+        }
+    )
+    day = w.dates  # 27, 28, 29, 30, 31 Jan, 3, 4, 5, 6, 7 Feb 2020
+    mom = pd.DataFrame({"A": [0.5, 0.5], "B": [0.5, 0.5]}, index=[day[0], day[4]])
+    mix, alone = gold.paper_accounts(
+        w, mom, capital=10_000, cost=0.0, start=str(day[1].date()), universe="the stocks"
+    )
+    t = mix.trades
+    first = t[t["date"] == day[1]]
+    assert list(zip(first["symbol"], first["shares"], first["price"])) == [
+        ("A", 25, 100.0),
+        ("B", 25, 100.0),
+        (gold.GOLD, 49, 100.0),  # at the close, not at the stray open
+    ]
+    assert first["reason"].iloc[2] == "starting share: 50% of the account, at the close"
+    # at the close of 31 January the account holds 12,450 rupees, 7,350 of it in gold:
+    # sell 8 GOLDBEES at the close of 3 February, buy 6 A and 5 B at its open, where
+    # the 100 rupees of cash pay for one share and the rest waits for the gold sale
+    review = t[t["date"] == day[5]]
+    assert list(zip(review["side"], review["symbol"], review["shares"], review["price"])) == [
+        ("buy", "A", 1, 100.0),
+        ("sell", gold.GOLD, 8, 150.0),
+    ]
+    assert review["reason"].iloc[0] == (
+        "back to an equal share; 5 more shares at the next open, after the GOLDBEES sale"
+    )
+    after = t[t["date"] == day[6]]
+    assert list(zip(after["symbol"], after["shares"])) == [("A", 5), ("B", 5)]
+    assert after["reason"].str.endswith("paid from the GOLDBEES sale at the last close").all()
+    assert not t["reason"].str.contains("not enough cash").any()
+    assert dict(mix.holdings["shares"]) == {gold.GOLD: 41, "A": 31, "B": 30}
+    assert mix.account["value"].tolist() == pytest.approx([10_000.0] * 2 + [12_450.0] * 7)
+    assert mix.account.loc[day[6], "cash"] == pytest.approx(200.0)
+    assert mix.orders.empty and mix.summary["trades"] == 7
+    assert alone.trades["symbol"].isin(["A", "B"]).all()  # the yardstick: momentum alone
+
+
+def test_gold_files_and_status(tmp_path):
+    w = _wide(n_days=500, with_gold=True)
+    u = strategy.liquid_universe(w, n=6, start="2020-01-31", history=250)
+    targets = strategy.strategies(w, u)
+    runs = {k: strategy.backtest(w, t, u) for k, t in targets.items()}
+    runs |= gold.backtests(w, targets["momentum"], u)
+    start = str(w.dates[-40].date())
+    mix, alone = gold.paper_accounts(w, targets["momentum"], start=start)
+    status = gold.write_gold(tmp_path, w, targets["momentum"], runs, mix, alone)
+    folder = tmp_path / "wide" / "gold"
+    assert {f.name for f in folder.iterdir()} == {
+        "leaderboard.csv",
+        "equity.csv",
+        "book.csv",
+        "status.json",
+        "README.md",
+        "paper",
+    }
+    board = pd.read_csv(folder / "leaderboard.csv", index_col="strategy")
+    assert list(board.index) == list(gold.NAMES)
+    assert {"full_sharpe", "live_volatility", "since_2021_max_drawdown"} <= set(board.columns)
+    equity = pd.read_csv(folder / "equity.csv", index_col="date")
+    assert list(equity.columns) == list(gold.NAMES) and equity.iloc[0].eq(1).all()
+    book = pd.read_csv(folder / "book.csv", index_col="symbol")
+    assert book.index[0] == gold.GOLD and book["weight"].iloc[0] == 0.5
+    assert book["weight"].sum() == pytest.approx(1.0, abs=1e-5)
+    assert status["go_live"] == gold.GO_LIVE and status["gold"] == gold.GOLD
+    assert -1 <= status["correlation"]["momentum_and_gold_daily"] <= 1
+    acc = pd.read_csv(folder / "paper" / "account.csv", index_col="date")
+    assert list(acc.columns) == [*paper.ACCOUNT_COLS, "momentum"]
+    assert status["paper"]["momentum"]["return"] == pytest.approx(alone.summary["return"])
+    trades = pd.read_csv(folder / "paper" / "trades.csv")
+    assert gold.GOLD in set(trades["symbol"])
+    assert (folder / "README.md").read_text().startswith("# Momentum + gold")

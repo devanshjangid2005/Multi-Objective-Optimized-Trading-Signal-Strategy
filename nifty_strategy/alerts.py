@@ -4,15 +4,17 @@
         [--wide success|failure|skipped] [--job success|failure|cancelled]
         [--run-url URL] [--dashboard URL] [--test] [--dry-run]
 
-What it sends, about the momentum book and its paper account (wide/paper):
+What it sends, about the momentum book and its paper account (wide/paper),
+and the half-gold book's paper account (wide/gold/paper):
 
-* orders: the paper account's orders for the next open, on the evening a
+* orders: the paper accounts' orders for the next open, on the evening a
   month-end review is decided;
-* fills: the trades the paper account made at the day's open;
+* fills: the trades the paper accounts made that day;
 * fall: the paper account has fallen 10%, 15%, 20%, ... below its high
   (once per step, each time it gets there);
-* week: on Fridays, the week against equal weight, and in a month's last
-  week what the review would trade if the month ended that day;
+* week: on Fridays, the week against equal weight (and the half-gold
+  account's week), and in a month's last week what the review would trade if
+  the month ended that day;
 * failure: a part of the daily run failed, with a link to the run.
 
 Messages about a trading day go out only when the momentum results moved to
@@ -109,12 +111,23 @@ def read_live(live: Path) -> dict:
         json.loads((wide / "status.json").read_text()) if (wide / "status.json").exists() else {}
     )
     board = {r["strategy"]: r for r in _csv(wide / "leaderboard.csv")}
+    gold = wide / "gold"
     return {
         "status": status,
         "board": board,
         "account": _csv(wide / "paper" / "account.csv"),
         "trades": _csv(wide / "paper" / "trades.csv"),
         "orders": _csv(wide / "paper" / "orders.csv"),
+        "gold": {
+            "status": (
+                json.loads((gold / "status.json").read_text())
+                if (gold / "status.json").exists()
+                else {}
+            ),
+            "account": _csv(gold / "paper" / "account.csv"),
+            "trades": _csv(gold / "paper" / "trades.csv"),
+            "orders": _csv(gold / "paper" / "orders.csv"),
+        },
     }
 
 
@@ -314,6 +327,10 @@ def week_message(data: dict, dashboard: str | None = None) -> str | None:
         f"Cash {inr(float(now['cash']))}; worst fall so far "
         f"{pct(-min(float(r['drawdown']) for r in acc), plus=False)}."
     )
+    if data.get("gold"):
+        g = gold_week_line(data)
+        if g:
+            lines += ["", g]
     review = last_weekday_of_month(date.fromisoformat(last))
     if review.isoformat() == last:
         lines += [
@@ -330,6 +347,132 @@ def week_message(data: dict, dashboard: str | None = None) -> str | None:
                 f"buy {', '.join(buys) or 'nothing'}."
             )
     return "\n".join(lines + _footer(dashboard))
+
+
+def _gold(data: dict) -> tuple[dict, dict, str]:
+    """The half-gold book's status, its paper account's summary and its gold
+    symbol, when its files are as recent as the momentum book's."""
+    g = data.get("gold") or {}
+    st = g.get("status") or {}
+    if not st or st.get("data_last_day") != data["status"].get("data_last_day"):
+        return {}, {}, ""
+    return st, st.get("paper") or {}, st.get("gold", "GOLDBEES")
+
+
+def gold_orders_message(data: dict, dashboard: str | None = None) -> str | None:
+    """The half-gold account's orders made at the last close."""
+    st, paper, gold = _gold(data)
+    orders = data["gold"]["orders"] if st else []
+    last = st.get("data_last_day")
+    if not orders or not paper or orders[0]["decided"] != last:
+        return None
+    start = not paper.get("last_day")
+    metal = [o for o in orders if o["symbol"] == gold]
+    stocks = [o for o in orders if o["symbol"] != gold]
+    if start:
+        lines = [
+            "Momentum + gold: the paper account's first orders",
+            "",
+            f"The half-gold paper account starts with {inr(paper['capital'])} on "
+            f"{day(paper['starts_on'])}, sized at the closing prices of {day(last)}:",
+        ]
+    else:
+        lines = [
+            "Momentum + gold: month-end orders",
+            "",
+            f"Orders for the half-gold paper account ({inr(paper['value'])}), sized at today's "
+            "closing prices:",
+        ]
+    when = day(paper["starts_on"]) if start else "the next trading day"
+    for o in metal:
+        lines += [
+            "",
+            f"Gold, at the close of {when}: {o['side']} {o['symbol']} "
+            f"{shares(o['shares'])}, about {inr(float(o['value']))} ({o['reason'].split(',')[0]}).",
+        ]
+    sells = [o for o in stocks if o["side"] == "sell"]
+    buys = [o for o in stocks if o["side"] == "buy"]
+    if sells or buys:
+        lines += [
+            "",
+            f"Stocks, at the open of {when} ({len(stocks)} orders, about half the momentum "
+            "book's sizes):",
+        ]
+        if sells:
+            lines.append(f"• Sell: {_list(sells, price=False)}")
+        if buys:
+            lines.append(f"• Buy: {_list(buys, price=False)}")
+    if any(o["side"] == "sell" for o in metal) and buys:
+        lines += [
+            "",
+            "A buy the cash cannot cover until the gold sale fills its rest the morning after.",
+        ]
+    return "\n".join(lines + _footer(dashboard, "#gold"))
+
+
+def gold_fills_message(data: dict, dashboard: str | None = None) -> str | None:
+    """The half-gold account's trades on the last day: stocks at the open,
+    gold at the close."""
+    st, paper, gold = _gold(data)
+    last = st.get("data_last_day")
+    today = [t for t in data["gold"]["trades"] if t["date"] == last] if st else []
+    if not today or not paper:
+        return None
+    first = paper.get("first_day") == last
+    lines = [
+        "Momentum + gold: the paper account's first trades"
+        if first
+        else "Momentum + gold: paper trades today",
+        "",
+    ]
+    stocks = [t for t in today if t["symbol"] != gold]
+    sells = [t for t in stocks if t["side"] == "sell"]
+    buys = [t for t in stocks if t["side"] == "buy"]
+    if sells:
+        lines.append(f"Sold at the open: {_list(sells, price=True)}")
+    if buys:
+        lines.append(f"Bought at the open: {_list(buys, price=True)}")
+    for t in today:
+        if t["symbol"] == gold:
+            word = "Bought" if t["side"] == "buy" else "Sold"
+            lines.append(
+                f"{word} at the close: {t['symbol']} {shares(t['shares'])} at "
+                f"{inr(float(t['price']), paise=True)} ({inr(float(t['value']))})."
+            )
+    waiting = [t["symbol"] for t in buys if "more shares at the next open" in t["reason"]]
+    if waiting:
+        lines += [
+            "",
+            f"The rest of {', '.join(waiting)} is bought at the next open, from the gold sale.",
+        ]
+    costs = sum(float(t["cost"]) for t in today)
+    lines += [
+        "",
+        f"At the close: {inr(paper['value'])} ({pct(paper['return'])} since "
+        f"{day(paper['first_day'])}), {inr(paper['cash'])} in cash; costs today {inr(costs)}.",
+    ]
+    return "\n".join(lines + _footer(dashboard, "#gold"))
+
+
+def gold_week_line(data: dict) -> str | None:
+    """One line on the half-gold account for the Friday summary."""
+    st, paper, _ = _gold(data)
+    acc = data["gold"]["account"] if st else []
+    last = data["status"].get("data_last_day")
+    if not acc or acc[-1]["date"] != last:
+        return None
+    capital = float(paper.get("capital") or acc[0]["value"])
+    monday = date.fromisoformat(last) - timedelta(days=4)
+    before = [r for r in acc if date.fromisoformat(r["date"]) < monday]
+    start = float(before[-1]["value"]) if before else capital
+    now = float(acc[-1]["value"])
+    line = (
+        f"Momentum + gold paper account {inr(now)}: {pct(now / start - 1)} this week, "
+        f"{pct(now / capital - 1)} since it started on {day(paper.get('first_day') or acc[0]['date'])}"
+    )
+    if acc[-1].get("momentum"):
+        line += f" (momentum alone, same days: {pct(float(acc[-1]['momentum']) / capital - 1)})"
+    return line + "."
 
 
 def failure_message(
@@ -399,7 +542,9 @@ def build(args, data: dict, kinds: set[str]) -> list[tuple[str, str]]:
     if fresh:
         for kind, make in (
             ("fills", fills_message),
+            ("fills", gold_fills_message),
             ("orders", orders_message),
+            ("orders", gold_orders_message),
             ("fall", fall_message),
             ("week", week_message),
         ):
@@ -545,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
         data = read_live(args.live)
     except (OSError, ValueError) as e:  # a broken run may leave no files: still report it
         print(f"could not read {args.live}: {e!r}", file=sys.stderr)
-        data = {"status": {}, "board": {}, "account": [], "trades": [], "orders": []}
+        data = {"status": {}, "board": {}, "account": [], "trades": [], "orders": [], "gold": {}}
     channels = {} if args.dry_run else channels_from_env()
     if args.test:
         messages = [("test", test_message(data, list(channels), args.dashboard))]

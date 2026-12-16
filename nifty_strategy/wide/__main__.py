@@ -1,14 +1,16 @@
-"""Momentum on the 200 most traded NSE stocks: python -m nifty_strategy.wide
-[--out live] [--offline] [--luck] [--size 300 --skip 200 --cost 0.005]
-[--capital 1000000]"""
+"""Momentum on the 200 most traded NSE stocks, alone and with gold (gold.py):
+python -m nifty_strategy.wide [--out live] [--offline] [--luck]
+[--size 300 --skip 200 --cost 0.005] [--capital 1000000]"""
 
 from __future__ import annotations
 
 import argparse
 import logging
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import gold
 from .paper import CAPITAL, momentum_ranks, run_paper
 from .report import describe, leaderboard, write_outputs
 from .strategy import COST, PERIODS, SIZE, backtest, liquid_universe, load, luck_test, strategies
@@ -100,6 +102,30 @@ def main(argv: list[str] | None = None) -> None:
         paper=paper,
         yardstick=yardstick,
     )
+    try:  # the half-gold book; a failure here leaves the momentum files as written
+        stocks = describe(args.size, args.skip)
+        gold_runs = gold.backtests(w, targets["momentum"], universe, args.cost) | {
+            "momentum": runs["momentum"],
+            "equal_weight": runs["equal_weight"],
+        }
+        mix, alone = gold.paper_accounts(
+            w,
+            targets["momentum"],
+            ranks=momentum_ranks(w, universe),
+            capital=args.capital,
+            cost=args.cost,
+            universe=stocks,
+        )
+        gold.write_gold(args.out, w, targets["momentum"], gold_runs, mix, alone, args.cost, stocks)
+        row = gold.leaderboard(gold_runs, stocks).loc["momentum_gold"]
+        print(
+            f"{'momentum_gold':15s} "
+            + "  ".join(f"{k} {100 * row[f'{k}_cagr']:5.1f}%" for k, _, _ in PERIODS[:3])
+            + f"  worst fall since 2011 {100 * row['full_max_drawdown']:.1f}%"
+        )
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"::warning::The momentum + gold book was not updated: {e!r}")
 
 
 if __name__ == "__main__":

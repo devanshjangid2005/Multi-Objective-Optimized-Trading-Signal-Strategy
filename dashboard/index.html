@@ -26,7 +26,7 @@
   --grid: #e7e7e7; --axis: #c2c2c2;
   --ring: rgba(11, 11, 11, 0.10); --ring-2: rgba(11, 11, 11, 0.16);
   --wash: rgba(11, 11, 11, 0.045); --wash-2: rgba(11, 11, 11, 0.08);
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --other: #8f8f8f;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --other: #8f8f8f;
   --up: #006c10; --down: #dc3c3d; --good: #0aac23; --warn: #fbb315;
   --up-tint: rgba(10, 172, 35, 0.13); --down-tint: rgba(220, 60, 61, 0.12); --accent-tint: rgba(37, 125, 224, 0.12); --accent-solid: color-mix(in srgb, var(--s1) 12%, var(--surface));
   --gain: #0aac23; --loss: #dc3c3d; --mid: #efefef;
@@ -45,7 +45,7 @@
   --grid: #2a2e35; --axis: #474c54;
   --ring: rgba(255, 255, 255, 0.09); --ring-2: rgba(255, 255, 255, 0.16);
   --wash: rgba(255, 255, 255, 0.05); --wash-2: rgba(255, 255, 255, 0.10);
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --other: #6b6b6b;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --other: #6b6b6b;
   --up: #53c556; --down: #eb6263;
   --up-tint: rgba(83, 197, 86, 0.15); --down-tint: rgba(235, 98, 99, 0.16); --accent-tint: rgba(51, 140, 237, 0.18); --accent-solid: color-mix(in srgb, var(--s1) 18%, var(--surface));
   --mid: #383838;
@@ -196,6 +196,7 @@ select { padding-right: 28px; }
 .btn { appearance: none; display: inline-flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--ring-2); color: var(--ink);
   font-size: 13px; font-weight: 550; padding: 6px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: var(--surface-2); }
+.btn[hidden] { display: none; }
 .more { margin-top: 12px; }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--wash); }
 .seg button { appearance: none; border: 0; background: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
@@ -422,6 +423,9 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
       <button type="button" role="tab" id="tab-paper" aria-controls="panel-paper" aria-selected="false" tabindex="-1">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18"/><path d="M15.5 14.5h2.5"/></svg>
         <span class="long">Paper account</span><span class="short">Paper</span></button>
+      <button type="button" role="tab" id="tab-gold" aria-controls="panel-gold" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/><path d="M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>
+        <span class="long">Momentum + gold</span><span class="short">+ Gold</span></button>
       <button type="button" role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3"/><path d="M7 15h10"/></svg>
         <span class="long">NIFTY 50 lab</span><span class="short">Lab</span></button>
@@ -566,6 +570,78 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     <p class="note" id="p-note"></p>
   </section>
 
+  <section id="panel-gold" class="panel" role="tabpanel" aria-labelledby="tab-gold" hidden>
+    <div class="hero" id="g-hero"><div class="skel" style="height:150px"></div><div class="skel" style="height:170px"></div></div>
+    <div class="tiles" id="g-tiles"><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div></div>
+    <p class="note" id="g-costs"></p>
+
+    <div class="section-head"><div><h2>Today</h2><p id="g-today-sub"></p></div></div>
+    <div class="grid-split">
+      <article class="card">
+        <div class="card-head"><div><h3 class="card-title" id="g-book-title">The book</h3><p class="card-sub" id="g-book-meta"></p></div></div>
+        <div class="card-body" id="g-split"></div>
+        <div class="card-body table-wrap tall" id="g-book"></div>
+      </article>
+      <article class="card sticky">
+        <div class="card-head"><div><h3 class="card-title" id="g-orders-title">Orders</h3><p class="card-sub" id="g-orders-meta"></p></div></div>
+        <div class="card-body table-wrap" id="g-orders"></div>
+      </article>
+    </div>
+
+    <div class="section-head">
+      <div><h2>Record</h2><p>Every figure after costs, measured at each day's open; gold from close to close, as it trades at the close.</p></div>
+      <div class="filters"><div class="seg" role="group" aria-label="Period" id="g-periods"></div></div>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Growth of ₹1</h3><p class="card-sub" id="g-growth-meta"></p></div>
+        <button type="button" class="btn" id="g-growth-twin-btn" aria-expanded="false" aria-controls="g-growth-twin">Show as table</button>
+      </div>
+      <div class="legend" id="g-legend"></div>
+      <div class="chart" id="g-growth"></div>
+      <div class="table-wrap tall twin" id="g-growth-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Fall from the previous peak</h3><p class="card-sub" id="g-dd-meta"></p></div>
+        <button type="button" class="btn" id="g-dd-twin-btn" aria-expanded="false" aria-controls="g-dd-twin">Show as table</button>
+      </div>
+      <div class="chart" id="g-dd"></div>
+      <div class="table-wrap tall twin" id="g-dd-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Year by year</h3><p class="card-sub" id="g-years-meta"></p></div>
+        <button type="button" class="btn" id="g-years-twin-btn" aria-expanded="false" aria-controls="g-years-twin">Show as table</button>
+      </div>
+      <div class="legend" id="g-years-legend"></div>
+      <div class="chart" id="g-years-chart"></div>
+      <div class="table-wrap twin" id="g-years-twin" hidden></div>
+    </article>
+
+    <div class="section-head"><div><h2>Paper account</h2><p id="g-paper-sub"></p></div></div>
+    <div class="tiles" id="g-paper-tiles"></div>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Value at each close</h3><p class="card-sub" id="g-value-meta"></p></div>
+        <button type="button" class="btn" id="g-value-twin-btn" aria-expanded="false" aria-controls="g-value-twin">Show as table</button>
+      </div>
+      <div class="legend" id="g-plegend"></div>
+      <div class="chart" id="g-value"></div>
+      <div class="table-wrap tall twin" id="g-value-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Every trade, latest first</h3><p class="card-sub" id="g-trades-sub"></p></div>
+        <div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input type="search" id="g-search" placeholder="Find a stock" aria-label="Find a stock in the trades of the momentum + gold account"></label></div>
+      </div>
+      <div class="card-body table-wrap tall" id="g-trades"></div>
+      <button type="button" class="btn more" id="g-more" hidden></button>
+    </article>
+    <p class="note" id="g-note"></p>
+  </section>
+
   <section id="panel-lab" class="panel" role="tabpanel" aria-labelledby="tab-lab" hidden>
     <p class="intro" id="l-lede"></p>
     <div class="filters">
@@ -636,6 +712,9 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
         <li><a href="wide/equity.csv">wide/equity.csv</a></li><li><a href="wide/paper/account.csv">wide/paper/account.csv</a></li>
         <li><a href="wide/paper/holdings.csv">wide/paper/holdings.csv</a></li><li><a href="wide/paper/trades.csv">wide/paper/trades.csv</a></li>
         <li><a href="wide/paper/orders.csv">wide/paper/orders.csv</a></li><li><a href="wide/paper/corporate_actions.csv">wide/paper/corporate_actions.csv</a></li>
+        <li><a href="wide/gold/status.json">wide/gold/status.json</a></li><li><a href="wide/gold/leaderboard.csv">wide/gold/leaderboard.csv</a></li>
+        <li><a href="wide/gold/equity.csv">wide/gold/equity.csv</a></li><li><a href="wide/gold/book.csv">wide/gold/book.csv</a></li>
+        <li><a href="wide/gold/paper/account.csv">wide/gold/paper/account.csv</a></li><li><a href="wide/gold/paper/trades.csv">wide/gold/paper/trades.csv</a></li>
         <li><a href="status.json">status.json</a></li><li><a href="ranking_latest.csv">ranking_latest.csv</a></li>
         <li><a href="leaderboard.csv">leaderboard.csv</a></li><li><a href="equity.csv">equity.csv</a></li>
       </ul>
@@ -2306,6 +2385,315 @@ function renderPaper(d) {
     "while the backtest on the momentum tab is valued at each open, so the two differ a little.";
 }
 
+// ---------------------------------------------------------------- momentum + gold tab
+const GOLD_SERIES = [
+  { key: "momentum_gold", name: "Momentum + gold", color: "--s1" },
+  { key: "equal_weight", name: "Equal weight", color: "--s2" },
+  { key: "momentum", name: "Momentum alone", color: "--s3" },
+  { key: "gold", name: "Gold alone", color: "--s4" },
+];
+const GOLD_PAPER_SERIES = [
+  { key: "value", name: "Momentum + gold", color: "--s1" },
+  { key: "momentum", name: "Momentum alone, same terms", color: "--s3" },
+];
+
+function renderGold(d) {
+  const st = d.gStatus, board = Object.fromEntries(d.gBoard.map((r) => [r.strategy, r]));
+  const mix = board.momentum_gold, mom = board.momentum;
+  const GOLD = st.gold || "GOLDBEES", share = num(st.gold_share);
+  const eq = d.gEquity, cost = num(st.cost_per_side), periods = st.periods;
+  const fromOf = (k) => (k === "full" ? eq.dates[0] : periods[k].from);
+  const isGold = (sym) => sym === GOLD;
+  const corr = num((st.correlation || {}).momentum_and_gold_daily);
+
+  // hero: the yearly return since 2021 and the worst fall, against momentum alone
+  const a21 = num(mix.since_2021_cagr), m21 = num(mom.since_2021_cagr);
+  const f21 = num(mix.since_2021_max_drawdown), fm21 = num(mom.since_2021_max_drawdown);
+  const w21 = windowFrom(eq, periods.since_2021.from, ["momentum_gold"]);
+  const end21 = w21.dates.length - 1;
+  const spark = h("div", { class: "hero-spark" });
+  $("g-hero").replaceChildren(
+    h("div", null,
+      h("div", { class: "eyebrow" }, icon("coins", 14), `Momentum + gold: ${pct(1 - share, 0)} in the momentum book, ${pct(share, 0)} in ${GOLD}`),
+      h("div", { class: "hero-value" }, pct(a21), h("span", { class: "unit", text: "a year since 2021" })),
+      h("div", { class: "hero-pills" },
+        versus(f21, fm21, f21 >= fm21, `${f21 >= fm21 ? "shallower" : "deeper"} worst fall than momentum alone (${pct(f21)} against ${pct(fm21)})`),
+        versus(a21, m21, a21 >= m21, `${a21 >= m21 ? "ahead of" : "behind"} momentum alone (${pct(m21)})`),
+        h("span", { class: "chip", text: "After costs" })),
+      h("p", { class: "hero-sub", text: `At each month's last close, put ${pct(1 - share, 0)} of the account in the momentum book (the same ` +
+        `${st.book_stocks} stocks, each at half its weight) and ${pct(share, 0)} in ${GOLD}, the most traded gold ETF on NSE. ` +
+        (Number.isFinite(corr) ? `Since July 2011 gold and the book have moved independently (daily correlation ${corr.toFixed(2).replace("-", MINUS)}), so each softens the other's falls.` : "") })),
+    h("div", { class: "hero-art" },
+      h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w21.dates[0])}` }), h("b", { text: rupees(w21.cols.momentum_gold[end21]) })),
+      spark,
+      h("div", { class: "art-axis" }, h("span", { text: fmtDate(w21.dates[0], "month") }), h("span", { text: fmtDate(w21.dates[end21], "month") }))));
+  sparkline(spark, sample(w21, "momentum_gold").concat([w21.cols.momentum_gold[end21]]), "--s1", 132, true);
+
+  // tiles
+  const p = st.paper || {}, acc = d.gAccount, n = acc ? acc.dates.length : 0, started = n > 0;
+  const tiles = $("g-tiles");
+  tiles.replaceChildren();
+  if (started) {
+    const r = num(p.return), rm = num((p.momentum || {}).return);
+    tiles.append(tile({
+      icon: "live", label: `Live since ${fmtDate(st.go_live)}`, value: pct(r, 1, true), unit: `in ${n} trading day${n > 1 ? "s" : ""}`,
+      delta: Number.isFinite(rm) ? versus(r, rm, r >= rm, `${r >= rm ? "ahead of" : "behind"} momentum alone (${pct(rm, 1, true)})`) : null,
+      foot: "The paper account below, at each close.",
+      spark: n >= 2 ? { values: Array.from(acc.cols.value) } : null,
+    }));
+  } else {
+    tiles.append(tile({
+      icon: "live", label: "Live record", value: fmtDate(st.go_live, "short"), unit: st.go_live.slice(0, 4),
+      foot: "Its paper account starts trading then. Every day from then on is new data the rule has never seen.",
+    }));
+  }
+  const dm = num(mix.full_max_drawdown), dmo = num(mom.full_max_drawdown);
+  tiles.append(tile({
+    icon: "fall", label: "Worst fall since July 2011", value: pct(dm),
+    delta: versus(dm, dmo, dm >= dmo, `${dm >= dmo ? "shallower" : "deeper"} than momentum alone (${pct(dmo)})`),
+    foot: "From a peak to the lowest point after it, at the day's opens.",
+  }));
+  for (const [key, ic] of [["full", "clock"], ["after_study", "calendar"]]) {
+    const a = num(mix[key + "_cagr"]), b = num(mom[key + "_cagr"]);
+    const w = windowFrom(eq, fromOf(key), ["momentum_gold"]);
+    tiles.append(tile({
+      icon: ic, label: periods[key].title.replace(/^./, (c) => c.toUpperCase()), value: pct(a), unit: "a year",
+      delta: versus(a, b, a >= b, `${a >= b ? "ahead of" : "behind"} momentum alone (${pct(b)})`),
+      spark: { values: sample(w, "momentum_gold").concat([w.cols.momentum_gold[w.dates.length - 1]]), log: true },
+    }));
+  }
+  const turn = num(mix.turnover_per_year);
+  $("g-costs").textContent = `Every return is after ${pct(cost, 1)} costs per side. The stocks trade at the next open, as in the momentum ` +
+    `book; gold at the close of that day, because ${GOLD}'s opening prices are often stray prints of the pre-open auction. ` +
+    `The book trades about ${turn.toFixed(1)} times its value a year (buys plus sales, rebalancing included), so costs take ` +
+    `about ${pct(turn * cost, 1)} a year; taxes are not included.`;
+
+  // today: where the money is, the holdings and the orders
+  const last = st.data_last_day;
+  $("g-today-sub").textContent = `Prices to the close of ${fmtDate(last, "long")}.`;
+  const hold = (d.gHoldings || []).map((r) => ({
+    symbol: r.symbol, shares: num(r.shares), value: num(r.value), weight: num(r.weight), gainPct: num(r.gain_pct),
+  }));
+  const value = num(p.value), cash = num(p.cash);
+  const goldValue = hold.filter((r) => isGold(r.symbol)).reduce((a, r) => a + r.value, 0);
+  const parts = hold.length
+    ? [{ name: "Gold", v: goldValue, color: "--s4" }, { name: "Stocks", v: value - cash - goldValue, color: "--s3" }, { name: "Cash", v: cash, color: "--other" }]
+    : [{ name: "Gold", v: share, color: "--s4" }, { name: "Stocks", v: 1 - share, color: "--s3" }];
+  const total = parts.reduce((a, b) => a + b.v, 0) || 1;
+  const fmtPart = (x) => (hold.length ? rs0(x.v) + " · " : "") + pct(x.v / total, 1);
+  $("g-split").replaceChildren(
+    h("div", { class: "segbar", role: "img", "aria-label": parts.map((x) => `${x.name} ${fmtPart(x)}`).join("; ") },
+      parts.map((x) => h("span", { style: `width:${((x.v / total) * 100).toFixed(2)}%;background:var(${x.color})` }))),
+    h("div", { class: "seg-legend" }, parts.map((x) => h("span", null, h("span", { class: "swatch box", style: `background:var(${x.color})` }),
+      `${x.name} `, h("b", { text: fmtPart(x) })))));
+  if (hold.length) {
+    const nStocks = hold.filter((r) => !isGold(r.symbol)).length;
+    $("g-book-title").textContent = "Held in the paper account";
+    $("g-book-meta").textContent = `At the close of ${fmtDate(acc.dates[n - 1], "long")}: ${GOLD} and ${nStocks} stocks, largest first. ` +
+      `Gain is since each was bought, costs included.`;
+    const wMax = Math.max(0.01, ...hold.map((r) => r.weight).filter(Number.isFinite));
+    const bt = dataTable($("g-book"), [
+      { key: "symbol", label: "Holding", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "shares", label: "Shares", num: true, opt: true },
+      { key: "value", label: "Value", num: true, desc: true, render: (r) => rs0(r.value) },
+      { key: "weight", label: "Weight", num: true, desc: true, render: (r) => dataBar(r.weight, { lo: 0, hi: wMax }) },
+      { key: "gainPct", label: "Gain %", num: true, desc: true, render: (r) => chg(r.gainPct >= 0, pct(r.gainPct, 1, true)) },
+    ], { sortKey: "value", sortDir: -1, caption: "Holdings of the momentum + gold paper account" });
+    bt.rows = hold;
+  } else {
+    const book = d.gBook.map((r) => ({ symbol: r.symbol, weight: num(r.weight), mom: num(r.momentum_12_1) }));
+    const moms = book.map((r) => r.mom).filter(Number.isFinite);
+    $("g-book-title").textContent = "The book";
+    $("g-book-meta").textContent = `Decided at the close of ${fmtDate(st.book_decided_on, "long")}: ${pct(share, 0)} in ${GOLD} and ` +
+      `${pct((1 - share) / Math.max(1, st.book_stocks), 2)} in each of the momentum book's ${st.book_stocks} stocks. ` +
+      `The paper account buys it from ${fmtDate(st.go_live)}.`;
+    const bt = dataTable($("g-book"), [
+      { key: "symbol", label: "Holding", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "weight", label: "Weight", num: true, desc: true, render: (r) => pct(r.weight, 2) },
+      { key: "mom", label: "12-1 return", num: true, desc: true, title: "12-1 month return when the book was decided",
+        render: (r) => (Number.isFinite(r.mom) ? dataBar(r.mom, { lo: Math.min(0, ...moms), hi: Math.max(0.01, ...moms) }) : "–") },
+    ], { sortable: false, caption: "The momentum + gold book" });
+    bt.rows = book;
+  }
+  const orders = (d.gOrders || []).map((o) => ({ ...o, shares: num(o.shares), value: num(o.value) }));
+  const box = $("g-orders");
+  if (orders.length) {
+    const o = p.orders || {};
+    $("g-orders-title").textContent = started ? "Orders for the next trading day" : "Orders for the first live day";
+    $("g-orders-meta").textContent = `Made at the close of ${fmtDate(orders[0].decided, "long")} from that day's closing prices: ` +
+      `${o.sells || 0} sells and ${o.buys || 0} buys. Stocks fill at the open, ${GOLD} at the close of the same day.`;
+    const ot = dataTable(box, [
+      { key: "side", label: "Order", render: (r) => sideTag(r.side) },
+      { key: "symbol", label: "Holding", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "shares", label: "Shares", num: true },
+      { key: "value", label: "About", num: true, render: (r) => rs0(r.value) },
+      { key: "when", label: "Fills at", value: (r) => (isGold(r.symbol) ? 1 : 0), render: (r) => (isGold(r.symbol) ? "close" : "open") },
+    ], { sortable: false, caption: "Orders of the momentum + gold paper account" });
+    ot.rows = orders.slice().sort((a, b) => (isGold(b.symbol) - isGold(a.symbol)) || (b.value - a.value));
+  } else {
+    const [y, mo] = last.split("-").map(Number);
+    const decidedToday = st.book_decided_on === last;
+    const review = lastWeekday(decidedToday && mo === 12 ? y + 1 : y, decidedToday ? (mo % 12) + 1 : mo);
+    $("g-orders-title").textContent = "No orders waiting";
+    $("g-orders-meta").textContent = `The next review is at the close of ${fmtDate(review, "long")}: the stocks follow the momentum ` +
+      `book's changes, and gold goes back to ${pct(share, 0)} of the account.`;
+    box.replaceChildren();
+  }
+
+  // record
+  const keys = GOLD_SERIES.filter((x) => eq.cols[x.key]);
+  const options = ["full", "since_2021", "after_study"].filter((k) => periods[k])
+    .map((k) => ({ key: k, from: fromOf(k), label: periodLabel(periods[k].title, fromOf(k)) }));
+  if (periods.live && eq.dates.length - lowerBound(eq.dates, periods.live.from) >= 2) {
+    options.push({ key: "live", from: periods.live.from, label: "Live" });
+  }
+  const hidden = new Set();
+  const yearHidden = new Set(["equal_weight"]);
+  const growth = lineChart($("g-growth"), 340);
+  const dd = lineChart($("g-dd"), 220);
+  const cols = columnChart($("g-years-chart"), 260);
+  let current = "full";
+  function drawYears(per) {
+    const win = windowFrom(eq, per.from, keys.map((x) => x.key));
+    const years = yearly(win, keys.map((x) => x.key));
+    if (years.length && !(years[0].from.slice(5, 7) === "01" && +years[0].from.slice(8) <= 7)) years[0].partialStart = true;
+    const name = (r) => r.year + (r.partialStart ? ` (from ${fmtDate(r.from, "short")})` : r.partialEnd ? ` (to ${fmtDate(r.to, "short")})` : "");
+    const series = keys.map((x) => ({ ...x, box: true, values: years.map((r) => r[x.key]) }));
+    legend($("g-years-legend"), series, yearHidden, () => drawYears(per));
+    cols.update({
+      cats: years.map((r) => r.year), series, hidden: yearHidden, fmt: (v) => pct(v), fmtAxis: (v) => pct(v, 0),
+      short: (c) => "’" + c.slice(2), tipHead: (i) => name(years[i]),
+      label: "Return in each calendar year: " + years.map((r) => `${r.year} momentum + gold ${pct(r.momentum_gold)}, momentum alone ${pct(r.momentum)}, gold ${pct(r.gold)}`).join("; "),
+    });
+    const full = years.filter((r) => !r.partialStart && !r.partialEnd);
+    const lost = full.filter((r) => r.momentum < 0);
+    const softer = lost.filter((r) => r.momentum_gold > r.momentum).length;
+    $("g-years-meta").textContent = full.length
+      ? (lost.length ? `Momentum alone lost money in ${lost.length} of the ${full.length} full calendar years here; momentum + gold did better in ${softer} of them. ` : "") +
+        `Momentum + gold beat momentum alone in ${full.filter((r) => r.momentum_gold > r.momentum).length} of the ${full.length} years. The first and the latest year can be part years.`
+      : "Return in each calendar year after costs.";
+    const yt = dataTable($("g-years-twin"), [
+      { key: "year", label: "Year", head: true, render: name },
+      ...keys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => pct(r[x.key]) })),
+    ], { sortable: false, caption: "Return in each calendar year" });
+    yt.rows = years.slice().reverse();
+  }
+  function drawRecord() {
+    const per = options.find((o) => o.key === current);
+    const win = windowFrom(eq, per.from, keys.map((x) => x.key));
+    const series = keys.map((x) => ({ ...x, values: win.cols[x.key] }));
+    const lastI = win.dates.length - 1;
+    const end = (k) => (win.cols[k] ? win.cols[k][lastI] : NaN);
+    $("g-growth-meta").textContent = `₹1 at the open of ${fmtDate(win.dates[0])} was worth ${rupees(end("momentum_gold"))} in momentum + gold ` +
+      `and ${rupees(end("momentum"))} in momentum alone at the open of ${fmtDate(win.dates[lastI])}. Log scale.`;
+    growth.update({
+      dates: win.dates, times: win.times, series, hidden, scale: "log", base: 1, area: "momentum_gold",
+      fmt: rupees, fmtAxis: rupeeTick, endLabels: true,
+      label: `Growth of 1 rupee from ${fmtDate(win.dates[0])}: ` + series.map((x) => `${x.name} ${rupees(x.values[lastI])}`).join(", "),
+    });
+    const dds = series.map((x) => ({ ...x, values: drawdowns(x.values) }));
+    const worst = (k) => Math.min(...(dds.find((x) => x.key === k) || { values: [NaN] }).values.filter(Number.isFinite));
+    $("g-dd-meta").textContent = `Worst fall in this period: ${pct(worst("momentum_gold"))} for momentum + gold, ${pct(worst("momentum"))} ` +
+      `for momentum alone and ${pct(worst("gold"))} for gold alone.`;
+    dd.update({
+      dates: win.dates, times: win.times, series: dds, hidden, scale: "linear", zeroTop: true, base: 0, area: "momentum_gold",
+      fmt: (v) => pct(v), fmtAxis: (v) => pct(v, 0), endLabels: false,
+      label: "Fall from the previous peak: " + dds.map((x) => `${x.name} worst ${pct(worst(x.key))}`).join(", "),
+    });
+    twinTable($("g-growth-twin"), win, keys);
+    twinTable($("g-dd-twin"), { dates: win.dates, cols: Object.fromEntries(dds.map((x) => [x.key, x.values])) }, keys,
+      (v) => pct(v), "Fall from the previous peak at each month's last day");
+    drawYears(per);
+  }
+  legend($("g-legend"), keys, hidden, drawRecord);
+  periodButtons($("g-periods"), options, current, (k) => { current = k; drawRecord(); });
+  drawRecord();
+  twinToggle($("g-growth-twin-btn"), $("g-growth-twin"));
+  twinToggle($("g-dd-twin-btn"), $("g-dd-twin"));
+  twinToggle($("g-years-twin-btn"), $("g-years-twin"));
+
+  // the paper account
+  const capital = num(p.capital), alone = p.momentum || {};
+  $("g-paper-sub").textContent = started
+    ? `${rs0(capital)} from ${fmtDate(p.first_day, "long")}, ${n} trading day${n > 1 ? "s" : ""} so far.`
+    : `${rs0(capital)} from ${fmtDate(p.starts_on, "long")}.`;
+  const ptiles = $("g-paper-tiles");
+  ptiles.replaceChildren();
+  if (started) {
+    const r = num(p.return), rm = num(alone.return), dmx = num(p.max_drawdown), dma = num(alone.max_drawdown);
+    ptiles.append(tile({
+      icon: "wallet", label: "Value", value: rs0(value),
+      delta: chg(r >= 0, `${signedRs(value - capital)} (${pct(r, 2, true)})`), foot: `At the close of ${fmtDate(p.last_day)}.`,
+    }));
+    ptiles.append(tile({
+      icon: "scale", label: "Momentum alone, same terms", value: rs0(num(alone.value)),
+      delta: Number.isFinite(rm) ? h("span", { class: "chg " + (rm >= 0 ? "up" : "down") }, glyph(rm >= 0), `${pct(rm, 2, true)} since the start`) : null,
+      foot: "The momentum book's paper rules, from the same day.",
+    }));
+    ptiles.append(tile({
+      icon: "fall", label: "Worst fall so far", value: pct(dmx),
+      delta: Number.isFinite(dma) ? versus(dmx, dma, dmx >= dma, `${dmx >= dma ? "shallower" : "deeper"} than momentum alone (${pct(dma)})`) : null,
+    }));
+    ptiles.append(tile({ icon: "coins", label: "Cash", value: rs0(cash), foot: `${pct(cash / value, 1)} of the account; costs paid so far ${rs0(num(p.costs_paid))}.` }));
+  } else {
+    ptiles.append(tile({ icon: "calendar", label: "Starts", value: fmtDate(p.starts_on, "short"), unit: p.starts_on.slice(0, 4), foot: `Stocks at that day's open, ${GOLD} at its close.` }));
+    if (p.orders) ptiles.append(tile({ icon: "orders", label: "Orders waiting", value: String(p.orders.count), unit: "buys", foot: `Made at the close of ${fmtDate(p.orders.decided_on)}.` }));
+    ptiles.append(tile({ icon: "coins", label: "Capital", value: rs0(capital), foot: `${pct(num(p.cash_reserve), 0)} of it stays in cash.` }));
+  }
+  const pHidden = new Set();
+  const pKeys = GOLD_PAPER_SERIES.filter((x) => acc && acc.cols[x.key]);
+  const pSeries = pKeys.map((x) => ({ ...x, values: acc.cols[x.key] }));
+  const vchart = lineChart($("g-value"), 300);
+  function drawValue() {
+    vchart.update({
+      dates: acc.dates, times: acc.times, series: pSeries, hidden: pHidden, scale: "linear", base: capital, area: "value",
+      fmt: rs0, fmtAxis: lakhTick, endLabels: true, tipNote: "close",
+      emptyText: started ? "The chart starts after the second trading day." : "The account has not started yet.",
+      label: started ? `Value at each close from ${fmtDate(acc.dates[0])}: ` + pSeries.map((x) => `${x.name} ${rs0(x.values[n - 1])}`).join(", ") : "No values yet",
+    });
+  }
+  legend($("g-plegend"), pKeys, pHidden, drawValue);
+  drawValue();
+  $("g-value-meta").textContent = `${rs0(capital)} in whole shares with ${pct(num(p.cash_reserve), 0)} kept in cash, valued at each close, ` +
+    `beside the momentum book's own paper rules from the same day.`;
+  const vt = dataTable($("g-value-twin"), [
+    { key: "date", label: "Day", head: true, render: (r) => fmtDate(r.date) },
+    ...pKeys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => rs0(r[x.key]) })),
+  ], { sortable: false, caption: "Value at each close", empty: "No values yet." });
+  vt.rows = (acc ? acc.dates : []).map((dt, i) => Object.fromEntries([["date", dt], ...pKeys.map((x) => [x.key, acc.cols[x.key][i]])])).reverse();
+  twinToggle($("g-value-twin-btn"), $("g-value-twin"));
+  const trades = (d.gTrades || []).map((t) => ({ ...t, shares: num(t.shares), price: num(t.price), value: num(t.value), cost: num(t.cost) })).reverse();
+  $("g-trades-sub").textContent = trades.length
+    ? `Stocks at that day's opening price, ${GOLD} at its closing price; costs are ${pct(cost, 1)} of each trade's value.`
+    : "No trades yet.";
+  const more = $("g-more");
+  let expanded = false;
+  const LIMIT = 40;
+  const tt = dataTable($("g-trades"), [
+    { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
+    { key: "side", label: "Trade", render: (r) => sideTag(r.side) },
+    { key: "symbol", label: "Holding", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "shares", label: "Shares", num: true },
+    { key: "price", label: "Price", num: true, opt: true, render: (r) => rs2(r.price) },
+    { key: "value", label: "Value", num: true, opt: true, render: (r) => rs0(r.value) },
+    { key: "reason", label: "Why", cls: "wrapcell", opt: true },
+  ], {
+    limit: LIMIT, search: (r) => r.symbol, caption: "Trades of the momentum + gold paper account", empty: "No trades yet.",
+    onRender: (all, shown, state) => {
+      more.hidden = !!state.filter || all <= LIMIT;
+      more.textContent = expanded ? `Show the latest ${LIMIT} only` : `Show all ${all}`;
+    },
+  });
+  tt.rows = trades;
+  more.addEventListener("click", () => { expanded = !expanded; tt.limit(expanded ? Infinity : LIMIT); });
+  $("g-search").addEventListener("input", (e) => tt.filter(e.target.value));
+
+  $("g-note").textContent = `Results before ${fmtDate(st.go_live)} are a backtest on NSE's daily files; from then on the record is live. ` +
+    `Gold rose 72% in 2025, which flatters the figures from July 2024; the longer periods are the better guide. ` +
+    `The paper account is replayed from its first day on every run (nifty_strategy/wide/gold.py and paper.py). When gold must be ` +
+    `sold to pay for stocks, the part of a stock purchase the cash cannot cover yet is bought at the next open.`;
+}
+
 // ---------------------------------------------------------------- lab tab
 const NIFTY = "nifty50";
 function renderLab(d) {
@@ -2538,7 +2926,7 @@ function setupTabs() {
       select(tabs[(to + tabs.length) % tabs.length].id.slice(4), true);
     });
   });
-  const pick = () => select({ "#lab": "lab", "#paper": "paper" }[location.hash] || "momentum");
+  const pick = () => select({ "#lab": "lab", "#paper": "paper", "#gold": "gold" }[location.hash] || "momentum");
   window.addEventListener("hashchange", pick);
   pick();
 }
@@ -2589,6 +2977,9 @@ async function main() {
     pAccount: ["wide/paper/account.csv", "series"], pHoldings: ["wide/paper/holdings.csv"],
     pTrades: ["wide/paper/trades.csv"], pOrders: ["wide/paper/orders.csv"],
     pActions: ["wide/paper/corporate_actions.csv"],
+    gStatus: ["wide/gold/status.json", "json"], gBoard: ["wide/gold/leaderboard.csv"], gBook: ["wide/gold/book.csv"],
+    gEquity: ["wide/gold/equity.csv", "series"], gAccount: ["wide/gold/paper/account.csv", "series"],
+    gHoldings: ["wide/gold/paper/holdings.csv"], gTrades: ["wide/gold/paper/trades.csv"], gOrders: ["wide/gold/paper/orders.csv"],
   };
   const names = Object.keys(files);
   const got = await Promise.allSettled(names.map((k) => fetchFile(...files[k])));
@@ -2633,6 +3024,13 @@ async function main() {
   } else if (paper) failed($("panel-paper"), "the paper account's files", paper);
   else {
     try { renderPaper(d); } catch (e) { failed($("panel-paper"), "the paper account", e); console.error(e); }
+  }
+  const goldFiles = ["gStatus", "gBoard", "gBook", "gEquity", "gAccount", "gHoldings", "gTrades", "gOrders"];
+  if (!d.gStatus && d.wStatus) {
+    notice($("panel-gold"), "coins", "No momentum + gold book yet", "It appears after the next daily run.");
+  } else if (firstError(goldFiles)) failed($("panel-gold"), "the momentum + gold files", firstError(goldFiles));
+  else {
+    try { renderGold(d); } catch (e) { failed($("panel-gold"), "the momentum + gold section", e); console.error(e); }
   }
   const lab = firstError(["lStatus", "lBoard", "lRank", "lEquity"]);
   if (lab) failed($("panel-lab"), "the NIFTY 50 lab files", lab);

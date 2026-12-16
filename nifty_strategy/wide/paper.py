@@ -16,6 +16,10 @@ shows how closely the rule can be followed with real money:
   sells first, then buys in the order of the momentum ranking, at that open's
   price, with ``cost`` per side. A buy the cash cannot cover is cut to what it
   can pay for.
+* Holdings named in ``at_close`` (the gold half of gold.py's book) trade at
+  the close of that same day instead, sells first. When a buy at the open
+  needs the money of such a sale, the part the cash cannot cover yet waits
+  for it and fills at the next open.
 * A month-end decision is known at that day's close when it is the month's
   last weekday. When a holiday follows, it is known only once the next month's
   first file is in (as in strategy.month_ends), so its orders fill a day later
@@ -95,6 +99,15 @@ def _reason(kind: str, rank: float, when: pd.Timestamp, universe: str) -> str:
     return "back to an equal share"
 
 
+def _share_reason(kind: str, weight: float) -> str:
+    """The reason for an order of a holding with a fixed share (gold)."""
+    if kind == "leave":
+        return "sold in full, at the close"
+    if kind == "resize":
+        return f"back to {weight:.0%} of the account, at the close"
+    return f"{'starting share' if kind == 'start' else 'joins'}: {weight:.0%} of the account, at the close"
+
+
 def run_paper(
     w: Wide,
     targets: pd.DataFrame,
@@ -105,11 +118,17 @@ def run_paper(
     whole: bool = True,
     ranks: pd.DataFrame | None = None,
     universe: str = "the 200 most traded stocks",
+    at_close: tuple[str, ...] = (),
 ) -> Paper:
     """Replay the account from ``start`` to the last day of ``w`` (see the
     module notes). ``targets`` are the book's weights on each decision date;
     ``ranks`` (momentum_ranks) name the reason for each order. ``whole=False``
-    trades fractions of shares (for a yardstick)."""
+    trades fractions of shares (for a yardstick).
+
+    ``at_close`` names holdings whose orders fill at the close of the day the
+    others fill at the open (gold.py: GOLDBEES, whose opening prices are
+    unreliable). When a buy at the open needs the money of such a sale, the
+    part the cash cannot cover yet fills at the next open."""
     dates = w.dates
     t = targets.sort_index()
     i0 = int(dates.searchsorted(pd.Timestamp(start)))
@@ -186,61 +205,85 @@ def run_paper(
                         "cash": paid,
                     }
                 )
-            # the orders made at the last close fill at this open
-            px = fill_price.loc[day]
-            for o in [o for o in pending if o["side"] == "sell"]:
-                sym, n = o["symbol"], held.get(o["symbol"], 0)
-                q = n if o["all"] else min(o["shares"], n)
-                price = float(px[sym])
-                if q <= 0 or not np.isfinite(price):
-                    continue
-                value = q * price
-                cash += value * (1 - cost)
-                basis[sym] *= (n - q) / n
-                held[sym] = n - q
-                if held[sym] <= 1e-9:
-                    held.pop(sym), basis.pop(sym), since.pop(sym, None)
-                trades.append(
-                    {
-                        "date": day,
-                        "symbol": sym,
-                        "side": "sell",
-                        "shares": q,
-                        "price": price,
-                        "value": value,
-                        "cost": value * cost,
-                        "reason": o["reason"],
-                    }
-                )
-            for o in sorted((o for o in pending if o["side"] == "buy"), key=lambda o: o["rank"]):
-                sym, price = o["symbol"], float(px[o["symbol"]])
-                if not (np.isfinite(price) and price > 0):
-                    continue
-                can = max(cash, 0.0) / (price * (1 + cost))
-                q = min(o["shares"], math.floor(can + 1e-9) if whole else can)
-                if q <= 0:
-                    continue
-                reason = o["reason"]
-                if q < o["shares"] - 1e-9:
-                    reason += f"; cut from {o['shares']:g} shares, not enough cash"
-                value = q * price
-                cash -= value * (1 + cost)
-                held[sym] = held.get(sym, 0) + q
-                basis[sym] = basis.get(sym, 0.0) + value * (1 + cost)
-                since.setdefault(sym, day)
-                trades.append(
-                    {
-                        "date": day,
-                        "symbol": sym,
-                        "side": "buy",
-                        "shares": q,
-                        "price": price,
-                        "value": value,
-                        "cost": value * cost,
-                        "reason": reason,
-                    }
-                )
-            pending = []
+            # the orders made at the last close fill at this open, those for
+            # ``at_close`` holdings at this day's close
+            opening = [o for o in pending if o["symbol"] not in at_close]
+            closing = [o for o in pending if o["symbol"] in at_close]
+            funding = sorted({o["symbol"] for o in closing if o["side"] == "sell"})
+            carry: list[dict] = []
+            for orders, px, when in (
+                (opening, fill_price.loc[day], "open"),
+                (closing, close_ff.loc[day], "close"),
+            ):
+                for o in [o for o in orders if o["side"] == "sell"]:
+                    sym, n = o["symbol"], held.get(o["symbol"], 0)
+                    q = n if o["all"] else min(o["shares"], n)
+                    price = float(px[sym])
+                    if q <= 0 or not np.isfinite(price):
+                        continue
+                    value = q * price
+                    cash += value * (1 - cost)
+                    basis[sym] *= (n - q) / n
+                    held[sym] = n - q
+                    if held[sym] <= 1e-9:
+                        held.pop(sym), basis.pop(sym), since.pop(sym, None)
+                    trades.append(
+                        {
+                            "date": day,
+                            "symbol": sym,
+                            "side": "sell",
+                            "shares": q,
+                            "price": price,
+                            "value": value,
+                            "cost": value * cost,
+                            "reason": o["reason"],
+                        }
+                    )
+                for o in sorted((o for o in orders if o["side"] == "buy"), key=lambda o: o["rank"]):
+                    sym, price = o["symbol"], float(px[o["symbol"]])
+                    if not (np.isfinite(price) and price > 0):
+                        continue
+                    can = max(cash, 0.0) / (price * (1 + cost))
+                    q = min(o["shares"], math.floor(can + 1e-9) if whole else can)
+                    reason = o["reason"]
+                    if q < o["shares"] - 1e-9:
+                        if funding and when == "open":  # the rest waits for that sale's money
+                            rest = o["shares"] - q
+                            sale = " and ".join(funding)
+                            carry.append(
+                                {
+                                    **o,
+                                    "shares": rest,
+                                    "value": rest * o["price"],
+                                    "reason": f"{o['reason']}; the rest of the order, paid "
+                                    f"from the {sale} sale at the last close",
+                                }
+                            )
+                            reason += (
+                                f"; {rest:g} more shares at the next open, after the {sale} sale"
+                            )
+                        else:
+                            reason += f"; cut from {o['shares']:g} shares, not enough cash"
+                    if q <= 0:
+                        continue
+                    value = q * price
+                    cash -= value * (1 + cost)
+                    held[sym] = held.get(sym, 0) + q
+                    basis[sym] = basis.get(sym, 0.0) + value * (1 + cost)
+                    since.setdefault(sym, day)
+                    trades.append(
+                        {
+                            "date": day,
+                            "symbol": sym,
+                            "side": "buy",
+                            "shares": q,
+                            "price": price,
+                            "value": value,
+                            "cost": value * cost,
+                            "reason": reason,
+                        }
+                    )
+            pending = carry
             # the value at the close
             px = close_ff.loc[day]
             invested = float(sum(n * px[s] for s, n in held.items()))
@@ -269,6 +312,7 @@ def run_paper(
                 whole,
                 ranks,
                 universe,
+                at_close,
             )
 
     last = dates[-1]
@@ -297,6 +341,10 @@ def run_paper(
     od = pd.DataFrame(pending, columns=[*ORDER_COLS, "all", "rank"])
     od = od.sort_values(["side", "rank"], ascending=[False, True], kind="mergesort")[ORDER_COLS]
     ac = pd.DataFrame(actions, columns=ACTION_COLS)
+    fill = "the first live day's open" if not len(acc) else "the next open"
+    late = [s for s in at_close if s in set(od["symbol"])]
+    if late:
+        fill += f", {' and '.join(late)} at that day's close"
     if whole:
         for frame in (tr, od, ac):
             for c in ("shares", "shares_before", "shares_after"):
@@ -325,7 +373,7 @@ def run_paper(
                 "count": int(len(od)),
                 "sells": int((od["side"] == "sell").sum()),
                 "buys": int((od["side"] == "buy").sum()),
-                "fill": "the first live day's open" if not len(acc) else "the next open",
+                "fill": fill,
             }
             if len(od)
             else None
@@ -345,6 +393,7 @@ def _orders(
     whole: bool,
     ranks: pd.DataFrame | None,
     universe: str,
+    at_close: tuple[str, ...] = (),
 ) -> list[dict]:
     """Orders made at the close of ``day`` for the book decided on
     ``decision``, sized from that close."""
@@ -385,7 +434,11 @@ def _orders(
                 "shares": abs(q),
                 "price": float(price[s]),
                 "value": abs(q) * float(price[s]),
-                "reason": _reason(kind, r, d, universe),
+                "reason": (
+                    _share_reason(kind, float(book.get(s, 0.0)))
+                    if s in at_close
+                    else _reason(kind, r, d, universe)
+                ),
                 "all": goal == 0,
                 "rank": r if np.isfinite(r) else np.inf,
             }
@@ -393,22 +446,24 @@ def _orders(
     return orders
 
 
-def write_paper(out, paper: Paper, yardstick: Paper | None = None) -> dict:
+def write_paper(
+    out, paper: Paper, yardstick: Paper | None = None, name: str = "equal_weight"
+) -> dict:
     """Write the account to ``out`` (account.csv, holdings.csv, trades.csv,
     orders.csv, corporate_actions.csv) and return its summary, with the
-    yardstick's value beside it (``equal_weight``) when one is given."""
+    yardstick's value beside it (column and key ``name``) when one is given."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     acc = paper.account.copy()
     summary = dict(paper.summary)
     if yardstick is not None:
-        acc["equal_weight"] = yardstick.account["value"].reindex(acc.index)
-        summary["equal_weight"] = {
+        acc[name] = yardstick.account["value"].reindex(acc.index)
+        summary[name] = {
             "value": yardstick.summary["value"],
             "return": yardstick.summary["return"],
             "max_drawdown": yardstick.summary["max_drawdown"],
         }
-    money = ["value", "cash", "invested", "equal_weight"]
+    money = ["value", "cash", "invested", name]
     acc.round({c: 2 for c in money} | {"growth": 6, "drawdown": 6}).to_csv(out / "account.csv")
     paper.holdings.round(
         {"avg_price": 2, "close": 2, "value": 2, "weight": 6, "gain": 2, "gain_pct": 6}

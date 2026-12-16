@@ -287,3 +287,85 @@ def test_main_sends_by_each_channel_and_reports_failures(tmp_path, monkeypatch, 
     monkeypatch.setattr(alerts, "send_telegram", broken)
     assert alerts.main(["--live", str(live), "--job", "failure"]) == 1
     assert "::error::Alert not sent. Telegram: Telegram refused" in capsys.readouterr().out
+
+
+def _gold_live(tmp_path, last, orders=(), trades=(), account=(), paper=None, day=None):
+    """The momentum files plus the half-gold book's (wide/gold)."""
+    _live(tmp_path, last=last)
+    gold = tmp_path / "wide" / "gold"
+    gold.mkdir(parents=True)
+    status = {
+        "data_last_day": day or last,
+        "gold": "GOLDBEES",
+        "paper": {
+            "starts_on": "2026-12-18",
+            "first_day": "2026-12-18",
+            "last_day": last,
+            "capital": 1_000_000.0,
+            "value": 1_012_000.0,
+            "cash": 9_870.0,
+            "return": 0.012,
+        }
+        | (paper or {}),
+    }
+    (gold / "status.json").write_text(json.dumps(status))
+    _write(gold / "paper" / "orders.csv", list(orders), ORDER_COLS)
+    _write(gold / "paper" / "trades.csv", list(trades), TRADE_COLS)
+    _write(gold / "paper" / "account.csv", list(account), [*ACCOUNT_COLS[:-1], "momentum"])
+    return tmp_path
+
+
+def test_gold_orders_fills_and_week(tmp_path):
+    orders = [
+        {"decided": "2026-12-31", "symbol": "RRKABEL", "side": "sell", "shares": 10,
+         "price": 1600, "value": 16000, "reason": "left the book: rank 70, below the top 60"},
+        {"decided": "2026-12-31", "symbol": "RATNAVEER", "side": "buy", "shares": 105,
+         "price": 158, "value": 16590, "reason": "joins the book (rank 7)"},
+        {"decided": "2026-12-31", "symbol": "GOLDBEES", "side": "sell", "shares": 120,
+         "price": 104.5, "value": 12540, "reason": "back to 50% of the account, at the close"},
+    ]  # fmt: skip
+    data = alerts.read_live(_gold_live(tmp_path, "2026-12-31", orders=orders))
+    text = alerts.gold_orders_message(data, "https://x.github.io/r/")
+    assert text.startswith("Momentum + gold: month-end orders")
+    assert (
+        "Gold, at the close of the next trading day: sell GOLDBEES 120 shares, about ₹12,540 "
+        "(back to 50% of the account)." in text
+    )
+    assert "• Sell: RRKABEL 10" in text and "• Buy: RATNAVEER 105" in text
+    assert "fills its rest the morning after" in text
+    assert text.endswith("Dashboard: https://x.github.io/r/#gold")
+    behind = alerts.read_live(_gold_live(tmp_path / "b", "2026-12-31", orders, day="2026-12-30"))
+    assert alerts.gold_orders_message(behind) is None  # the gold files did not reach this day
+
+    trades = [
+        {"date": "2027-01-01", "symbol": "RATNAVEER", "side": "buy", "shares": 60, "price": 160.0,
+         "value": 9600.0, "cost": 28.8,
+         "reason": "joins the book (rank 7); 45 more shares at the next open, after the GOLDBEES sale"},
+        {"date": "2027-01-01", "symbol": "GOLDBEES", "side": "sell", "shares": 120, "price": 105.0,
+         "value": 12600.0, "cost": 37.8, "reason": "back to 50% of the account, at the close"},
+    ]  # fmt: skip
+    data = alerts.read_live(_gold_live(tmp_path / "c", "2027-01-01", trades=trades))
+    text = alerts.gold_fills_message(data)
+    assert text.startswith("Momentum + gold: paper trades today")
+    assert "Bought at the open: RATNAVEER 60 at ₹160.00" in text
+    assert "Sold at the close: GOLDBEES 120 shares at ₹105.00 (₹12,600)." in text
+    assert "The rest of RATNAVEER is bought at the next open, from the gold sale." in text
+    assert "₹10,12,000 (+1.2% since 18 Dec 2026), ₹9,870 in cash; costs today ₹67." in text
+
+    rows = [
+        _acc("2027-01-15", 1_010_000, 0.0, ew=1_004_000),
+        _acc("2027-01-22", 1_030_000, 0.0, ew=1_010_000),
+    ]
+    gold_rows = [
+        {**_acc("2027-01-15", 1_005_000, 0.0), "momentum": 1_010_000},
+        {**_acc("2027-01-22", 1_015_050, 0.0), "momentum": 1_030_000},
+    ]
+    for r in gold_rows:
+        r.pop("equal_weight")
+    live = _gold_live(tmp_path / "d", "2027-01-22", account=gold_rows)
+    _write(live / "wide" / "paper" / "account.csv", rows, ACCOUNT_COLS)
+    text = alerts.week_message(alerts.read_live(live))
+    assert (
+        "Momentum + gold paper account ₹10,15,050: +1.0% this week, +1.5% since it started on "
+        "18 Dec 2026 (momentum alone, same days: +3.0%)." in text
+    )

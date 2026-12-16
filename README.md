@@ -24,10 +24,12 @@ The same job runs the one rule that passed every test in this project,
 **[momentum on the 200 most traded NSE stocks](#momentum-on-the-200-most-traded-nse-stocks)**,
 on NSE's own daily files for every listed stock since 2010, with a
 **[₹10 lakh paper account](#paper-account)** that trades its book in whole shares at real opening
-prices. The **[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
-all on one page: today's momentum book and month-end trades, the paper account, both rankings, the
-live record and the lab's leaderboard. **[Alerts](#alerts)** by Telegram or email bring the
-month-end orders, the paper account's trades and anything that goes wrong.
+prices. Beside it runs **[momentum with gold](#momentum-with-gold)**: half the account in the
+momentum book and half in a gold fund, with a paper account of its own. The
+**[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
+all on one page: today's momentum book and month-end trades, the paper accounts, the momentum +
+gold book, both rankings, the live record and the lab's leaderboard. **[Alerts](#alerts)** by
+Telegram or email bring the month-end orders, the paper account's trades and anything that goes wrong.
 
 ## Results at a glance
 
@@ -77,6 +79,12 @@ traded the same way, and did better still on the next 300 stocks, which played n
 choosing it. It is also riskier: it fell 36% at worst since 2021, against 24%, and lagged in 2022
 and 2025. See [its section](#momentum-on-the-200-most-traded-nse-stocks); its live record starts
 on 15 December 2026.
+
+**Gold makes a steadier partner for it.** Half in the momentum book and half in a gold fund made
+15.3% a year from July 2011 against 17.5% for momentum alone, with a worst fall of 23% against
+49%, and did better than momentum in each of its four bad years. Gold was the reference in that
+test, not one of its three candidates, which all failed their bar; see
+[Momentum with gold](#momentum-with-gold). Its live record starts on 18 December 2026.
 
 ## How it works
 
@@ -380,7 +388,8 @@ they were not chosen on.
 
 Ideas 6 to 8 fail (6 and 7 were tested against 200 twins, enough to show how far short they fall).
 Idea 9 passes and has [its own section](#momentum-on-the-200-most-traded-nse-stocks). Ideas 6
-and 7 are in the lab and idea 8 runs beside idea 9, so all four keep a live record.
+and 7 are in the lab and idea 8 runs beside idea 9, so all four keep a live record. Ideas 10 to
+12, partners for idea 9, are in [Momentum with gold](#momentum-with-gold).
 
 **Add a strategy** in `nifty_strategy/lab/strategies.py` (or in a notebook) and it joins the
 leaderboard:
@@ -533,10 +542,92 @@ a year. Its files in `wide/paper/`: `account.csv` (value, cash and fall from the
 close, with the yardstick), `holdings.csv`, `trades.csv`, `orders.csv` (orders waiting for the
 next open) and `corporate_actions.csv`.
 
+## Momentum with gold
+
+Momentum's weak spot is its bad years: it fell 49% at worst since 2011 and trailed equal weight in
+2016, 2018, 2022 and 2025. The second strategy is a partner for it, meant to soften those years
+rather than add return: **half the account in the momentum book and half in gold** (GOLDBEES, the
+most traded gold exchange-traded fund on NSE), set back to half and half at each month end.
+
+**How it was chosen.** Three partners were tested on 16 December 2026, each as a 50/50 mix with
+momentum, against a bar written down before the tests. From July 2011, from 2021 and from July
+2024, the mix had to have a higher Sharpe ratio and a smaller worst fall than momentum alone, and
+beat equal weight. Its Sharpe ratio from 2021 had to beat 99.62% of 2,000 mixes of momentum with a
+random version of the partner (a stricter bar than idea 9's, as more ideas had been tried by
+then), and the stock partners had to hold up on the next 300 stocks.
+
+| Half momentum, half: | July 2011 to today | Sharpe | Worst fall | Beat random partners from 2021 |
+|---|---:|---:|---:|---:|
+| 10. Low volatility: the 30 of the 200 with the calmest year, kept while in the calmest 60 | 16.1% | 0.90 | -36% | 83.4% |
+| 11. Dividend yield: the 30 with the highest yield over the past year, kept while in the top 60 | 14.8% | 0.72 | -53% | 97.9% |
+| 12. Gold while its 12-month return is positive, otherwise cash | 13.6% | 0.96 | -23% | 39% |
+| **Gold, held throughout (for reference)** | **15.3%** | **1.05** | **-23%** | – |
+| Momentum alone | 17.5% | 0.77 | -49% | |
+| Equal weight of the 200 | 11.4% | 0.61 | -53% | |
+
+None of the three passed. Low volatility cut the worst fall but beat only 83.4% of its random
+partners from 2021; dividend yield made the worst fall deeper; and timing gold by its trend did
+worse than holding it, beating only 39% of random timings. Plain gold was a reference, not a
+candidate: there is nothing random to compare holding one fund with, so it has no luck test. It
+was the best cushion of all, and it is the partner chosen, as a hedge against momentum's bad
+years rather than as an edge.
+
+| After costs, a year, to 16 December 2026 | 2021 to today | July 2024 to today | July 2011 to today | Worst fall since 2011 | Volatility since 2011 |
+|---|---:|---:|---:|---:|---:|
+| **Momentum + gold** | **20.7%** | **15.6%** | **15.3%** | -23.2% | 14.7% |
+| Momentum alone | 23.6% | 5.2% | 17.5% | -48.7% | 25.4% |
+| Gold alone | 15.4% | 23.9% | 10.8% | -31.7% | 15.6% |
+| Equal weight of the 200 most traded | 18.2% | 3.1% | 11.4% | -53.0% | 21.3% |
+
+Year by year (2011 from July, 2026 to 16 December):
+
+| | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Momentum + gold | 1% | 24% | -6% | 20% | 3% | 3% | 36% | -3% | 14% | 32% | 22% | 3% | 30% | 34% | 32% | 6% |
+| Momentum | -20% | 37% | -8% | 56% | 12% | -8% | 77% | -14% | 4% | 32% | 55% | -7% | 44% | 45% | 0% | 18% |
+| Gold | 24% | 11% | -6% | -9% | -8% | 13% | 2% | 7% | 23% | 27% | -5% | 13% | 15% | 19% | 72% | -7% |
+| Equal weight | -29% | 37% | -9% | 49% | 1% | 3% | 49% | -13% | -8% | 19% | 39% | 2% | 40% | 21% | 7% | 5% |
+
+What to make of it:
+
+* **Gold and momentum moved independently** (a daily correlation of -0.02 since 2011), so the mix
+  swung about 40% less than momentum, its worst fall was half as deep, and it did better than
+  momentum in all four of momentum's bad years.
+* **The price is return.** It made about 2 points a year less than momentum alone since 2011 and 3
+  since 2021, and less than half of momentum's gain in its best years (2014, 2017, 2021).
+* **Gold's 72% rise in 2025 flatters the recent figures.** From July 2024 the mix made 15.6% a year
+  against momentum's 5.2%; the longer periods are the better guide. To the end of 2024, before that
+  rise, the mix had a Sharpe ratio of 1.08 against momentum's 0.82, with the same 23% worst fall.
+* **Gold has bad years of its own**: it fell in 2013, 2014, 2015 and 2021, and is down 7% in 2026.
+  Half the account rides on one fund.
+* **The 50% is the round number written down before the tests, not a tuned one.** With 30% in gold
+  the mix made 16.5% a year since 2011 with a 29% worst fall.
+* **Taxes are not in these numbers**, as for momentum.
+
+**Gold trades at the close.** GOLDBEES's opening price is often a stray trade in a thin pre-open
+session, sometimes 10% or more from the previous close, that later trades do not hold. So the
+backtest uses gold's returns from close to close, and the book trades gold at the close of the day
+its stocks trade at the open.
+
+**A second paper account** ([`nifty_strategy/wide/gold.py`](nifty_strategy/wide/gold.py)) follows
+the mix with ₹10,00,000 from 18 December 2026, under the momentum account's rules: orders the
+evening of a review from that day's closes, whole shares, 1% kept in cash. The stocks fill at the
+next open and gold at that day's close. A stock buy that needs the money from that day's gold sale
+fills the rest of its shares at the following open. The momentum account, started on the same day,
+runs beside it as the yardstick. Replayed over the past, the account made 15.0% a year from July
+2011 and 19.8% from 2021, within about half a point a year of the backtest started on the same days.
+With half of ₹10 lakh for 30 stocks, each has about ₹16,500, so a stock with a much higher share
+price can be left out (one of the 30 when this was written).
+
+The daily job publishes it in `wide/gold/` on the daily branch: `book.csv` (gold and the 30 stocks,
+with their weights), `leaderboard.csv`, `equity.csv`, `status.json`, a short `README.md` and the
+paper account in `paper/`, in the same files as `wide/paper/`. The rule was written down on 17
+December 2026, so its record from 18 December 2026 on (the `live` columns) is the clean test.
+
 ## Dashboard
 
 The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
-run. A bar at the top switches between three tabs, shows when the files were last rebuilt (and
+run. A bar at the top switches between four tabs, shows when the files were last rebuilt (and
 warns if the daily job has stopped), and sets the theme: light, dark or the device's own.
 
 * **Momentum, 200 most traded:** the return a year since 2021 as the headline, with ₹1's growth
@@ -551,6 +642,12 @@ warns if the daily job has stopped), and sets the theme: light, dark or the devi
   the orders waiting for the next open; its value at each close; a map of the holdings, sized by
   value and colored by gain or loss, with the full table below; every trade, searchable; and the
   corporate actions it received.
+* **Momentum + gold:** the mix's return a year since 2021 as the headline, with cards for the live
+  record, the worst fall and the longer periods, each against momentum alone; today's split between
+  gold and the stocks, the book and the month-end orders (gold's at the close, the stocks' at the
+  open); the record for any period since 2011 against momentum, gold and equal weight (growth of
+  ₹1, falls from the peak, each calendar year); and its paper account's value at each close beside
+  the momentum account started on the same day, with every trade.
 * **NIFTY 50 lab:** one row of filters (period and strategy) drives a headline card for the chosen
   strategy (return, worst fall, Sharpe ratio, turnover, costs and what it holds today), the
   leaderboard, a chart of each strategy's return against its worst fall, growth of ₹1 against equal
@@ -582,7 +679,9 @@ After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/
 | **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
 | **A failure** | Any step of the run failed, with a link to it |
 
-Messages about a trading day are sent once, on the run that reaches that day. To get them on
+The momentum + gold account's orders and trades come in messages of their own (gold at the close,
+stocks at the open), and the Friday message has a line for it. Messages about a trading day are
+sent once, on the run that reaches that day. To get them on
 Telegram:
 
 1. In Telegram, open **@BotFather**, send `/newbot` and pick a name and a username ending in `bot`.
@@ -619,6 +718,7 @@ without sending them: `python -m nifty_strategy.alerts --live live --dry-run`.
 | Survivorship bias among the 200 most traded | Every listed stock from NSE's daily files, delisted ones included; the 200 are chosen each month from data up to that day | `tests/test_wide.py` |
 | Bonuses, splits and dividends read as price moves | Adjusted from NSE's book-closure lists, each one checked against the ex-date's opening move | `tests/test_wide.py` |
 | Returns a real account could not get | The paper account trades whole shares at NSE's opening prices, with orders sized the evening before and corporate actions as a demat account gets them | `tests/test_wide.py` |
+| Stray opening prices in a thin pre-open | Gold's opening prints are often stray, so gold trades at the close and its backtest uses close-to-close returns | `tests/test_wide.py` |
 
 ## Run it
 
@@ -629,11 +729,12 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 150 tests, under a minute
+python -m pytest                    # 157 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
-python -m nifty_strategy.wide       # momentum on the 200 most traded NSE stocks, in live/wide/
+python -m nifty_strategy.wide       # momentum on the 200 most traded NSE stocks, in live/wide/,
+                                    # and momentum with gold, in live/wide/gold/
 python -m nifty_strategy.wide --luck                # with the luck test (a few minutes)
 python -m nifty_strategy.wide --size 300 --skip 200 --cost 0.005 --luck   # the next 300 stocks
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
@@ -682,12 +783,13 @@ nifty_strategy/
         actions.py        bonuses, splits, rights, dividends and demergers from NSE's lists
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         paper.py          the paper account: whole shares, real opening prices
+        gold.py           momentum with gold: backtest, paper account and files
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
 dashboard/index.html      the dashboard: one static page drawn from the daily files
-tests/                    150 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    157 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
-                          the paper account, the alerts and an end-to-end run
+                          the paper accounts, momentum with gold, the alerts and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch and sends the alerts,
                           the dashboard's deployment and a test of the alerts
