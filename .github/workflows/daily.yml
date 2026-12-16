@@ -61,7 +61,7 @@ jobs:
           key: nse-wide-v1-${{ steps.week.outputs.id }}
           restore-keys: nse-wide-v1-
 
-      - name: Momentum on the 200 most traded NSE stocks
+      - name: Momentum on the 200 most traded NSE stocks, and the machine-learned ranking
         id: wide
         continue-on-error: true
         run: python -m nifty_strategy.wide --out live --max-minutes 70
@@ -77,7 +77,7 @@ jobs:
         working-directory: live
         run: |
           git add -A
-          if [ -z "$(git diff --cached --name-only | grep -Ev '^(wide/)?status\.json$')" ]; then
+          if [ -z "$(git diff --cached --name-only | grep -Ev '^(wide/(ml/)?)?status\.json$')" ]; then
             echo "No new trading day to publish"
             exit 0
           fi
