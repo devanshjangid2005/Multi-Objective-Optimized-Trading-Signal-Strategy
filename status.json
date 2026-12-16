@@ -1,14 +1,14 @@
 {
   "ranking_date": "2026-12-16",
-  "generated_at_utc": "2026-12-16 06:50 UTC",
+  "generated_at_utc": "2026-12-16 14:30 UTC",
   "code_commit": "7bb91fd",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "4daae5dd721249dae3d3d9e0657014ebd658f9b59d9ae7340ae9724baccdbaa2",
+    "sha256": "2fc79f7ee8aa226fd00437a18d2768ce6c8126e710fdb858c753212044c4f9b8",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-16 06:48:10",
+    "downloaded_at_utc": "2026-12-16 14:28:02",
     "yfinance_version": "1.8.0",
     "failed": [
       "CAIRN.NS",
@@ -190,6 +190,7 @@
         "HINDUNILVR",
         "ICICIBANK",
         "INDIGO",
+        "INFY",
         "ITC",
         "JSWSTEEL",
         "KOTAKBANK",
@@ -197,7 +198,6 @@
         "M&M",
         "MARUTI",
         "MAXHEALTH",
-        "SBILIFE",
         "SBIN",
         "SUNPHARMA",
         "TATACONSUM",

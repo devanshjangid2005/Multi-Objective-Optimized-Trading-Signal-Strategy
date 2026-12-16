@@ -7,7 +7,7 @@ _After the tuning period (the tuned settings were chosen on 2017-2020)._
 | # | Strategy | Growth | CAGR | vs equal weight | Sharpe | Max drawdown | Turnover / yr | Costs / yr |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Equal weight, all members, monthly | 2.55x | 17.0% |  | 1.13 | -19.7% | 0.7x | 0.1% |
-| 2 | All members weighted by 1 / one-year volatility, monthly | 2.45x | 16.2% | -0.8% | 1.13 | -19.2% | 0.7x | 0.1% |
+| 2 | All members weighted by 1 / one-year volatility, monthly | 2.45x | 16.2% | -0.8% | 1.12 | -19.2% | 0.7x | 0.1% |
 | 3 | Equal weight in the model's best 40, kept while in the top 45, weekly | 2.32x | 15.2% | -1.9% | 1.01 | -22.0% | 9.6x | 1.4% |
 | 4 | Top 10 by 12-1 month momentum, monthly | 2.32x | 15.1% | -1.9% | 0.83 | -26.4% | 6.2x | 0.9% |
 | 5 | 10 lowest-volatility members, monthly | 2.00x | 12.4% | -4.7% | 0.93 | -21.6% | 8.4x | 1.3% |
