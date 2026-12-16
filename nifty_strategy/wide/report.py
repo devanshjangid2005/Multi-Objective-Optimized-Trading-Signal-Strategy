@@ -70,12 +70,13 @@ def preview(w: Wide, book: pd.Series, day=None, size: int = SIZE, skip: int = 0)
     day = pd.Timestamp(day or w.dates[-1])
     u = liquid_universe(w, n=size, dates=[day], start=str(day.date()), skip=skip).iloc[0]
     members = u.index[u.to_numpy()]
-    score = momentum_scores(w, [day]).iloc[0].reindex(members)
+    # as at a month end, a stock listed too recently for a 12-1 return is not ranked
+    score = momentum_scores(w, [day]).iloc[0].reindex(members).dropna()
     rank = score.rank(ascending=False, method="first")
     held = [t for t in book.index if book[t] > 0]
     stay = [t for t in held if t in rank.index and rank[t] <= KEEP]
     new = [t for t in rank.sort_values(kind="mergesort").index if t not in stay][: TOP - len(stay)]
-    traded = w.value.loc[:day].tail(126)[members].median()
+    traded = w.value.loc[:day].tail(126)[score.index].median()
     table = pd.DataFrame(
         {"rank": rank.astype(int), "momentum_12_1": score, "median_traded_value_cr": traded / 1e7}
     ).sort_values("rank")

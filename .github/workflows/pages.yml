@@ -22,12 +22,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      source: ${{ steps.pages.outputs.source }}
     steps:
       - name: Check out the page
         uses: actions/checkout@v5
@@ -57,7 +56,16 @@ jobs:
         with:
           path: site
 
+  # Deploys in a job of its own, once the upload has finished registering
+  deploy:
+    needs: build
+    if: needs.build.outputs.source == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
-        if: steps.pages.outputs.source == 'workflow'
         id: deployment
         uses: actions/deploy-pages@v5

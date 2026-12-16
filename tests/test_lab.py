@@ -30,7 +30,7 @@ from nifty_strategy.lab.report import (
     run_all,
     write_outputs,
 )
-from nifty_strategy.lab.scores import _walk_forward, add_percentiles, factor_scores
+from nifty_strategy.lab.scores import _walk_forward, add_percentiles, factor_scores, last_final_day
 from nifty_strategy.ranking import DEFAULT_RANKING_PARAMS, Market, build_market, simulate
 from nifty_strategy.synthetic import synthetic_prices
 
@@ -147,6 +147,18 @@ def test_live_config_reaches_today_and_keeps_the_research_settings():
         {k: v for k, v in Config().to_dict().items() if k not in ("end", "tickers", "adjust")}
     assert snapshot_paths(cfg, Path("."))[0].name.endswith("_local.csv.gz")
     assert not snapshot_paths(Config(), Path("."))[0].name.endswith("_local.csv.gz")
+
+
+def test_a_run_before_the_days_prices_are_final_stops_at_the_day_before():
+    # 12:17 IST on a Wednesday is mid-session: Tuesday is the last finished day
+    assert last_final_day("2026-12-16 12:17") == pd.Timestamp("2026-12-15")
+    assert last_final_day("2026-12-16 17:59") == pd.Timestamp("2026-12-15")
+    assert last_final_day("2026-12-16 18:00") == pd.Timestamp("2026-12-16")
+    assert last_final_day("2026-12-16 19:10") == pd.Timestamp("2026-12-16")
+    assert last_final_day("2026-12-17 00:30") == pd.Timestamp("2026-12-16")
+    # without a date, the lab asks for prices up to that day only (Yahoo's end is exclusive)
+    day = last_final_day()
+    assert live_config().end == (day + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
 
 def test_local_dividend_adjustment_uses_yahoos_factors_and_keeps_exact_ties():

@@ -347,7 +347,7 @@ def test_isin_links_join_renames_missing_from_the_list():
 # --------------------------------------------------------------------------
 
 
-def _wide(n_days=400, seed=0) -> strategy.Wide:
+def _wide(n_days=400, seed=0, listed_for=None) -> strategy.Wide:
     rng = np.random.default_rng(seed)
     days = pd.bdate_range("2019-01-01", periods=n_days)
     rows = []
@@ -367,6 +367,20 @@ def _wide(n_days=400, seed=0) -> strategy.Wide:
                     "adj_open": price[k],
                     "value": 1e7 * (i + 1),
                     "isin": isin,
+                }
+            )
+    if listed_for:  # the most traded stock of all, listed ``listed_for`` days before the end
+        for k, d in enumerate(days[-listed_for:]):
+            price = 50.0 + 0.1 * k
+            rows.append(
+                {
+                    "date": d,
+                    "symbol": "NEW",
+                    "close": price,
+                    "adj_close": price,
+                    "adj_open": price,
+                    "value": 1e9,
+                    "isin": "INE999A01010",
                 }
             )
     return strategy.from_panel(pd.DataFrame(rows))
@@ -420,6 +434,18 @@ def test_momentum_backtest_and_luck_run_end_to_end():
     members = gap.loc[day][u.loc[day]]
     assert set(low.index[low > 0]) == set(members.nlargest(3).index)
     assert (gap.loc[day].dropna() >= 0).all() and (gap.loc[day] == 0).any()  # some at a high
+
+
+def test_the_ranking_leaves_out_a_stock_too_new_for_a_12_1_return():
+    # 251 days of prices: enough for the universe (250), not for a return from 252 days back
+    w = _wide(n_days=500, listed_for=251)
+    day = w.dates[-1]
+    assert strategy.liquid_universe(w, n=5, dates=[day], start=str(day.date())).loc[day, "NEW"]
+    assert np.isnan(strategy.momentum_scores(w, [day]).loc[day, "NEW"])
+    table = preview(w, pd.Series(dtype=float), size=5)
+    assert "NEW" not in table.index and len(table) == 4
+    assert list(table["rank"]) == [1, 2, 3, 4] and table["rank"].dtype.kind == "i"
+    assert table["median_traded_value_cr"].notna().all()
 
 
 def test_month_ends_skip_a_month_in_progress():

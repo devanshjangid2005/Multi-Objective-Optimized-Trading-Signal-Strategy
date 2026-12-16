@@ -1,6 +1,7 @@
 """Command line: ``python -m nifty_strategy.lab [--date YYYY-MM-DD] [--out DIR]``.
 
-Downloads prices up to the date (default: today in India), scores every
+Downloads prices up to the date (default: today in India after 18:00 IST,
+when the day's prices are final, else yesterday), scores every
 member, backtests every strategy and writes today's ranking, the leaderboard
 and charts to ``--out``. Exits with status 3 when NSE Indices' current list
 differs from the index members in nifty_strategy/universe.py, and with status
@@ -41,7 +42,8 @@ log = logging.getLogger("nifty_strategy.lab")
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m nifty_strategy.lab",
                                      description="Rank the NIFTY 50 and run the strategy lab.")
-    parser.add_argument("--date", help="last day to load (default: today in India)")
+    parser.add_argument("--date", help="last day to load (default: today in India after 18:00 "
+                                       "IST, else yesterday)")
     parser.add_argument("--out", default=str(ROOT / "live"), help="output folder (default: live/)")
     parser.add_argument("--offline", action="store_true", help="use the saved price snapshot only")
     parser.add_argument("--refresh", action="store_true", help="download prices again")

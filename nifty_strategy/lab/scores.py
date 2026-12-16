@@ -1,7 +1,7 @@
 """Everything the lab knows about each index member on each day, point in time.
 
 ``build_lab`` loads prices up to the configured end date (``live_config``:
-today) and returns a ``Lab``: the trading calendar and open-to-open returns,
+the last day whose prices are final) and returns a ``Lab``: the trading calendar and open-to-open returns,
 index membership, the NIFTY 50 series and a panel of daily scores for every
 stock in the index that day.
 
@@ -74,12 +74,24 @@ COMBINED_OF = ("model", "momentum", "trend", "low_vol")
 MODEL_SEEDS = 10
 
 
+# NSE's session ends at 15:30 IST; by 18:00 the day's files are out and closing prices are final.
+PRICES_FINAL_AT = pd.Timedelta(hours=18)
+
+
+def last_final_day(now=None) -> pd.Timestamp:
+    """Today's date in India once the day's prices are final (18:00 IST), else
+    yesterday's, so that a run during the session never uses prices of a day
+    still in progress. ``now`` is a time in India (default: the clock's)."""
+    now = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None) if now is None else pd.Timestamp(now)
+    day = now.normalize()
+    return day if now - day >= PRICES_FINAL_AT else day - pd.Timedelta(days=1)
+
+
 def live_config(today=None, **overrides) -> Config:
-    """The study's settings with prices up to ``today`` (default: today's date
-    in India) for every stock that has been a member since 2015, adjusted for
-    dividends locally so that every download gives the same scores."""
-    day = (pd.Timestamp(today) if today is not None
-           else pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)).normalize()
+    """The study's settings with prices up to ``today`` (default:
+    ``last_final_day()``) for every stock that has been a member since 2015,
+    adjusted for dividends locally so that every download gives the same scores."""
+    day = pd.Timestamp(today).normalize() if today is not None else last_final_day()
     end = (day + pd.Timedelta(days=1)).strftime("%Y-%m-%d")  # Yahoo's end is exclusive
     tickers = tuple(to_ticker(s) for s in symbols_between(STUDY_START, end))
     return Config(**{"end": end, "tickers": tickers, "adjust": "local", **overrides})

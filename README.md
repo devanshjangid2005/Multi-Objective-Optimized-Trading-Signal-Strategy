@@ -266,6 +266,11 @@ downloads prices up to that day's close and:
 6. **Sends [alerts](#alerts)** by Telegram or email, once they are set up: the month-end orders,
    the paper account's trades, large falls, a Friday summary and any step that failed.
 
+GitHub sometimes starts scheduled jobs late or skips them, so the job is also scheduled for
+8:40 PM IST; that second run publishes nothing new and repeats no alerts when the first has already
+covered the day. A run that starts before 6 PM IST stops at the previous day, so prices of a
+session still in progress never reach the results.
+
 Both models are averaged over 10 random seeds. With a single seed, the seed alone moved the weekly
 model's result on 2021 to mid-2024 anywhere from 1.67x to 2.34x on the same data.
 
