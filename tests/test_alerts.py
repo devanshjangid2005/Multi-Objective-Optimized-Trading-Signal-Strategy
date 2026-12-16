@@ -287,3 +287,84 @@ def test_main_sends_by_each_channel_and_reports_failures(tmp_path, monkeypatch, 
     monkeypatch.setattr(alerts, "send_telegram", broken)
     assert alerts.main(["--live", str(live), "--job", "failure"]) == 1
     assert "::error::Alert not sent. Telegram: Telegram refused" in capsys.readouterr().out
+
+
+def _ml_live(tmp_path, last, orders=(), trades=(), account=(), paper=None, day=None):
+    """The momentum files plus the machine-learned ranking's (wide/ml)."""
+    _live(tmp_path, last=last)
+    ml = tmp_path / "wide" / "ml"
+    ml.mkdir(parents=True)
+    status = {
+        "data_last_day": day or last,
+        "paper": {
+            "starts_on": "2026-12-18",
+            "first_day": "2026-12-18",
+            "last_day": last,
+            "capital": 1_000_000.0,
+            "value": 1_012_000.0,
+            "cash": 9_870.0,
+            "return": 0.012,
+        }
+        | (paper or {}),
+    }
+    (ml / "status.json").write_text(json.dumps(status))
+    _write(ml / "paper" / "orders.csv", list(orders), ORDER_COLS)
+    _write(ml / "paper" / "trades.csv", list(trades), TRADE_COLS)
+    _write(ml / "paper" / "account.csv", list(account), ACCOUNT_COLS)
+    return tmp_path
+
+
+def test_ml_orders_fills_and_week(tmp_path):
+    orders = [
+        {"decided": "2026-12-31", "symbol": "RRKABEL", "side": "sell", "shares": 10,
+         "price": 1600, "value": 16000, "reason": "left the book: rank 70, below the top 60"},
+        {"decided": "2026-12-31", "symbol": "RATNAVEER", "side": "buy", "shares": 105,
+         "price": 158, "value": 16590, "reason": "joins the book (rank 7)"},
+    ]  # fmt: skip
+    data = alerts.read_live(_ml_live(tmp_path, "2026-12-31", orders=orders))
+    text = alerts.ml_orders_message(data, "https://x.github.io/r/")
+    assert text.startswith("ML ranking: month-end orders")
+    assert "paper account (₹10,12,000) at the next open" in text
+    assert "• Sell: RRKABEL 10" in text and "• Buy: RATNAVEER 105" in text
+    assert text.endswith("Dashboard: https://x.github.io/r/#ml")
+    behind = alerts.read_live(_ml_live(tmp_path / "b", "2026-12-31", orders, day="2026-12-30"))
+    assert alerts.ml_orders_message(behind) is None  # the ML files did not reach this day
+    first = alerts.read_live(
+        _ml_live(tmp_path / "f", "2026-12-17", [{**orders[1], "decided": "2026-12-17"}],
+                 paper={"last_day": None})
+    )  # fmt: skip
+    assert alerts.ml_orders_message(first).startswith(
+        "ML ranking: the paper account's first orders\n\nThe machine-learned ranking's paper "
+        "account starts with ₹10,00,000 at the open of 18 Dec 2026"
+    )
+
+    trades = [
+        {"date": "2027-01-01", "symbol": "RATNAVEER", "side": "buy", "shares": 105,
+         "price": 160.0, "value": 16800.0, "cost": 50.4, "reason": "joins the book (rank 7)"},
+        {"date": "2027-01-01", "symbol": "RRKABEL", "side": "sell", "shares": 10,
+         "price": 1590.0, "value": 15900.0, "cost": 47.7, "reason": "left the book"},
+    ]  # fmt: skip
+    data = alerts.read_live(_ml_live(tmp_path / "c", "2027-01-01", trades=trades))
+    text = alerts.ml_fills_message(data)
+    assert text.startswith("ML ranking: paper trades today")
+    assert "Sold at the open: RRKABEL 10 at ₹1,590.00" in text
+    assert "Bought at the open: RATNAVEER 105 at ₹160.00" in text
+    assert "₹10,12,000 (+1.2% since 18 Dec 2026), ₹9,870 in cash; costs today ₹98." in text
+    kinds = [k for k, _ in alerts.build(_args(), data, set(alerts.KINDS))]
+    assert kinds == ["fills"]  # the ML account's trades; the momentum account had none
+
+    rows = [
+        _acc("2027-01-15", 1_010_000, 0.0, ew=1_004_000),
+        _acc("2027-01-22", 1_030_000, 0.0, ew=1_010_000),
+    ]
+    ml_rows = [
+        _acc("2027-01-15", 1_005_000, 0.0, ew=1_004_000),
+        _acc("2027-01-22", 1_015_050, 0.0, ew=1_010_000),
+    ]
+    live = _ml_live(tmp_path / "d", "2027-01-22", account=ml_rows)
+    _write(live / "wide" / "paper" / "account.csv", rows, ACCOUNT_COLS)
+    text = alerts.week_message(alerts.read_live(live))
+    assert (
+        "ML ranking paper account ₹10,15,050: +1.0% this week, +1.5% since it started on "
+        "18 Dec 2026 (equal weight, same days: +1.0%)." in text
+    )

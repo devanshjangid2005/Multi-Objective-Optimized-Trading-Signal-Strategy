@@ -24,8 +24,10 @@ The same job runs the one rule that passed every test in this project,
 **[momentum on the 200 most traded NSE stocks](#momentum-on-the-200-most-traded-nse-stocks)**,
 on NSE's own daily files for every listed stock since 2010, with a
 **[₹10 lakh paper account](#paper-account)** that trades its book in whole shares at real opening
-prices. The **[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
-all on one page: today's momentum book and month-end trades, the paper account, both rankings, the
+prices. Beside it runs a **[machine-learned ranking](#machine-learned-ranking-paper-trial)** of
+the same stocks, as a paper trial with a paper account of its own. The
+**[dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/)** shows it
+all on one page: today's momentum book and month-end trades, the paper accounts, the rankings, the
 live record and the lab's leaderboard. **[Alerts](#alerts)** by Telegram or email bring the
 month-end orders, the paper account's trades and anything that goes wrong.
 
@@ -77,6 +79,12 @@ traded the same way, and did better still on the next 300 stocks, which played n
 choosing it. It is also riskier: it fell 36% at worst since 2021, against 24%, and lagged in 2022
 and 2025. See [its section](#momentum-on-the-200-most-traded-nse-stocks); its live record starts
 on 15 December 2026.
+
+**A second strategy is on trial.** Five technical strategies for the same 200 stocks were tested
+next, and none passed its bar. The closest, a gradient-boosted tree model that ranks the stocks by
+14 technical measures and is retrained every year, beat equal weight from 2014 with a third smaller
+worst fall, but was level with it from 2021 and could not rule out luck. It runs as a
+[paper trial](#machine-learned-ranking-paper-trial) from 18 December 2026.
 
 ## How it works
 
@@ -380,7 +388,9 @@ they were not chosen on.
 
 Ideas 6 to 8 fail (6 and 7 were tested against 200 twins, enough to show how far short they fall).
 Idea 9 passes and has [its own section](#momentum-on-the-200-most-traded-nse-stocks). Ideas 6
-and 7 are in the lab and idea 8 runs beside idea 9, so all four keep a live record.
+and 7 are in the lab and idea 8 runs beside idea 9, so all four keep a live record. Ideas 10 to
+14, technical strategies for the 200 most traded stocks, are in
+[Machine-learned ranking](#machine-learned-ranking-paper-trial).
 
 **Add a strategy** in `nifty_strategy/lab/strategies.py` (or in a notebook) and it joins the
 leaderboard:
@@ -533,10 +543,97 @@ a year. Its files in `wide/paper/`: `account.csv` (value, cash and fall from the
 close, with the yardstick), `holdings.csv`, `trades.csv`, `orders.csv` (orders waiting for the
 next open) and `corporate_actions.csv`.
 
+## Machine-learned ranking (paper trial)
+
+A second strategy for the same 200 stocks, built from technical indicators. Five ideas were tested
+on 17 December 2026, each written down with its pass mark before it ran. To pass, an idea had to
+beat equal weight of the 200 after costs from its first year, from 2021 and from July 2024, with a
+higher Sharpe ratio; beat 99.72% of 2,000 random twins from 2021 (a stricter level than idea 9's,
+as more ideas had been tried by then); and beat equal weight on the next 300 stocks, which played
+no part in choosing them.
+
+| After costs, a year, to 16 December 2026 | First year to today | 2021 to today | July 2024 to today | Next 300, first year to today |
+|---|---:|---:|---:|---:|
+| 10. Volume breakout: buy a new 52-week closing high on twice the usual traded value; sell below the 50-day average | 11.1% | 14.4% | 5.0% | 22.2% |
+| 11. Pullback in an uptrend: buy a 2-day RSI below 5 above the 200-day average; sell above the 5-day average | -5.1% | -6.7% | -12.7% | -20.1% |
+| 12. Smooth trend: weekly, the 30 with the steadiest 90-day climb (slope x R²), only while the market is above its 200-day average | 10.0% | 20.3% | 1.8% | 20.1% |
+| 13. Unusual trading: the 30 whose traded value rose most against the past year | 11.5% | 19.3% | -2.4% | 11.4% |
+| 14. Machine-learned ranking (first year 2014) | 17.6% | 18.1% | 5.6% | 32.5% |
+| Equal weight, from July 2011 / from February 2014 | 11.4% / 15.5% | 18.2% | 3.1% | 12.5% / 17.2% |
+| Momentum (idea 9), from July 2011 / from February 2014 | 17.5% / 21.4% | 23.6% | 5.2% | 23.1% / 26.2% |
+
+The first year is July 2011, except for idea 14, which needs three years of data to learn from.
+None of the five passed:
+
+* **The two daily trading rules** (ideas 10 and 11) were the weakest. The pullback rule held a
+  stock for four days on average and traded 74 times its capital a year, which costs about 22% a
+  year at 0.3% a side; it lost money even on the smaller stocks. The breakout rule did well on the
+  next 300 but trailed equal weight on the 200 since 2011.
+* **Smooth trend and unusual trading** beat equal weight from 2021 but not from July 2024, and
+  since 2011 they made no more than it, with a lower Sharpe ratio.
+* **The machine-learned ranking came closest.** From 2014 it made more than equal weight with a
+  higher Sharpe ratio (1.00 against 0.79) and a far smaller worst fall (34% against 53%), beat
+  99.8% of its random twins, and did well on the next 300. But from 2021 it made 18.1% a year
+  against equal weight's 18.2%, and beat only 87.9% of its random twins there.
+
+**How the ranking works** ([`nifty_strategy/wide/ml.py`](nifty_strategy/wide/ml.py)). At each
+month end every one of the 200 is described by 14 technical measures, each ranked from 0 to 1
+within the 200: its return over 1, 3, 6 and 12-1 months, its distance below the 52-week high, its
+volatility over 20 and 252 days, its 14-day RSI, its close against its 50- and 200-day averages,
+its traded value over the past month against the past year, its illiquidity (Amihud), its largest
+daily return of the past month and the skewness of its daily returns. A gradient-boosted tree model
+(XGBoost) learns from them each stock's rank by return over the next month. It is retrained every
+January, at that month's end, on every earlier month whose outcome was known by then, so each
+year's picks are out of sample. Its settings were fixed before the test and never tuned. The book
+holds the 30 best predictions at equal weight, keeps a holding while it ranks in the top 60, and
+trades at the next open.
+
+**What it learned** is close to a blend of two known effects, calm stocks and momentum: it leans
+most on a year's volatility (14% of the gain from the model's splits), then on the distance below
+the 52-week high, a month's volatility, the 12-1 month return and the largest daily return (7 to
+8% each), and on the other nine measures about equally. In the test it held about 8 of the
+momentum book's 30 stocks on average.
+
+**The result moves with chance in the model.** Tree models draw random samples while they learn,
+and the test averaged five random seeds. Six different sets of five seeds gave 17.2% to 19.1% a
+year from 2014, always ahead of equal weight, but 16.5% to 19.1% from 2021 and 2.4% to 5.6% from
+July 2024, either side of it; the seeds of the test were among the luckiest for the recent years.
+The trial therefore averages 25 seeds, which steadies the picks:
+
+| After costs, to 16 December 2026 | February 2014 to today | 2021 to today | July 2024 to today | Worst fall since 2014 | Volatility since 2014 | Sharpe since 2014 |
+|---|---:|---:|---:|---:|---:|---:|
+| **Machine-learned ranking, 25 seeds** | **18.4%** | **17.8%** | **4.2%** | -33.8% | 18.0% | 1.03 |
+| Momentum | 21.4% | 23.6% | 5.2% | -48.7% | 26.5% | 0.87 |
+| Equal weight of the 200 most traded | 15.5% | 18.2% | 3.1% | -53.0% | 20.9% | 0.79 |
+
+Year by year (2014 from February, 2026 to 16 December):
+
+| | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Machine-learned ranking | 40% | 10% | 0% | 42% | 2% | 15% | 27% | 35% | 7% | 45% | 20% | 0% | 7% |
+| Momentum | 59% | 11% | -8% | 77% | -14% | 4% | 32% | 55% | -7% | 44% | 45% | 0% | 18% |
+| Equal weight | 58% | 1% | 3% | 49% | -13% | -8% | 19% | 39% | 2% | 40% | 21% | 7% | 5% |
+
+What to make of it: a steadier ride than momentum or equal weight, with less return than
+momentum, and no clear lead over equal weight in recent years. It also trades more than momentum
+(8.7 times its capital a year, about 2.6% a year in costs). That is why it runs as a **paper
+trial**, not as a strategy that passed: its record from 18 December 2026 on is the test.
+
+**Every evening** the daily job retrains the models, ranks the 200 and publishes in `wide/ml/` on
+the daily branch: `book.csv` (the 30 stocks held since the last month end, with each one's rank
+and prediction), `ranking.csv` (today's 200 by prediction, with what the book would buy, keep and
+sell if the month ended today), `leaderboard.csv`, `equity.csv`, `status.json` (with the latest
+model's settings and what it draws on), a short `README.md`, and a ₹10 lakh paper account in
+`paper/`, under the momentum account's rules, with equal weight on the same terms beside it.
+Retraining from scratch could give slightly different predictions on another machine or with
+another version of XGBoost, so the books and predictions behind the paper account's decisions are
+kept once published (`decisions.csv`) and reused by every later run: a published decision never
+changes.
+
 ## Dashboard
 
 The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
-run. A bar at the top switches between three tabs, shows when the files were last rebuilt (and
+run. A bar at the top switches between four tabs, shows when the files were last rebuilt (and
 warns if the daily job has stopped), and sets the theme: light, dark or the device's own.
 
 * **Momentum, 200 most traded:** the return a year since 2021 as the headline, with ₹1's growth
@@ -551,6 +648,12 @@ warns if the daily job has stopped), and sets the theme: light, dark or the devi
   the orders waiting for the next open; its value at each close; a map of the holdings, sized by
   value and colored by gain or loss, with the full table below; every trade, searchable; and the
   corporate actions it received.
+* **ML ranking:** the machine-learned ranking's return a year since 2014 as the headline, against
+  equal weight, with cards for the live record, its worst fall against momentum's and the recent
+  periods; the book and its month-end orders; today's ranking of the 200, with what the book would
+  buy, keep and sell if the month ended today; what the latest model draws on; the record for any
+  period since 2014 against equal weight and momentum; and its paper account's value at each close
+  beside equal weight on the same terms, with every trade.
 * **NIFTY 50 lab:** one row of filters (period and strategy) drives a headline card for the chosen
   strategy (return, worst fall, Sharpe ratio, turnover, costs and what it holds today), the
   leaderboard, a chart of each strategy's return against its worst fall, growth of ₹1 against equal
@@ -582,7 +685,9 @@ After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/
 | **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
 | **A failure** | Any step of the run failed, with a link to it |
 
-Messages about a trading day are sent once, on the run that reaches that day. To get them on
+The machine-learned ranking's paper orders and trades come in messages of their own, and the
+Friday message has a line for it. Messages about a trading day are sent once, on the run that
+reaches that day. To get them on
 Telegram:
 
 1. In Telegram, open **@BotFather**, send `/newbot` and pick a name and a username ending in `bot`.
@@ -619,6 +724,9 @@ without sending them: `python -m nifty_strategy.alerts --live live --dry-run`.
 | Survivorship bias among the 200 most traded | Every listed stock from NSE's daily files, delisted ones included; the 200 are chosen each month from data up to that day | `tests/test_wide.py` |
 | Bonuses, splits and dividends read as price moves | Adjusted from NSE's book-closure lists, each one checked against the ex-date's opening move | `tests/test_wide.py` |
 | Returns a real account could not get | The paper account trades whole shares at NSE's opening prices, with orders sized the evening before and corporate actions as a demat account gets them | `tests/test_wide.py` |
+| A model that learns from outcomes not yet known | The ranking model is retrained each January only on months whose next-month return was known by then; predictions on data cut short match those on the full data | `tests/test_ml.py` |
+| A model that cannot find a real pattern | A planted pattern (stocks that keep rising) must end up in its book | `tests/test_ml.py` |
+| A paper record rewritten by a retrained model | The paper account's published books are kept and reused | `tests/test_ml.py` |
 
 ## Run it
 
@@ -629,11 +737,12 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 150 tests, under a minute
+python -m pytest                    # 159 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
-python -m nifty_strategy.wide       # momentum on the 200 most traded NSE stocks, in live/wide/
+python -m nifty_strategy.wide       # momentum on the 200 most traded NSE stocks, in live/wide/,
+                                    # and the machine-learned ranking, in live/wide/ml/
 python -m nifty_strategy.wide --luck                # with the luck test (a few minutes)
 python -m nifty_strategy.wide --size 300 --skip 200 --cost 0.005 --luck   # the next 300 stocks
 python -m nifty_strategy.nse        # optional: NSE files for the last section (~7,000 downloads)
@@ -682,12 +791,14 @@ nifty_strategy/
         actions.py        bonuses, splits, rights, dividends and demergers from NSE's lists
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         paper.py          the paper account: whole shares, real opening prices
+        ml.py             the machine-learned ranking: features, yearly models, book, files
         report.py         the files in wide/ on the daily branch
         __main__.py       python -m nifty_strategy.wide
 dashboard/index.html      the dashboard: one static page drawn from the daily files
-tests/                    150 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    159 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
-                          the paper account, the alerts and an end-to-end run
+                          the paper accounts, the machine-learned ranking, the alerts and an
+                          end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch and sends the alerts,
                           the dashboard's deployment and a test of the alerts

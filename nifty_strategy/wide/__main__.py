@@ -1,14 +1,16 @@
-"""Momentum on the 200 most traded NSE stocks: python -m nifty_strategy.wide
-[--out live] [--offline] [--luck] [--size 300 --skip 200 --cost 0.005]
-[--capital 1000000]"""
+"""Momentum on the 200 most traded NSE stocks, and the machine-learned ranking
+beside it: python -m nifty_strategy.wide [--out live] [--offline] [--luck]
+[--size 300 --skip 200 --cost 0.005] [--capital 1000000]"""
 
 from __future__ import annotations
 
 import argparse
 import logging
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import ml
 from .paper import CAPITAL, momentum_ranks, run_paper
 from .report import describe, leaderboard, write_outputs
 from .strategy import COST, PERIODS, SIZE, backtest, liquid_universe, load, luck_test, strategies
@@ -100,6 +102,29 @@ def main(argv: list[str] | None = None) -> None:
         paper=paper,
         yardstick=yardstick,
     )
+    if args.skip:
+        return
+    try:
+        published = ml.read_decisions(args.out / "wide" / "ml" / "decisions.csv")
+        res = ml.run(
+            w,
+            universe,
+            runs,
+            args.capital,
+            args.cost,
+            describe(args.size, args.skip),
+            published=published,
+        )
+        ml.write_ml(args.out, w, res, args.cost, describe(args.size, args.skip))
+        board = ml.leaderboard(res["runs"], describe(args.size, args.skip))
+        row = board.loc["ml_ranking"]
+        print(
+            f"{'ml_ranking':15s} "
+            + "  ".join(f"{k} {100 * row[f'{k}_cagr']:5.1f}%" for k, _, _ in ml.ML_PERIODS[:3])
+        )
+    except Exception as e:  # the momentum files above are written either way
+        traceback.print_exc()
+        print(f"::warning::The machine-learned ranking was not updated: {e}")
 
 
 if __name__ == "__main__":

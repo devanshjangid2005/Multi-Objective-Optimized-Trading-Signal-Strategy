@@ -196,6 +196,7 @@ select { padding-right: 28px; }
 .btn { appearance: none; display: inline-flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--ring-2); color: var(--ink);
   font-size: 13px; font-weight: 550; padding: 6px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: var(--surface-2); }
+.btn[hidden] { display: none; }
 .more { margin-top: 12px; }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--wash); }
 .seg button { appearance: none; border: 0; background: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
@@ -422,6 +423,9 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
       <button type="button" role="tab" id="tab-paper" aria-controls="panel-paper" aria-selected="false" tabindex="-1">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18"/><path d="M15.5 14.5h2.5"/></svg>
         <span class="long">Paper account</span><span class="short">Paper</span></button>
+      <button type="button" role="tab" id="tab-ml" aria-controls="panel-ml" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M12 7.2v3.6M6 16.3v-5.5h12v5.5"/></svg>
+        <span class="long">ML ranking</span><span class="short">ML</span></button>
       <button type="button" role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3"/><path d="M7 15h10"/></svg>
         <span class="long">NIFTY 50 lab</span><span class="short">Lab</span></button>
@@ -566,6 +570,92 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     <p class="note" id="p-note"></p>
   </section>
 
+  <section id="panel-ml" class="panel" role="tabpanel" aria-labelledby="tab-ml" hidden>
+    <div class="hero" id="m-hero"><div class="skel" style="height:150px"></div><div class="skel" style="height:170px"></div></div>
+    <div class="tiles" id="m-tiles"><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div></div>
+    <p class="note" id="m-costs"></p>
+
+    <div class="section-head"><div><h2>Today</h2><p id="m-today-sub"></p></div></div>
+    <div class="grid-split">
+      <article class="card">
+        <div class="card-head"><div><h3 class="card-title" id="m-book-title">The book</h3><p class="card-sub" id="m-book-meta"></p></div></div>
+        <div class="card-body table-wrap tall" id="m-book"></div>
+      </article>
+      <article class="card sticky">
+        <div class="card-head"><div><h3 class="card-title" id="m-orders-title">Orders</h3><p class="card-sub" id="m-orders-meta"></p></div></div>
+        <div class="card-body table-wrap" id="m-orders"></div>
+      </article>
+    </div>
+    <div class="grid-split">
+      <article class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">Today's ranking</h3><p class="card-sub" id="m-rank-meta"></p></div>
+          <div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+            <input type="search" id="m-rank-search" placeholder="Find a stock" aria-label="Find a stock in today's machine-learned ranking"></label></div>
+        </div>
+        <div class="card-body table-wrap tall" id="m-rank"></div>
+        <button type="button" class="btn more" id="m-rank-more" hidden></button>
+      </article>
+      <article class="card">
+        <div class="card-head"><div><h3 class="card-title">What the model looks at</h3><p class="card-sub" id="m-model-meta"></p></div></div>
+        <div class="card-body table-wrap" id="m-model"></div>
+      </article>
+    </div>
+
+    <div class="section-head">
+      <div><h2>Record</h2><p>Every figure after costs, measured at each day's open, from the first model's first trades.</p></div>
+      <div class="filters"><div class="seg" role="group" aria-label="Period" id="m-periods"></div></div>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Growth of ₹1</h3><p class="card-sub" id="m-growth-meta"></p></div>
+        <button type="button" class="btn" id="m-growth-twin-btn" aria-expanded="false" aria-controls="m-growth-twin">Show as table</button>
+      </div>
+      <div class="legend" id="m-legend"></div>
+      <div class="chart" id="m-growth"></div>
+      <div class="table-wrap tall twin" id="m-growth-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Fall from the previous peak</h3><p class="card-sub" id="m-dd-meta"></p></div>
+        <button type="button" class="btn" id="m-dd-twin-btn" aria-expanded="false" aria-controls="m-dd-twin">Show as table</button>
+      </div>
+      <div class="chart" id="m-dd"></div>
+      <div class="table-wrap tall twin" id="m-dd-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Year by year</h3><p class="card-sub" id="m-years-meta"></p></div>
+        <button type="button" class="btn" id="m-years-twin-btn" aria-expanded="false" aria-controls="m-years-twin">Show as table</button>
+      </div>
+      <div class="legend" id="m-years-legend"></div>
+      <div class="chart" id="m-years-chart"></div>
+      <div class="table-wrap twin" id="m-years-twin" hidden></div>
+    </article>
+
+    <div class="section-head"><div><h2>Paper account</h2><p id="m-paper-sub"></p></div></div>
+    <div class="tiles" id="m-paper-tiles"></div>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Value at each close</h3><p class="card-sub" id="m-value-meta"></p></div>
+        <button type="button" class="btn" id="m-value-twin-btn" aria-expanded="false" aria-controls="m-value-twin">Show as table</button>
+      </div>
+      <div class="legend" id="m-plegend"></div>
+      <div class="chart" id="m-value"></div>
+      <div class="table-wrap tall twin" id="m-value-twin" hidden></div>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Every trade, latest first</h3><p class="card-sub" id="m-trades-sub"></p></div>
+        <div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input type="search" id="m-search" placeholder="Find a stock" aria-label="Find a stock in the trades of the machine-learned ranking's paper account"></label></div>
+      </div>
+      <div class="card-body table-wrap tall" id="m-trades"></div>
+      <button type="button" class="btn more" id="m-more" hidden></button>
+    </article>
+    <p class="note" id="m-note"></p>
+  </section>
+
   <section id="panel-lab" class="panel" role="tabpanel" aria-labelledby="tab-lab" hidden>
     <p class="intro" id="l-lede"></p>
     <div class="filters">
@@ -636,6 +726,10 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
         <li><a href="wide/equity.csv">wide/equity.csv</a></li><li><a href="wide/paper/account.csv">wide/paper/account.csv</a></li>
         <li><a href="wide/paper/holdings.csv">wide/paper/holdings.csv</a></li><li><a href="wide/paper/trades.csv">wide/paper/trades.csv</a></li>
         <li><a href="wide/paper/orders.csv">wide/paper/orders.csv</a></li><li><a href="wide/paper/corporate_actions.csv">wide/paper/corporate_actions.csv</a></li>
+        <li><a href="wide/ml/status.json">wide/ml/status.json</a></li><li><a href="wide/ml/leaderboard.csv">wide/ml/leaderboard.csv</a></li>
+        <li><a href="wide/ml/book.csv">wide/ml/book.csv</a></li><li><a href="wide/ml/ranking.csv">wide/ml/ranking.csv</a></li>
+        <li><a href="wide/ml/equity.csv">wide/ml/equity.csv</a></li><li><a href="wide/ml/paper/account.csv">wide/ml/paper/account.csv</a></li>
+        <li><a href="wide/ml/paper/trades.csv">wide/ml/paper/trades.csv</a></li>
         <li><a href="status.json">status.json</a></li><li><a href="ranking_latest.csv">ranking_latest.csv</a></li>
         <li><a href="leaderboard.csv">leaderboard.csv</a></li><li><a href="equity.csv">equity.csv</a></li>
       </ul>
@@ -757,6 +851,7 @@ const ICONS = {
   scale: '<path d="M12 4v16M6 20h12"/><path d="M4 8h16"/><path d="M6 8l-3 6a3 3 0 0 0 6 0z"/><path d="M18 8l-3 6a3 3 0 0 0 6 0z"/>',
   orders: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
   alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.2v.3"/>',
+  tree: '<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M12 7.2v3.6M6 16.3v-5.5h12v5.5"/>',
 };
 function icon(name, size = 16) {
   const svg = s("svg", {
@@ -2306,6 +2401,336 @@ function renderPaper(d) {
     "while the backtest on the momentum tab is valued at each open, so the two differ a little.";
 }
 
+// ---------------------------------------------------------------- machine-learned ranking tab
+const ML_SERIES = [
+  { key: "ml_ranking", name: "ML ranking", color: "--s1" },
+  { key: "equal_weight", name: "Equal weight", color: "--s2" },
+  { key: "momentum", name: "Momentum", color: "--s3" },
+];
+const ML_PAPER_SERIES = [
+  { key: "value", name: "ML ranking", color: "--s1" },
+  { key: "equal_weight", name: "Equal weight, same terms", color: "--s2" },
+];
+
+function renderML(d) {
+  const st = d.mStatus, board = Object.fromEntries(d.mBoard.map((r) => [r.strategy, r]));
+  const ml = board.ml_ranking, mom = board.momentum, ew = board.equal_weight;
+  const eq = d.mEquity, cost = num(st.cost_per_side), periods = st.periods, model = st.model || {};
+  const fromOf = (k) => (k === "full" ? eq.dates[0] : periods[k].from);
+  const features = model.features || {};
+
+  // hero: the yearly return since the first model, against equal weight; the worst fall against momentum
+  const a = num(ml.full_cagr), e = num(ew.full_cagr), f = num(ml.full_max_drawdown), fm = num(mom.full_max_drawdown);
+  const w0 = windowFrom(eq, fromOf("full"), ["ml_ranking"]);
+  const end0 = w0.dates.length - 1;
+  const spark = h("div", { class: "hero-spark" });
+  $("m-hero").replaceChildren(
+    h("div", null,
+      h("div", { class: "eyebrow" }, icon("tree", 14), `Machine-learned ranking of ${st.universe}`),
+      h("div", { class: "hero-value" }, pct(a), h("span", { class: "unit", text: `a year since ${fmtDate(w0.dates[0], "month")}` })),
+      h("div", { class: "hero-pills" },
+        versus(a, e, a >= e, `${a >= e ? "ahead of" : "behind"} equal weight (${pct(e)})`),
+        versus(f, fm, f >= fm, `${f >= fm ? "shallower" : "deeper"} worst fall than momentum (${pct(f)} against ${pct(fm)})`),
+        h("span", { class: "chip", text: "Paper trial" })),
+      h("p", { class: "hero-sub", text: `Each month end the average of ${model.seeds || ""} gradient-boosted tree models ranks the stocks by ` +
+        `${Object.keys(features).length} technical measures, and the book holds the ${st.book_stocks} it rates best. ` +
+        `It was retrained every January on the months before, so each year's picks are out of sample. It did not pass the test ` +
+        `set for it in advance${st.test ? ": " + st.test.missed : ""}. It runs as a paper trial beside momentum.` })),
+    h("div", { class: "hero-art" },
+      h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w0.dates[0])}` }), h("b", { text: rupees(w0.cols.ml_ranking[end0]) })),
+      spark,
+      h("div", { class: "art-axis" }, h("span", { text: fmtDate(w0.dates[0], "month") }), h("span", { text: fmtDate(w0.dates[end0], "month") }))));
+  sparkline(spark, sample(w0, "ml_ranking").concat([w0.cols.ml_ranking[end0]]), "--s1", 132, true);
+
+  // tiles
+  const p = st.paper || {}, acc = d.mAccount, n = acc ? acc.dates.length : 0, started = n > 0;
+  const tiles = $("m-tiles");
+  tiles.replaceChildren();
+  if (started) {
+    const r = num(p.return), re = num((p.equal_weight || {}).return);
+    tiles.append(tile({
+      icon: "live", label: `Live since ${fmtDate(st.go_live)}`, value: pct(r, 1, true), unit: `in ${n} trading day${n > 1 ? "s" : ""}`,
+      delta: Number.isFinite(re) ? versus(r, re, r >= re, `${r >= re ? "ahead of" : "behind"} equal weight (${pct(re, 1, true)})`) : null,
+      foot: "The paper account below, at each close.",
+      spark: n >= 2 ? { values: Array.from(acc.cols.value) } : null,
+    }));
+  } else {
+    tiles.append(tile({
+      icon: "live", label: "Live record", value: fmtDate(st.go_live, "short"), unit: st.go_live.slice(0, 4),
+      foot: "Its paper account starts trading then. Every day from then on is new data the model has never seen.",
+    }));
+  }
+  tiles.append(tile({
+    icon: "fall", label: `Worst fall since ${fmtDate(w0.dates[0], "month")}`, value: pct(f),
+    delta: versus(f, fm, f >= fm, `${f >= fm ? "shallower" : "deeper"} than momentum (${pct(fm)})`),
+    foot: "From a peak to the lowest point after it, at the day's opens.",
+  }));
+  for (const [key, ic] of [["since_2021", "clock"], ["after_study", "calendar"]]) {
+    const x = num(ml[key + "_cagr"]), y = num(ew[key + "_cagr"]);
+    const w = windowFrom(eq, fromOf(key), ["ml_ranking"]);
+    tiles.append(tile({
+      icon: ic, label: periods[key].title.replace(/^./, (c) => c.toUpperCase()), value: pct(x), unit: "a year",
+      delta: versus(x, y, x >= y, `${x >= y ? "ahead of" : "behind"} equal weight (${pct(y)})`),
+      spark: { values: sample(w, "ml_ranking").concat([w.cols.ml_ranking[w.dates.length - 1]]), log: true },
+    }));
+  }
+  const turn = num(ml.turnover_per_year);
+  $("m-costs").textContent = `Every return is after ${pct(cost, 1)} costs per side, trading at the open after each month end. ` +
+    `The book trades about ${turn.toFixed(1)} times its value a year (buys plus sales), so costs take about ${pct(turn * cost, 1)} a year; ` +
+    `taxes are not included.`;
+
+  // today: the book (or the paper account's holdings) and the orders
+  const last = st.data_last_day;
+  $("m-today-sub").textContent = `Prices to the close of ${fmtDate(last, "long")}.`;
+  const hold = (d.mHoldings || []).map((r) => ({
+    symbol: r.symbol, shares: num(r.shares), value: num(r.value), weight: num(r.weight), gainPct: num(r.gain_pct),
+  }));
+  if (hold.length) {
+    $("m-book-title").textContent = "Held in the paper account";
+    $("m-book-meta").textContent = `At the close of ${fmtDate(acc.dates[n - 1], "long")}: ${hold.length} stocks, largest first. ` +
+      `Gain is since each was bought, costs included.`;
+    const wMax = Math.max(0.01, ...hold.map((r) => r.weight).filter(Number.isFinite));
+    const bt = dataTable($("m-book"), [
+      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "shares", label: "Shares", num: true, opt: true },
+      { key: "value", label: "Value", num: true, desc: true, render: (r) => rs0(r.value) },
+      { key: "weight", label: "Weight", num: true, desc: true, render: (r) => dataBar(r.weight, { lo: 0, hi: wMax }) },
+      { key: "gainPct", label: "Gain %", num: true, desc: true, render: (r) => chg(r.gainPct >= 0, pct(r.gainPct, 1, true)) },
+    ], { sortKey: "value", sortDir: -1, caption: "Holdings of the machine-learned ranking's paper account" });
+    bt.rows = hold;
+  } else {
+    const book = d.mBook.map((r) => ({ symbol: r.symbol, weight: num(r.weight), rank: num(r.rank), score: num(r.score) }));
+    const scores = book.map((r) => r.score).filter(Number.isFinite);
+    $("m-book-title").textContent = "The book";
+    $("m-book-meta").textContent = `Decided at the close of ${fmtDate(st.book_decided_on, "long")}: ${book.length} stocks at ` +
+      `${pct(1 / Math.max(1, book.length), 2)} each. The paper account buys it from ${fmtDate(st.go_live)}.`;
+    const bt = dataTable($("m-book"), [
+      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "rank", label: "Rank", num: true, title: "The model's rank when the book was decided" },
+      { key: "score", label: "Predicted rank", num: true, desc: true, title: "The model's prediction: 1 would be the best of the 200 next month, 0 the worst",
+        render: (r) => dataBar(r.score, { lo: Math.min(0.4, ...scores), hi: Math.max(0.6, ...scores) }, r.score.toFixed(3)) },
+    ], { sortKey: "rank", sortDir: 1, caption: "The machine-learned ranking's book" });
+    bt.rows = book;
+  }
+  const orders = (d.mOrders || []).map((o) => ({ ...o, shares: num(o.shares), value: num(o.value) }));
+  const box = $("m-orders");
+  if (orders.length) {
+    const o = p.orders || {};
+    $("m-orders-title").textContent = started ? "Orders for the next open" : "Orders for the first live day";
+    $("m-orders-meta").textContent = `Made at the close of ${fmtDate(orders[0].decided, "long")} from that day's closing prices: ` +
+      `${o.sells || 0} sells and ${o.buys || 0} buys, to fill at the next open.`;
+    const ot = dataTable(box, [
+      { key: "side", label: "Order", render: (r) => sideTag(r.side) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "shares", label: "Shares", num: true },
+      { key: "value", label: "About", num: true, render: (r) => rs0(r.value) },
+    ], { sortable: false, caption: "Orders of the machine-learned ranking's paper account" });
+    ot.rows = orders.slice().sort((x, y) => (x.side === y.side ? y.value - x.value : x.side === "sell" ? -1 : 1));
+  } else {
+    const [y, mo] = last.split("-").map(Number);
+    const decidedToday = st.book_decided_on === last;
+    const review = lastWeekday(decidedToday && mo === 12 ? y + 1 : y, decidedToday ? (mo % 12) + 1 : mo);
+    const sells = ((st.ranking || {}).sells_if_month_ended_today || []).length;
+    $("m-orders-title").textContent = "No orders waiting";
+    $("m-orders-meta").textContent = `The next review is at the close of ${fmtDate(review, "long")}. If the month ended today, the book ` +
+      `would sell ${sells} stock${sells === 1 ? "" : "s"} and buy as many (see today's ranking).`;
+    box.replaceChildren();
+  }
+
+  // today's ranking
+  const rank = (d.mRank || []).map((r) => ({ symbol: r.symbol, rank: num(r.rank), score: num(r.score), inBook: r.in_book === "True", act: r.if_month_ended_today }));
+  const rs = rank.map((r) => r.score).filter(Number.isFinite);
+  $("m-rank-meta").textContent = rank.length
+    ? `The model's view of ${rank.length} stocks at the close of ${fmtDate((st.ranking || {}).date || last, "long")}, with what the book ` +
+      `would do if the month ended today: buy the best not held, keep holdings in the top 60.`
+    : "No ranking today.";
+  const what = (r) => (r.act === "buy" ? "would buy" : r.act === "keep" ? "keep" : r.inBook ? "would sell" : "");
+  const rmore = $("m-rank-more");
+  let rexpanded = false;
+  const RLIMIT = 40;
+  const rt = dataTable($("m-rank"), [
+    { key: "rank", label: "Rank", num: true },
+    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "score", label: "Predicted rank", num: true, desc: true, render: (r) => dataBar(r.score, { lo: Math.min(0.4, ...rs), hi: Math.max(0.6, ...rs) }, r.score.toFixed(3)) },
+    { key: "act", label: "Month end", title: "What the book would do if the month ended today", value: (r) => what(r), render: (r) => (r.act === "buy" ? ACTION.buy() : r.act === "keep" ? ACTION.keep() : r.inBook ? ACTION.sell() : "") },
+  ], {
+    sortKey: "rank", sortDir: 1, limit: RLIMIT, search: (r) => r.symbol, caption: "Today's machine-learned ranking", empty: "No ranking today.",
+    onRender: (all, shown, state) => {
+      rmore.hidden = !!state.filter || all <= RLIMIT;
+      rmore.textContent = rexpanded ? `Show the best ${RLIMIT} only` : `Show all ${all}`;
+    },
+  });
+  rt.rows = rank;
+  rmore.addEventListener("click", () => { rexpanded = !rexpanded; rt.limit(rexpanded ? Infinity : RLIMIT); });
+  $("m-rank-search").addEventListener("input", (ev) => rt.filter(ev.target.value));
+
+  // what the model draws on
+  const imp = Object.entries(model.importance || {}).map(([k, v]) => ({ key: k, name: features[k] || k, share: num(v) }));
+  const iMax = Math.max(0.01, ...imp.map((r) => r.share));
+  $("m-model-meta").textContent = model.trained_on
+    ? `Latest model: trained at the close of ${fmtDate(model.trained_on, "long")} on ${Number(model.rows).toLocaleString("en-IN")} ` +
+      `stock-months. Each measure's share of the gain from the trees' splits: how much the model leans on it, not which way.`
+    : "";
+  const mt = dataTable($("m-model"), [
+    { key: "name", label: "Measure", head: true, cls: "wrapcell" },
+    { key: "share", label: "Share", num: true, desc: true, render: (r) => dataBar(r.share, { lo: 0, hi: iMax }, pct(r.share, 0)) },
+  ], { sortKey: "share", sortDir: -1, caption: "What the model draws on" });
+  mt.rows = imp;
+
+  // record
+  const keys = ML_SERIES.filter((x) => eq.cols[x.key]);
+  const options = ["full", "since_2021", "after_study"].filter((k) => periods[k])
+    .map((k) => ({ key: k, from: fromOf(k), label: periodLabel(periods[k].title, fromOf(k)) }));
+  if (periods.live && eq.dates.length - lowerBound(eq.dates, periods.live.from) >= 2) {
+    options.push({ key: "live", from: periods.live.from, label: "Live" });
+  }
+  const hidden = new Set();
+  const yearHidden = new Set();
+  const growth = lineChart($("m-growth"), 340);
+  const dd = lineChart($("m-dd"), 220);
+  const cols = columnChart($("m-years-chart"), 260);
+  let current = "full";
+  function drawYears(per) {
+    const win = windowFrom(eq, per.from, keys.map((x) => x.key));
+    const years = yearly(win, keys.map((x) => x.key));
+    if (years.length && !(years[0].from.slice(5, 7) === "01" && +years[0].from.slice(8) <= 7)) years[0].partialStart = true;
+    const name = (r) => r.year + (r.partialStart ? ` (from ${fmtDate(r.from, "short")})` : r.partialEnd ? ` (to ${fmtDate(r.to, "short")})` : "");
+    const series = keys.map((x) => ({ ...x, box: true, values: years.map((r) => r[x.key]) }));
+    legend($("m-years-legend"), series, yearHidden, () => drawYears(per));
+    cols.update({
+      cats: years.map((r) => r.year), series, hidden: yearHidden, fmt: (v) => pct(v), fmtAxis: (v) => pct(v, 0),
+      short: (c) => "’" + c.slice(2), tipHead: (i) => name(years[i]),
+      label: "Return in each calendar year: " + years.map((r) => `${r.year} ML ranking ${pct(r.ml_ranking)}, equal weight ${pct(r.equal_weight)}, momentum ${pct(r.momentum)}`).join("; "),
+    });
+    const full = years.filter((r) => !r.partialStart && !r.partialEnd);
+    const beatEw = full.filter((r) => r.ml_ranking > r.equal_weight).length;
+    const momBad = full.filter((r) => r.momentum < r.equal_weight);
+    const helped = momBad.filter((r) => r.ml_ranking > r.momentum).length;
+    $("m-years-meta").textContent = full.length
+      ? `The ML ranking beat equal weight in ${beatEw} of the ${full.length} full calendar years here. ` +
+        (momBad.length ? `In the ${momBad.length} years momentum trailed equal weight, it did better than momentum in ${helped}. ` : "") +
+        "The first and the latest year can be part years."
+      : "Return in each calendar year after costs.";
+    const yt = dataTable($("m-years-twin"), [
+      { key: "year", label: "Year", head: true, render: name },
+      ...keys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => pct(r[x.key]) })),
+    ], { sortable: false, caption: "Return in each calendar year" });
+    yt.rows = years.slice().reverse();
+  }
+  function drawRecord() {
+    const per = options.find((o) => o.key === current);
+    const win = windowFrom(eq, per.from, keys.map((x) => x.key));
+    const series = keys.map((x) => ({ ...x, values: win.cols[x.key] }));
+    const lastI = win.dates.length - 1;
+    const end = (k) => (win.cols[k] ? win.cols[k][lastI] : NaN);
+    $("m-growth-meta").textContent = `₹1 at the open of ${fmtDate(win.dates[0])} was worth ${rupees(end("ml_ranking"))} in the ML ranking, ` +
+      `${rupees(end("equal_weight"))} in equal weight and ${rupees(end("momentum"))} in momentum at the open of ${fmtDate(win.dates[lastI])}. Log scale.`;
+    growth.update({
+      dates: win.dates, times: win.times, series, hidden, scale: "log", base: 1, area: "ml_ranking",
+      fmt: rupees, fmtAxis: rupeeTick, endLabels: true,
+      label: `Growth of 1 rupee from ${fmtDate(win.dates[0])}: ` + series.map((x) => `${x.name} ${rupees(x.values[lastI])}`).join(", "),
+    });
+    const dds = series.map((x) => ({ ...x, values: drawdowns(x.values) }));
+    const worst = (k) => Math.min(...(dds.find((x) => x.key === k) || { values: [NaN] }).values.filter(Number.isFinite));
+    $("m-dd-meta").textContent = `Worst fall in this period: ${pct(worst("ml_ranking"))} for the ML ranking, ${pct(worst("equal_weight"))} ` +
+      `for equal weight and ${pct(worst("momentum"))} for momentum.`;
+    dd.update({
+      dates: win.dates, times: win.times, series: dds, hidden, scale: "linear", zeroTop: true, base: 0, area: "ml_ranking",
+      fmt: (v) => pct(v), fmtAxis: (v) => pct(v, 0), endLabels: false,
+      label: "Fall from the previous peak: " + dds.map((x) => `${x.name} worst ${pct(worst(x.key))}`).join(", "),
+    });
+    twinTable($("m-growth-twin"), win, keys);
+    twinTable($("m-dd-twin"), { dates: win.dates, cols: Object.fromEntries(dds.map((x) => [x.key, x.values])) }, keys,
+      (v) => pct(v), "Fall from the previous peak at each month's last day");
+    drawYears(per);
+  }
+  legend($("m-legend"), keys, hidden, drawRecord);
+  periodButtons($("m-periods"), options, current, (k) => { current = k; drawRecord(); });
+  drawRecord();
+  twinToggle($("m-growth-twin-btn"), $("m-growth-twin"));
+  twinToggle($("m-dd-twin-btn"), $("m-dd-twin"));
+  twinToggle($("m-years-twin-btn"), $("m-years-twin"));
+
+  // the paper account
+  const capital = num(p.capital), ewp = p.equal_weight || {}, value = num(p.value), cash = num(p.cash);
+  $("m-paper-sub").textContent = started
+    ? `${rs0(capital)} from ${fmtDate(p.first_day, "long")}, ${n} trading day${n > 1 ? "s" : ""} so far.`
+    : `${rs0(capital)} from ${fmtDate(p.starts_on, "long")}.`;
+  const ptiles = $("m-paper-tiles");
+  ptiles.replaceChildren();
+  if (started) {
+    const r = num(p.return), re = num(ewp.return), dmx = num(p.max_drawdown), dme = num(ewp.max_drawdown);
+    ptiles.append(tile({
+      icon: "wallet", label: "Value", value: rs0(value),
+      delta: chg(r >= 0, `${signedRs(value - capital)} (${pct(r, 2, true)})`), foot: `At the close of ${fmtDate(p.last_day)}.`,
+    }));
+    ptiles.append(tile({
+      icon: "scale", label: "Equal weight, same terms", value: rs0(num(ewp.value)),
+      delta: Number.isFinite(re) ? h("span", { class: "chg " + (re >= 0 ? "up" : "down") }, glyph(re >= 0), `${pct(re, 2, true)} since the start`) : null,
+      foot: "All 200 stocks from the same day, in fractions of shares.",
+    }));
+    ptiles.append(tile({
+      icon: "fall", label: "Worst fall so far", value: pct(dmx),
+      delta: Number.isFinite(dme) ? versus(dmx, dme, dmx >= dme, `${dmx >= dme ? "shallower" : "deeper"} than equal weight (${pct(dme)})`) : null,
+    }));
+    ptiles.append(tile({ icon: "coins", label: "Cash", value: rs0(cash), foot: `${pct(cash / value, 1)} of the account; costs paid so far ${rs0(num(p.costs_paid))}.` }));
+  } else {
+    ptiles.append(tile({ icon: "calendar", label: "Starts", value: fmtDate(p.starts_on, "short"), unit: p.starts_on.slice(0, 4), foot: "At that day's opening prices." }));
+    if (p.orders) ptiles.append(tile({ icon: "orders", label: "Orders waiting", value: String(p.orders.count), unit: "buys", foot: `Made at the close of ${fmtDate(p.orders.decided_on)}.` }));
+    ptiles.append(tile({ icon: "coins", label: "Capital", value: rs0(capital), foot: `${pct(num(p.cash_reserve), 0)} of it stays in cash.` }));
+  }
+  const pHidden = new Set();
+  const pKeys = ML_PAPER_SERIES.filter((x) => acc && acc.cols[x.key]);
+  const pSeries = pKeys.map((x) => ({ ...x, values: acc.cols[x.key] }));
+  const vchart = lineChart($("m-value"), 300);
+  function drawValue() {
+    vchart.update({
+      dates: acc.dates, times: acc.times, series: pSeries, hidden: pHidden, scale: "linear", base: capital, area: "value",
+      fmt: rs0, fmtAxis: lakhTick, endLabels: true, tipNote: "close",
+      emptyText: started ? "The chart starts after the second trading day." : "The account has not started yet.",
+      label: started ? `Value at each close from ${fmtDate(acc.dates[0])}: ` + pSeries.map((x) => `${x.name} ${rs0(x.values[n - 1])}`).join(", ") : "No values yet",
+    });
+  }
+  legend($("m-plegend"), pKeys, pHidden, drawValue);
+  drawValue();
+  $("m-value-meta").textContent = `${rs0(capital)} in whole shares with ${pct(num(p.cash_reserve), 0)} kept in cash, valued at each close, ` +
+    "beside equal weight on the same terms from the same day.";
+  const vt = dataTable($("m-value-twin"), [
+    { key: "date", label: "Day", head: true, render: (r) => fmtDate(r.date) },
+    ...pKeys.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => rs0(r[x.key]) })),
+  ], { sortable: false, caption: "Value at each close", empty: "No values yet." });
+  vt.rows = (acc ? acc.dates : []).map((dt, i) => Object.fromEntries([["date", dt], ...pKeys.map((x) => [x.key, acc.cols[x.key][i]])])).reverse();
+  twinToggle($("m-value-twin-btn"), $("m-value-twin"));
+  const trades = (d.mTrades || []).map((t) => ({ ...t, shares: num(t.shares), price: num(t.price), value: num(t.value), cost: num(t.cost) })).reverse();
+  $("m-trades-sub").textContent = trades.length ? `At that day's opening price; costs are ${pct(cost, 1)} of each trade's value.` : "No trades yet.";
+  const more = $("m-more");
+  let expanded = false;
+  const LIMIT = 40;
+  const tt = dataTable($("m-trades"), [
+    { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
+    { key: "side", label: "Trade", render: (r) => sideTag(r.side) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "shares", label: "Shares", num: true },
+    { key: "price", label: "Price", num: true, opt: true, render: (r) => rs2(r.price) },
+    { key: "value", label: "Value", num: true, opt: true, render: (r) => rs0(r.value) },
+    { key: "reason", label: "Why", cls: "wrapcell", opt: true },
+  ], {
+    limit: LIMIT, search: (r) => r.symbol, caption: "Trades of the machine-learned ranking's paper account", empty: "No trades yet.",
+    onRender: (all, shown, state) => {
+      more.hidden = !!state.filter || all <= LIMIT;
+      more.textContent = expanded ? `Show the latest ${LIMIT} only` : `Show all ${all}`;
+    },
+  });
+  tt.rows = trades;
+  more.addEventListener("click", () => { expanded = !expanded; tt.limit(expanded ? Infinity : LIMIT); });
+  $("m-search").addEventListener("input", (ev) => tt.filter(ev.target.value));
+
+  $("m-note").textContent = `Results before ${fmtDate(st.go_live)} are a backtest on NSE's daily files, with each year's model trained ` +
+    `only on the years before it; from then on the record is live. The result moves with the model's random seeds (from 2021 it came out ` +
+    `between 16.5% and 19.1% a year across six sets of five seeds), so the trial averages ${model.seeds || 25} seeds to steady the picks. ` +
+    `The paper account is replayed from its first day on every run (nifty_strategy/wide/ml.py and paper.py).`;
+}
+
 // ---------------------------------------------------------------- lab tab
 const NIFTY = "nifty50";
 function renderLab(d) {
@@ -2538,7 +2963,7 @@ function setupTabs() {
       select(tabs[(to + tabs.length) % tabs.length].id.slice(4), true);
     });
   });
-  const pick = () => select({ "#lab": "lab", "#paper": "paper" }[location.hash] || "momentum");
+  const pick = () => select({ "#lab": "lab", "#paper": "paper", "#ml": "ml" }[location.hash] || "momentum");
   window.addEventListener("hashchange", pick);
   pick();
 }
@@ -2589,6 +3014,9 @@ async function main() {
     pAccount: ["wide/paper/account.csv", "series"], pHoldings: ["wide/paper/holdings.csv"],
     pTrades: ["wide/paper/trades.csv"], pOrders: ["wide/paper/orders.csv"],
     pActions: ["wide/paper/corporate_actions.csv"],
+    mStatus: ["wide/ml/status.json", "json"], mBoard: ["wide/ml/leaderboard.csv"], mBook: ["wide/ml/book.csv"],
+    mRank: ["wide/ml/ranking.csv"], mEquity: ["wide/ml/equity.csv", "series"], mAccount: ["wide/ml/paper/account.csv", "series"],
+    mHoldings: ["wide/ml/paper/holdings.csv"], mTrades: ["wide/ml/paper/trades.csv"], mOrders: ["wide/ml/paper/orders.csv"],
   };
   const names = Object.keys(files);
   const got = await Promise.allSettled(names.map((k) => fetchFile(...files[k])));
@@ -2633,6 +3061,13 @@ async function main() {
   } else if (paper) failed($("panel-paper"), "the paper account's files", paper);
   else {
     try { renderPaper(d); } catch (e) { failed($("panel-paper"), "the paper account", e); console.error(e); }
+  }
+  const mlFiles = ["mStatus", "mBoard", "mBook", "mRank", "mEquity", "mAccount", "mHoldings", "mTrades", "mOrders"];
+  if (!d.mStatus && d.wStatus) {
+    notice($("panel-ml"), "tree", "No machine-learned ranking yet", "It appears after the next daily run.");
+  } else if (firstError(mlFiles)) failed($("panel-ml"), "the machine-learned ranking's files", firstError(mlFiles));
+  else {
+    try { renderML(d); } catch (e) { failed($("panel-ml"), "the machine-learned ranking", e); console.error(e); }
   }
   const lab = firstError(["lStatus", "lBoard", "lRank", "lEquity"]);
   if (lab) failed($("panel-lab"), "the NIFTY 50 lab files", lab);

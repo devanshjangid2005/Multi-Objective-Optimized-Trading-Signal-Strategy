@@ -4,15 +4,17 @@
         [--wide success|failure|skipped] [--job success|failure|cancelled]
         [--run-url URL] [--dashboard URL] [--test] [--dry-run]
 
-What it sends, about the momentum book and its paper account (wide/paper):
+What it sends, about the momentum book and its paper account (wide/paper),
+and the machine-learned ranking's paper account (wide/ml/paper):
 
-* orders: the paper account's orders for the next open, on the evening a
+* orders: the paper accounts' orders for the next open, on the evening a
   month-end review is decided;
-* fills: the trades the paper account made at the day's open;
+* fills: the trades the paper accounts made at the day's open;
 * fall: the paper account has fallen 10%, 15%, 20%, ... below its high
   (once per step, each time it gets there);
-* week: on Fridays, the week against equal weight, and in a month's last
-  week what the review would trade if the month ended that day;
+* week: on Fridays, the week against equal weight (and the machine-learned
+  ranking's week), and in a month's last week what the review would trade if
+  the month ended that day;
 * failure: a part of the daily run failed, with a link to the run.
 
 Messages about a trading day go out only when the momentum results moved to
@@ -109,12 +111,23 @@ def read_live(live: Path) -> dict:
         json.loads((wide / "status.json").read_text()) if (wide / "status.json").exists() else {}
     )
     board = {r["strategy"]: r for r in _csv(wide / "leaderboard.csv")}
+    ml = wide / "ml"
     return {
         "status": status,
         "board": board,
         "account": _csv(wide / "paper" / "account.csv"),
         "trades": _csv(wide / "paper" / "trades.csv"),
         "orders": _csv(wide / "paper" / "orders.csv"),
+        "ml": {
+            "status": (
+                json.loads((ml / "status.json").read_text())
+                if (ml / "status.json").exists()
+                else {}
+            ),
+            "account": _csv(ml / "paper" / "account.csv"),
+            "trades": _csv(ml / "paper" / "trades.csv"),
+            "orders": _csv(ml / "paper" / "orders.csv"),
+        },
     }
 
 
@@ -314,6 +327,10 @@ def week_message(data: dict, dashboard: str | None = None) -> str | None:
         f"Cash {inr(float(now['cash']))}; worst fall so far "
         f"{pct(-min(float(r['drawdown']) for r in acc), plus=False)}."
     )
+    if data.get("ml"):
+        m = ml_week_line(data)
+        if m:
+            lines += ["", m]
     review = last_weekday_of_month(date.fromisoformat(last))
     if review.isoformat() == last:
         lines += [
@@ -330,6 +347,98 @@ def week_message(data: dict, dashboard: str | None = None) -> str | None:
                 f"buy {', '.join(buys) or 'nothing'}."
             )
     return "\n".join(lines + _footer(dashboard))
+
+
+def _ml(data: dict) -> tuple[dict, dict]:
+    """The machine-learned ranking's status and its paper account's summary,
+    when its files are as recent as the momentum book's."""
+    m = data.get("ml") or {}
+    st = m.get("status") or {}
+    if not st or st.get("data_last_day") != data["status"].get("data_last_day"):
+        return {}, {}
+    return st, st.get("paper") or {}
+
+
+def ml_orders_message(data: dict, dashboard: str | None = None) -> str | None:
+    """The machine-learned ranking's paper orders made at the last close."""
+    st, paper = _ml(data)
+    orders = data["ml"]["orders"] if st else []
+    last = st.get("data_last_day")
+    if not orders or not paper or orders[0]["decided"] != last:
+        return None
+    start = not paper.get("last_day")
+    if start:
+        lines = [
+            "ML ranking: the paper account's first orders",
+            "",
+            f"The machine-learned ranking's paper account starts with {inr(paper['capital'])} at "
+            f"the open of {day(paper['starts_on'])}, sized at the closing prices of {day(last)}:",
+        ]
+    else:
+        lines = [
+            "ML ranking: month-end orders",
+            "",
+            f"Orders for the machine-learned ranking's paper account ({inr(paper['value'])}) at "
+            "the next open, sized at today's closing prices:",
+        ]
+    sells = [o for o in orders if o["side"] == "sell"]
+    buys = [o for o in orders if o["side"] == "buy"]
+    if sells:
+        lines.append(f"• Sell: {_list(sells, price=False)}")
+    if buys:
+        lines.append(f"• Buy: {_list(buys, price=False)}")
+    return "\n".join(lines + _footer(dashboard, "#ml"))
+
+
+def ml_fills_message(data: dict, dashboard: str | None = None) -> str | None:
+    """The machine-learned ranking's paper trades at the last day's open."""
+    st, paper = _ml(data)
+    last = st.get("data_last_day")
+    today = [t for t in data["ml"]["trades"] if t["date"] == last] if st else []
+    if not today or not paper:
+        return None
+    first = paper.get("first_day") == last
+    lines = [
+        "ML ranking: the paper account's first trades"
+        if first
+        else "ML ranking: paper trades today",
+        "",
+    ]
+    sells = [t for t in today if t["side"] == "sell"]
+    buys = [t for t in today if t["side"] == "buy"]
+    if sells:
+        lines.append(f"Sold at the open: {_list(sells, price=True)}")
+    if buys:
+        lines.append(f"Bought at the open: {_list(buys, price=True)}")
+    costs = sum(float(t["cost"]) for t in today)
+    lines += [
+        "",
+        f"At the close: {inr(paper['value'])} ({pct(paper['return'])} since "
+        f"{day(paper['first_day'])}), {inr(paper['cash'])} in cash; costs today {inr(costs)}.",
+    ]
+    return "\n".join(lines + _footer(dashboard, "#ml"))
+
+
+def ml_week_line(data: dict) -> str | None:
+    """One line on the machine-learned ranking's paper account for the Friday
+    summary."""
+    st, paper = _ml(data)
+    acc = data["ml"]["account"] if st else []
+    last = data["status"].get("data_last_day")
+    if not acc or acc[-1]["date"] != last:
+        return None
+    capital = float(paper.get("capital") or acc[0]["value"])
+    monday = date.fromisoformat(last) - timedelta(days=4)
+    before = [r for r in acc if date.fromisoformat(r["date"]) < monday]
+    start = float(before[-1]["value"]) if before else capital
+    now = float(acc[-1]["value"])
+    line = (
+        f"ML ranking paper account {inr(now)}: {pct(now / start - 1)} this week, "
+        f"{pct(now / capital - 1)} since it started on {day(paper.get('first_day') or acc[0]['date'])}"
+    )
+    if acc[-1].get("equal_weight"):
+        line += f" (equal weight, same days: {pct(float(acc[-1]['equal_weight']) / capital - 1)})"
+    return line + "."
 
 
 def failure_message(
@@ -399,7 +508,9 @@ def build(args, data: dict, kinds: set[str]) -> list[tuple[str, str]]:
     if fresh:
         for kind, make in (
             ("fills", fills_message),
+            ("fills", ml_fills_message),
             ("orders", orders_message),
+            ("orders", ml_orders_message),
             ("fall", fall_message),
             ("week", week_message),
         ):
@@ -545,7 +656,7 @@ def main(argv: list[str] | None = None) -> int:
         data = read_live(args.live)
     except (OSError, ValueError) as e:  # a broken run may leave no files: still report it
         print(f"could not read {args.live}: {e!r}", file=sys.stderr)
-        data = {"status": {}, "board": {}, "account": [], "trades": [], "orders": []}
+        data = {"status": {}, "board": {}, "account": [], "trades": [], "orders": [], "ml": {}}
     channels = {} if args.dry_run else channels_from_env()
     if args.test:
         messages = [("test", test_message(data, list(channels), args.dashboard))]
