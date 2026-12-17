@@ -1,14 +1,14 @@
 {
-  "ranking_date": "2026-12-16",
-  "generated_at_utc": "2026-12-16 14:30 UTC",
-  "code_commit": "7bb91fd",
+  "ranking_date": "2026-12-17",
+  "generated_at_utc": "2026-12-17 15:50 UTC",
+  "code_commit": "018bb92",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "2fc79f7ee8aa226fd00437a18d2768ce6c8126e710fdb858c753212044c4f9b8",
+    "sha256": "5016f1fa054856c8b389a340796d7227b5876a621e7c72d6e3e78ec8a09611d4",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-16 14:28:02",
+    "downloaded_at_utc": "2026-12-17 15:47:55",
     "yfinance_version": "1.8.0",
     "failed": [
       "CAIRN.NS",
@@ -106,7 +106,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-16",
+      "decided_on": "2026-12-17",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -165,15 +165,14 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-16",
-      "holdings": 37,
-      "invested": 0.7400000000000001,
+      "decided_on": "2026-12-17",
+      "holdings": 36,
+      "invested": 0.7200000000000001,
       "symbols": [
         "ADANIPORTS",
         "APOLLOHOSP",
         "ASIANPAINT",
         "AXISBANK",
-        "BAJAJ-AUTO",
         "BAJAJFINSV",
         "BAJFINANCE",
         "BEL",
@@ -190,7 +189,6 @@
         "HINDUNILVR",
         "ICICIBANK",
         "INDIGO",
-        "INFY",
         "ITC",
         "JSWSTEEL",
         "KOTAKBANK",
@@ -198,6 +196,7 @@
         "M&M",
         "MARUTI",
         "MAXHEALTH",
+        "SBILIFE",
         "SBIN",
         "SUNPHARMA",
         "TATACONSUM",
@@ -230,7 +229,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-16",
+      "decided_on": "2026-12-17",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -302,7 +301,7 @@
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-16",
+      "decided_on": "2026-12-17",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
