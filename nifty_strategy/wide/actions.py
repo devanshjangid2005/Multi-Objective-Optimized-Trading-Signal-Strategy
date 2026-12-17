@@ -136,12 +136,20 @@ def dividend_amount(purpose: str) -> tuple[float, bool]:
 
 def events_from_lists(bc: pd.DataFrame) -> pd.DataFrame:
     """One row per action found in a listing: symbol, ex_date, published,
-    kind (bonus, split, consol, rights, dividend, demerger) and its numbers."""
+    kind (bonus, split, consol, rights, dividend, demerger) and its numbers,
+    with the series and the symbol it was listed under (listed_as)."""
     rows = []
     eq = bc[bc["series"].isin(EQUITY_SERIES) & bc["ex_date"].notna()]
     for r in eq.itertuples(index=False):
         p = r.purpose or ""
-        base = {"symbol": r.symbol, "ex_date": r.ex_date, "published": r.published, "purpose": p}
+        base = {
+            "symbol": r.symbol,
+            "ex_date": r.ex_date,
+            "published": r.published,
+            "purpose": p,
+            "series": r.series,
+            "listed_as": r.symbol,
+        }
         if not BONUS_OTHER.search(p):
             for m in BONUS.finditer(p):
                 a, b = int(m.group(1)), int(m.group(2))
@@ -175,12 +183,38 @@ def events_from_lists(bc: pd.DataFrame) -> pd.DataFrame:
     return ev
 
 
+def dividend_totals(ev: pd.DataFrame) -> pd.DataFrame:
+    """One dividend row per stock, ex-date and list. A list repeats each
+    action once per series, and around a rename under both the old and the
+    new symbol. Within one such copy, different amounts are separate payouts
+    on the same day (interim, final, special) and add up, while one amount
+    worded twice counts once; where the copies disagree, the largest total
+    is kept. Rows without an amount and other actions pass through."""
+    paid = (ev["kind"] == "dividend") & ev["amount"].notna()
+    if not paid.any():
+        return ev
+    one = ["symbol", "ex_date", "published"]
+    copy = one + [c for c in ("series", "listed_as") if c in ev.columns]
+    lines = ev[paid].drop_duplicates(copy + ["amount"])
+    per_copy = (
+        lines.groupby(copy, sort=True, dropna=False)
+        .agg(amount=("amount", "sum"), purpose=("purpose", " + ".join))
+        .reset_index()
+    )
+    totals = per_copy.sort_values(one + ["amount"], kind="mergesort").drop_duplicates(
+        one, keep="last"
+    )
+    totals = totals[one + ["amount", "purpose"]].assign(kind="dividend")
+    return pd.concat([ev[~paid], totals], ignore_index=True)
+
+
 def collapse(ev: pd.DataFrame) -> pd.DataFrame:
     """Merge the copies of each action (EQ and BE rows, repeated weekly
-    listings). A dividend listed with the same amount under ex-dates less
-    than 60 days apart was postponed: the latest list's date wins. Share
+    listings); a stock's dividends on one day become one total per list
+    (dividend_totals). A dividend listed with the same amount under ex-dates
+    less than 60 days apart was postponed: the latest list's date wins. Share
     events keep every listed date; the price gap picks the real one."""
-    ev = ev.copy()
+    ev = dividend_totals(ev.copy())
     ev["value"] = ev["factor"].fillna(ev["amount"]).fillna(ev["ratio"]).round(6)
     g = ev.groupby(["symbol", "kind", "ex_date", "value"], dropna=False, sort=True)
     out = g.agg(
@@ -288,8 +322,11 @@ def adjust(panel: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, dic
         structural[row] = True
     report["share_events"] = {"applied": len(placed), "moved": moved, "dropped": dropped}
 
-    # dividends: one amount per landing day, the latest list wins
-    div = ev[(ev["kind"] == "dividend") & ev["amount"].notna()].sort_values("published")
+    # dividends: one amount per landing day, the latest list wins; sorted on
+    # every key that matters, so no other row can change which one that is
+    div = ev[(ev["kind"] == "dividend") & ev["amount"].notna()].sort_values(
+        ["symbol", "row", "published", "ex_date", "amount"], kind="mergesort"
+    )
     div = div.drop_duplicates(["symbol", "row"], keep="last")
     rows = div["row"].to_numpy()
     step = 1.0 - div["amount"].to_numpy() / prev_close[rows]

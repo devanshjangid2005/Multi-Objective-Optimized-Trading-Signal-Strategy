@@ -208,6 +208,53 @@ def test_postponed_dividend_counts_once():
     assert list(out["ex_date"].dt.strftime("%m-%d")) == ["05-29", "08-27"]
 
 
+def test_dividends_on_one_day_add_up_and_their_copies_count_once():
+    lines = [  # (series, listed as, purpose, published)
+        ("EQ", "TWO", "AGM/DIV - RS 65 PER SH", "2021-04-14"),  # before the interim was declared
+        ("EQ", "TWO", "AGM/DIV - RS 65 PER SH", "2021-04-21"),
+        ("EQ", "TWO", "INTDIV - RS 25 PER SH", "2021-04-21"),
+        ("BE", "TWO", "AGM/DIV - RS 65 PER SH", "2021-04-21"),
+        ("BE", "TWO", "INTDIV - RS 25 PER SH", "2021-04-21"),
+        ("EQ", "WORD", "AGM/DIV-RS 1.90/-", "2021-04-21"),  # one amount worded twice
+        ("EQ", "WORD", "AGM/DIV-RS 1.90 PER SH", "2021-04-21"),
+        ("BE", "TYPO", "AGM/DIV 4+INT DIV 4.50", "2021-04-21"),  # the series disagree
+        ("EQ", "TYPO", "AGM/DIV4.40+INT DIV 4.50", "2021-04-21"),
+        ("EQ", "OLDNAME", "AGM/DIVRE 0.05 PER SHARE", "2021-04-21"),  # listed under both names
+        ("EQ", "NEWNAME", "AGM/DIV RE 0.50 PER SH", "2021-04-21"),
+    ]
+    bc = pd.DataFrame(lines, columns=["series", "symbol", "purpose", "published"])
+    bc["published"] = pd.to_datetime(bc["published"])
+    bc["ex_date"] = pd.Timestamp("2021-04-29")
+    ev = actions.events_from_lists(bc)
+    ev["symbol"] = ev["symbol"].replace({"OLDNAME": "NEWNAME"})
+    out = actions.collapse(ev)
+    latest = out.sort_values("published", kind="mergesort").groupby("symbol")["amount"].last()
+    assert latest.to_dict() == pytest.approx(
+        {"NEWNAME": 0.5, "TWO": 90.0, "TYPO": 8.9, "WORD": 1.9}
+    )
+    assert sorted(out.loc[out["symbol"] == "TWO", "amount"]) == [65.0, 90.0]
+
+
+def test_the_dividend_kept_for_a_day_does_not_depend_on_other_rows():
+    flat = [(100.0, 100.0)] * 4 + [(93.0, 93.0)] * 3
+    p = _panel({f"S{i:02d}": flat for i in range(12)})
+    day = pd.bdate_range("2020-01-01", periods=7)[4]
+    rows = [{"symbol": "S00", "ex_date": day, "kind": "dividend", "amount": a} for a in (5.0, 2.0)]
+    rows += [  # other stocks, one dividend each, on the same day and listed in the same week
+        {"symbol": f"S{i:02d}", "ex_date": day, "kind": "dividend", "amount": float(i)}
+        for i in range(1, 12)
+    ]
+    ev = _events(rows)
+    first = None
+    for seed in range(6):
+        adj, _ = actions.adjust(p, ev.sample(frac=1.0, random_state=seed))
+        close = adj.pivot(index="date", columns="symbol", values="adj_close")
+        assert close["S00"].iat[0] == pytest.approx(100.0 * (1 - 7.0 / 100.0))
+        if first is None:
+            first = close
+        pd.testing.assert_frame_equal(close, first, check_exact=True)
+
+
 # --------------------------------------------------------------------------
 # Adjustment
 # --------------------------------------------------------------------------
