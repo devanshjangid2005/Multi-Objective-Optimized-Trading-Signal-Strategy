@@ -1,15 +1,15 @@
 {
-  "ranking_date": "2026-12-17",
-  "generated_at_utc": "2026-12-17 15:50 UTC",
+  "ranking_date": "2026-12-18",
+  "generated_at_utc": "2026-12-18 18:25 UTC",
   "code_commit": "018bb92",
   "index_list_check": {
-    "status": "ok"
+    "status": "unavailable"
   },
   "prices": {
-    "sha256": "5016f1fa054856c8b389a340796d7227b5876a621e7c72d6e3e78ec8a09611d4",
+    "sha256": "474375a30e2cb05284b9323d05e44d8a29dadbc98d56b31ae9b4ca111ef32e25",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-17 15:47:55",
-    "yfinance_version": "1.8.0",
+    "downloaded_at_utc": "2026-12-18 18:23:43",
+    "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
       "HDFC.NS",
@@ -106,7 +106,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-17",
+      "decided_on": "2026-12-18",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -165,7 +165,7 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-17",
+      "decided_on": "2026-12-18",
       "holdings": 36,
       "invested": 0.7200000000000001,
       "symbols": [
@@ -229,7 +229,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-17",
+      "decided_on": "2026-12-18",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -267,41 +267,41 @@
     {
       "strategy": "reversal",
       "title": "10 biggest losers of the past week, weekly",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-18",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
         "ADANIENT",
-        "ADANIPORTS",
-        "BHARTIARTL",
-        "JIOFIN",
-        "KOTAKBANK",
-        "NTPC",
-        "ONGC",
+        "ASIANPAINT",
+        "AXISBANK",
+        "HCLTECH",
+        "INDIGO",
+        "INFY",
         "RELIANCE",
-        "SBILIFE",
-        "TRENT"
+        "TMPV",
+        "TCS",
+        "TITAN"
       ]
     },
     {
       "strategy": "model_ranking",
       "title": "Model ranking, tuned: weekly top 6, buffer 12",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-18",
       "holdings": 6,
       "invested": 0.9999999999999999,
       "symbols": [
+        "ADANIENT",
         "APOLLOHOSP",
+        "BAJFINANCE",
         "BEL",
-        "CIPLA",
         "EICHERMOT",
-        "HINDUNILVR",
-        "SBILIFE"
+        "LT"
       ]
     },
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-17",
+      "decided_on": "2026-12-18",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
@@ -309,7 +309,7 @@
     {
       "strategy": "combined",
       "title": "Combined score (model, momentum, trend, low volatility): weekly top 10, buffer 10",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-18",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -328,31 +328,31 @@
     {
       "strategy": "model_top15",
       "title": "Model ranking, tuned: weekly top 15, kept while in the top 25",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-18",
       "holdings": 15,
       "invested": 0.9999999999999999,
       "symbols": [
+        "ADANIENT",
         "APOLLOHOSP",
         "AXISBANK",
+        "BAJFINANCE",
         "BEL",
         "BSE",
         "CIPLA",
-        "DRREDDY",
         "EICHERMOT",
-        "HINDUNILVR",
+        "HDFCBANK",
+        "HDFCLIFE",
+        "LT",
         "MAXHEALTH",
+        "NESTLEIND",
         "ONGC",
-        "SBILIFE",
-        "SUNPHARMA",
-        "TCS",
-        "TECHM",
-        "TRENT"
+        "TITAN"
       ]
     },
     {
       "strategy": "model_filter",
       "title": "Equal weight in the model's best 40, kept while in the top 45, weekly",
-      "decided_on": "2026-12-11",
+      "decided_on": "2026-12-18",
       "holdings": 40,
       "invested": 1.0,
       "symbols": [
@@ -361,6 +361,7 @@
         "APOLLOHOSP",
         "AXISBANK",
         "BAJAJFINSV",
+        "BAJFINANCE",
         "BEL",
         "BHARTIARTL",
         "BSE",
@@ -369,8 +370,8 @@
         "EICHERMOT",
         "ETERNAL",
         "GRASIM",
-        "HCLTECH",
         "HDFCBANK",
+        "HDFCLIFE",
         "HINDALCO",
         "HINDUNILVR",
         "ICICIBANK",
@@ -391,7 +392,6 @@
         "TATACONSUM",
         "TMPV",
         "TATASTEEL",
-        "TCS",
         "TECHM",
         "TITAN",
         "TRENT",
