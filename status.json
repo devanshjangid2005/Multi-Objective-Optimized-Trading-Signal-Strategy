@@ -1,14 +1,14 @@
 {
   "ranking_date": "2026-12-18",
-  "generated_at_utc": "2026-12-18 18:25 UTC",
+  "generated_at_utc": "2026-12-21 21:54 UTC",
   "code_commit": "018bb92",
   "index_list_check": {
-    "status": "unavailable"
+    "status": "ok"
   },
   "prices": {
-    "sha256": "474375a30e2cb05284b9323d05e44d8a29dadbc98d56b31ae9b4ca111ef32e25",
+    "sha256": "3c64d673cd9326f095401dff003e70ad9baf8ce62764439a7461d70deb3b0a16",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-18 18:23:43",
+    "downloaded_at_utc": "2026-12-21 21:51:20",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
@@ -294,8 +294,8 @@
         "APOLLOHOSP",
         "BAJFINANCE",
         "BEL",
-        "EICHERMOT",
-        "LT"
+        "CIPLA",
+        "EICHERMOT"
       ]
     },
     {
@@ -334,18 +334,18 @@
       "symbols": [
         "ADANIENT",
         "APOLLOHOSP",
-        "AXISBANK",
         "BAJFINANCE",
         "BEL",
         "BSE",
         "CIPLA",
         "EICHERMOT",
-        "HDFCBANK",
+        "ETERNAL",
         "HDFCLIFE",
         "LT",
-        "MAXHEALTH",
         "NESTLEIND",
         "ONGC",
+        "RELIANCE",
+        "TECHM",
         "TITAN"
       ]
     },

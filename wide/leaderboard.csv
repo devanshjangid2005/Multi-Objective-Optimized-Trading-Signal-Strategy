@@ -1,4 +1,4 @@
 strategy,title,since_2021_cagr,since_2021_growth,since_2021_max_drawdown,since_2021_days,after_study_cagr,after_study_growth,after_study_max_drawdown,after_study_days,full_cagr,full_growth,full_max_drawdown,full_days,live_cagr,live_growth,live_max_drawdown,live_days,turnover_per_year
-momentum,Momentum: 30 best of the 200 most traded stocks (12-1 months),0.238859,3.562501,-0.359276,1471,0.059016,1.151467,-0.359276,610,0.176479,12.168344,-0.486795,3813,,1.010114,-0.002249,3,3.857067
-below_52w_high,"The 30 furthest below their 52-week high, of the 200 most traded stocks",0.105367,1.811576,-0.308505,1471,-0.015161,0.963122,-0.271446,610,-0.030012,0.625945,-0.856014,3813,,0.981685,-0.004420,3,7.176000
-equal_weight,Equal weight of the 200 most traded stocks (yardstick),0.182136,2.697887,-0.239721,1471,0.031840,1.080146,-0.239721,610,0.113882,5.249930,-0.530070,3813,,0.994076,-0.003570,3,1.566502
+momentum,Momentum: 30 best of the 200 most traded stocks (12-1 months),0.239533,3.577112,-0.359276,1472,0.060677,1.156190,-0.359276,611,0.176742,12.218248,-0.486795,3814,,1.014256,-0.002249,4,3.856055
+below_52w_high,"The 30 furthest below their 52-week high, of the 200 most traded stocks",0.104144,1.800441,-0.308505,1472,-0.017597,0.957202,-0.271446,611,-0.030393,0.622098,-0.856014,3814,,0.975651,-0.010539,4,7.174119
+equal_weight,Equal weight of the 200 most traded stocks (yardstick),0.182440,2.703832,-0.239721,1472,0.032710,1.082526,-0.239721,611,0.114010,5.261499,-0.530070,3814,,0.996266,-0.003570,4,1.566092
