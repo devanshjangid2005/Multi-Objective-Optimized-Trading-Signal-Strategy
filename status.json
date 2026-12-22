@@ -1,14 +1,14 @@
 {
-  "ranking_date": "2026-12-18",
-  "generated_at_utc": "2026-12-21 21:54 UTC",
+  "ranking_date": "2026-12-21",
+  "generated_at_utc": "2026-12-22 20:03 UTC",
   "code_commit": "018bb92",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "3c64d673cd9326f095401dff003e70ad9baf8ce62764439a7461d70deb3b0a16",
+    "sha256": "fdf1dad6e4ccf5dbf770f5ccb344243a27ec950b4342ec1bb0849b1d3c83abd8",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-21 21:51:20",
+    "downloaded_at_utc": "2026-12-22 20:01:27",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
@@ -106,7 +106,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-21",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -165,9 +165,9 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-18",
-      "holdings": 36,
-      "invested": 0.7200000000000001,
+      "decided_on": "2026-12-21",
+      "holdings": 35,
+      "invested": 0.7000000000000001,
       "symbols": [
         "ADANIPORTS",
         "APOLLOHOSP",
@@ -196,7 +196,6 @@
         "M&M",
         "MARUTI",
         "MAXHEALTH",
-        "SBILIFE",
         "SBIN",
         "SUNPHARMA",
         "TATACONSUM",
@@ -229,7 +228,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-21",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -301,7 +300,7 @@
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-21",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
