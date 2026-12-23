@@ -1,14 +1,14 @@
 {
-  "ranking_date": "2026-12-21",
-  "generated_at_utc": "2026-12-22 20:03 UTC",
+  "ranking_date": "2026-12-22",
+  "generated_at_utc": "2026-12-23 19:45 UTC",
   "code_commit": "018bb92",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "fdf1dad6e4ccf5dbf770f5ccb344243a27ec950b4342ec1bb0849b1d3c83abd8",
+    "sha256": "0e964cccd462820246d1e37c348268d897a6e7b2f4be80b508e3c2bc12e64d91",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-22 20:01:27",
+    "downloaded_at_utc": "2026-12-23 19:42:51",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
@@ -106,7 +106,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-21",
+      "decided_on": "2026-12-22",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -165,15 +165,13 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-21",
-      "holdings": 35,
-      "invested": 0.7000000000000001,
+      "decided_on": "2026-12-22",
+      "holdings": 33,
+      "invested": 0.66,
       "symbols": [
         "ADANIPORTS",
         "APOLLOHOSP",
-        "ASIANPAINT",
         "AXISBANK",
-        "BAJAJFINSV",
         "BAJFINANCE",
         "BEL",
         "BHARTIARTL",
@@ -228,7 +226,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-21",
+      "decided_on": "2026-12-22",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -300,7 +298,7 @@
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-21",
+      "decided_on": "2026-12-22",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
