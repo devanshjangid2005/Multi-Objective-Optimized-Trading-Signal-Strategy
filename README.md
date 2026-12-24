@@ -711,6 +711,15 @@ when the market opens or that it is open, and counts down to the next numbers, w
 has out at about 7:30 PM IST when GitHub starts it on time. Once they are due, a page left open
 looks for them every five minutes and offers to show them as soon as they are out.
 
+**It works as an app.** Shared on WhatsApp, LinkedIn, X or Slack, the link unfolds into a card with
+₹1's growth since 2011 under momentum and under equal weight. On a phone, the page installs as an
+app: with the button beside the theme button in Chrome, Edge or Samsung Internet, or on an iPhone or
+iPad with Share and then Add to Home Screen. The app has its own icon and opens full screen, and a
+long press on the icon goes straight to the paper account, the ML ranking or the NIFTY 50 lab. A
+service worker keeps a copy of the page and of the files it last loaded, so the app opens without a
+connection too, with the numbers it last had, and the bar says so; while online, it always loads
+the newest files first.
+
 Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
 shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
 The growth charts zoom into any stretch, such as the crash of March 2020: drag across the chart, or
@@ -722,14 +731,16 @@ Each tab builds itself as it opens: the cards rise in turn, the headline figures
 values, the lines draw themselves and the bars and heatmap cells grow in, and what is further down
 does the same as it is scrolled to. On a device set to reduce motion, everything is there at once
 and nothing moves.
-It is one static file, [`dashboard/index.html`](dashboard/index.html), with no libraries: the
+It is one static page, [`dashboard/index.html`](dashboard/index.html), with no libraries: the
 browser reads the CSV and JSON files of the daily branch and draws every chart and table from them,
-at any screen size. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes the page
-with those files on GitHub Pages after each daily run. To see it on your own results:
+at any screen size. Beside it in [`dashboard/`](dashboard) are the app's manifest, its icons, the
+preview card and the service worker. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
+publishes the folder with the daily branch's files on GitHub Pages after each daily run. To see it
+on your own results:
 
 ```bash
 python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
-cp dashboard/index.html live/ && python -m http.server -d live  # open http://localhost:8000
+cp -R dashboard/. live/ && python -m http.server -d live      # open http://localhost:8000
 ```
 
 ## Alerts
@@ -854,7 +865,8 @@ nifty_strategy/
         report.py         the files in wide/ on the daily branch
         stocks.py         the files behind the dashboard's stock pages
         __main__.py       python -m nifty_strategy.wide
-dashboard/index.html      the dashboard: one static page drawn from the daily files
+dashboard/                the dashboard: index.html, one static page drawn from the daily
+                          files, with its app manifest, icons, preview card and service worker
 tests/                    163 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'

@@ -6,7 +6,24 @@
 <title>NSE Momentum Lab: momentum on the 200 most traded NSE stocks and a NIFTY 50 strategy lab</title>
 <meta name="description" content="Momentum on the 200 most traded NSE stocks, a ₹10 lakh paper account that trades it, and a lab of NIFTY 50 strategies, after trading costs, rebuilt every trading evening.">
 <meta name="theme-color" content="#f3f5f8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23257de0'/%3E%3Cstop offset='1' stop-color='%236a4ce2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7.5 20.5l5.5-5.5 4 4 7.5-8.5' fill='none' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NSE Momentum Lab">
+<meta property="og:title" content="NSE Momentum Lab">
+<meta property="og:description" content="Momentum on the 200 most traded NSE stocks: the book, the ranking, a ₹10 lakh paper account and a NIFTY 50 strategy lab, after costs, rebuilt every trading evening.">
+<meta property="og:url" content="https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/">
+<meta property="og:image" content="https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NSE Momentum Lab: momentum on the 200 most traded NSE stocks, and the growth of ₹1 since 2011 against equal weight">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Momentum Lab">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23257de0'/%3E%3Cstop offset='1' stop-color='%236a4ce2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7.5 20.5l5.5-5.5 4 4 7.5-8.5' fill='none' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 // The saved theme goes on before the first paint, so the page never flashes the other one.
 (function () {
@@ -436,11 +453,22 @@ td.wrapcell, th.wrapcell { white-space: normal; min-width: 11ch; max-width: 20ch
   background: none; color: var(--ink-2); cursor: pointer; padding: 0; }
 .tape-btn:hover { background: var(--wash); color: var(--ink); border-color: var(--ring); }
 .tape-btn[hidden] { display: none; }
-.status .link-btn, .fresh-m .link-btn { flex: none; appearance: none; border: 0; background: none; padding: 0; color: var(--s1); font-weight: 650; cursor: pointer; text-decoration: underline;
+.status .link-btn, .fresh-m .link-btn, .foot .link-btn { flex: none; appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--s1); font-weight: 650; cursor: pointer; text-decoration: underline;
   text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, var(--s1) 45%, transparent); }
 .status.fresh, .fresh-m.fresh { color: var(--ink); }
 .status.fresh { border-color: color-mix(in srgb, var(--s1) 50%, var(--ring)); background: var(--accent-solid); }
 .status.fresh .dot, .fresh-m.fresh .dot { background: var(--s1); box-shadow: 0 0 0 3px var(--accent-tint); }
+
+/* install as an app: the bar's button shows on phones and tablets (the footer has it everywhere) */
+#install-btn { display: none; }
+@media (max-width: 1100px) { #install-btn:not([hidden]) { display: inline-grid; } }
+@media (max-width: 380px) { .can-install #code-link { display: none; } }
+.hint { position: fixed; inset: 66px 12px auto auto; margin: 0; z-index: 70; width: min(320px, calc(100vw - 24px)); padding: 14px 16px;
+  background: var(--raise); color: var(--ink); border: 1px solid var(--ring-2); border-radius: 14px; box-shadow: var(--shadow-pop); font-size: 14px; }
+.hint[hidden] { display: none; }
+.hint b { font-weight: 650; }
+.hint p { margin: 6px 0 0; color: var(--ink-2); }
+.hint p b { color: var(--ink); }
 
 /* the day's biggest moves among the 200 */
 .mv-avgs { display: flex; flex-wrap: wrap; gap: 10px 22px; }
@@ -790,12 +818,17 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     </nav>
     <div class="tools">
       <span class="status" id="status"><span class="dot"></span><span id="status-text">Loading the latest files…</span></span>
+      <button type="button" class="icon-btn" id="install-btn" aria-label="Install the app" title="Install the app" hidden></button>
       <button type="button" class="icon-btn" id="theme-btn" aria-label="Theme"></button>
       <a class="icon-btn" id="code-link" href="https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy" aria-label="The code on GitHub" title="The code on GitHub">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 5l-3 14"/></svg></a>
     </div>
   </div>
 </header>
+<div class="hint" id="install-hint" popover hidden>
+  <b>Install NSE Momentum Lab</b>
+  <p>Tap <b>Share</b> (in Safari it can sit under <b>⋯</b>), then <b>Add to Home Screen</b>. It opens full screen, like an app, and keeps the last numbers for when you are offline.</p>
+</div>
 <section class="tape" id="tape" aria-labelledby="tape-label">
   <div class="tape-in">
     <span class="tape-label" id="tape-label"><span class="skel" style="width:150px;height:14px"></span></span>
@@ -1114,6 +1147,7 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
       <h4>Code and method</h4>
       <p><a href="https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy">Multi-Objective Optimized Trading Signal Strategy</a> on GitHub<span id="commit"></span>.</p>
       <p>The daily job rebuilds these files every weekday evening after NSE publishes the day's prices.<span id="rebuilt"></span></p>
+      <p id="install-note" hidden></p>
     </div>
   </div>
 </footer>
@@ -1233,6 +1267,7 @@ const ICONS = {
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   pause: '<path d="M9 6.5v11M15 6.5v11"/>',
   play: '<path d="M8.5 6.2v11.6a.6.6 0 0 0 .9.5l9.3-5.8a.6.6 0 0 0 0-1L9.4 5.7a.6.6 0 0 0-.9.5z"/>',
+  install: '<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M12 7v7.5M9 11.5l3 3 3-3"/><path d="M10.5 18.5h3"/>',
 };
 function icon(name, size = 16) {
   const svg = s("svg", {
@@ -4865,6 +4900,59 @@ function setupTabs() {
   pick();
 }
 
+// ---------------------------------------------------------------- install as an app
+// Where the browser can install the page (Chrome, Edge, Samsung Internet), a button in the bar (on
+// phones and tablets) and a line in the footer ask it to; on an iPhone or iPad, they say how (Share,
+// then Add to Home Screen). The installed app opens full screen. On the site, a service worker (sw.js)
+// keeps the page and the files it last loaded, for when there is no connection.
+function setupInstall(loaded) {
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    const first = !navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // the first visit loads its files before the worker runs: once both are done, it keeps them too
+    if (first) {
+      Promise.all([navigator.serviceWorker.ready, loaded.catch(() => {})]).then(([reg]) => {
+        if (reg.active && loadedFiles.size) reg.active.postMessage({ keep: [...loadedFiles] });
+      }).catch(() => {});
+    }
+  }
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  if (standalone) return;
+  const btn = $("install-btn"), note = $("install-note"), hint = $("install-hint");
+  const show = (on) => {
+    btn.hidden = !on;
+    note.hidden = !on;
+    document.documentElement.classList.toggle("can-install", on);
+  };
+  btn.replaceChildren(icon("install", 18));
+  const apple = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (apple) {
+    note.replaceChildren("It also works as an app on an iPhone or iPad: Share, then Add to Home Screen.");
+    // a popover closes when you tap anywhere else; where there are none, the button shows and hides the hint
+    if (typeof hint.togglePopover === "function") {
+      hint.hidden = false;
+      btn.setAttribute("popovertarget", "install-hint");
+    } else btn.addEventListener("click", () => { hint.hidden = !hint.hidden; });
+    show(true);
+    return;
+  }
+  let offer = null;
+  const ask = async () => {
+    if (!offer) return;
+    const asked = offer;
+    offer = null;
+    show(false);
+    try { await asked.prompt(); } catch (e) { /* this offer was used already */ }
+  };
+  btn.addEventListener("click", ask);
+  window.addEventListener("beforeinstallprompt", (e) => {
+    offer = e;
+    note.replaceChildren("It also installs as an app: ", h("button", { type: "button", class: "link-btn", text: "Install", onclick: ask }), ".");
+    show(true);
+  });
+  window.addEventListener("appinstalled", () => { offer = null; show(false); });
+}
+
 // ---------------------------------------------------------------- the market's hours
 // NSE's trading holidays that fall on weekdays, from the exchange's circulars NSE/FAOP/71777 (2026)
 // and NSE/CMTR/78111 (2027). It publishes each year's list in December; until a year's list is
@@ -4934,7 +5022,8 @@ function marketNow(last) {
 const market = { last: null, behind: 0, more: "", fresh: null, looked: 0 };
 function showMarket() {
   const m = marketNow(market.last);
-  const kind = market.fresh ? "fresh" : market.behind >= 2 ? "stale" : m.phase === "closed" ? "" : "ok";
+  const offline = navigator.onLine === false;
+  const kind = market.fresh ? "fresh" : offline ? "" : market.behind >= 2 ? "stale" : m.phase === "closed" ? "" : "ok";
   for (const [box, label, phone] of [[$("status"), $("status-text"), false], [$("fresh-m"), $("fresh-m-text"), true]]) {
     box.classList.remove("ok", "stale", "fresh");
     if (kind) box.classList.add(kind);
@@ -4945,16 +5034,19 @@ function showMarket() {
       if (!btn) box.append(h("button", { type: "button", class: "link-btn", text: "Show them", onclick: () => location.reload() }));
     } else {
       if (btn) btn.remove();
-      label.textContent = phone && market.last ? `${m.words} · prices to ${fmtDate(market.last, "short")}` : m.words;
+      const words = offline ? "Offline · showing saved numbers" : m.words;
+      label.textContent = phone && market.last ? `${words} · prices to ${fmtDate(market.last, "short")}` : words;
     }
-    box.title = market.fresh ? `The numbers for ${fmtDate(market.fresh)} are out: show them to load the page again.` : m.title + market.more;
+    box.title = market.fresh ? `The numbers for ${fmtDate(market.fresh)} are out: show them to load the page again.`
+      : offline ? `You are offline, so these are the numbers the page last loaded${market.last ? `, with prices to ${fmtDate(market.last)}` : ""}. ` +
+        "Once the connection is back, it looks for newer ones." : m.title + market.more;
   }
   return m;
 }
 async function lookForNew() {
   market.looked = Date.now();
   try {
-    const st = await fetchFile("wide/status.json", "json");
+    const st = await fetchFile("wide/status.json", "json", "no-store");
     if (st.data_last_day && market.last && st.data_last_day > market.last) { market.fresh = st.data_last_day; showMarket(); }
   } catch (e) { /* offline, or mid-deploy: the next look tries again */ }
 }
@@ -4966,6 +5058,8 @@ function startMarket(last, behind, more) {
     setTimeout(tick, 60e3 - (Date.now() % 60e3) + 250);
   };
   tick();
+  window.addEventListener("online", () => { showMarket(); if (!market.fresh) lookForNew(); });
+  window.addEventListener("offline", showMarket);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     const m = showMarket();
@@ -4984,9 +5078,11 @@ function daysBehind(last) {
   return n;
 }
 
-async function fetchFile(path, kind) {
-  const r = await fetch(path, { cache: "no-cache" });
+const loadedFiles = new Set(); // for the service worker to keep (see setupInstall)
+async function fetchFile(path, kind, cache = "no-cache") {
+  const r = await fetch(path, { cache });
   if (!r.ok) throw new Error(`${path} (HTTP ${r.status})`);
+  if (cache !== "no-store") loadedFiles.add(r.url);
   const text = await r.text();
   return kind === "json" ? JSON.parse(text) : kind === "series" ? parseSeries(text) : parseCSV(text);
 }
@@ -5051,7 +5147,7 @@ async function main() {
   } else {
     setStatus("", location.protocol === "file:" ? "Open this page through a web server" : "The data files could not be loaded");
   }
-  if (behind >= 2) {
+  if (behind >= 2 && navigator.onLine !== false) {
     const n = $("stale");
     n.hidden = false;
     n.replaceChildren(h("div", null, h("strong", { text: "Not updated: " }),
@@ -5093,7 +5189,7 @@ async function main() {
   if (open) enter(open);
   dataIn();
   setupTape();
-  loadStocks().then(() => { drawTape(); drawMovers(); });
+  setupInstall(loadStocks().then(() => { drawTape(); drawMovers(); }));
 }
 main();
 </script>

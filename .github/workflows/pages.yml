@@ -1,7 +1,8 @@
 name: Dashboard
 
-# Publishes dashboard/index.html with the files of the daily branch on GitHub Pages,
-# after every daily run and whenever the page changes on main.
+# Publishes the dashboard (dashboard/: the page, its app manifest, icons, preview image and
+# service worker) with the files of the daily branch on GitHub Pages, after every daily run
+# and whenever the dashboard changes on main.
 
 on:
   workflow_run:
@@ -42,13 +43,13 @@ jobs:
             echo "::notice::GitHub Pages is not set to publish from GitHub Actions yet (Settings > Pages > Source: GitHub Actions), so nothing was deployed."
           fi
 
-      - name: Put the page next to the daily files
+      - name: Put the dashboard next to the daily files
         if: steps.pages.outputs.source == 'workflow'
         run: |
           git fetch --depth 1 origin daily
           mkdir site
           git archive FETCH_HEAD | tar -x -C site
-          cp dashboard/index.html site/index.html
+          cp -R dashboard/. site/
 
       - name: Upload the site
         if: steps.pages.outputs.source == 'workflow'
