@@ -702,6 +702,11 @@ line, and sort by it.
 
 Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
 shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
+The growth charts zoom into any stretch, such as the crash of March 2020: drag across the chart, or
+along the strip under it (with a finger too), or press + and −. The strip shows where the stretch
+lies in the whole period, and under it each line's change over the stretch. The chart of falls from
+the peak zooms with the growth chart above it, and the day under the pointer on one is marked on
+the other.
 Each tab builds itself as it opens: the cards rise in turn, the headline figures count up to their
 values, the lines draw themselves and the bars and heatmap cells grow in, and what is further down
 does the same as it is scrolled to. On a device set to reduce motion, everything is there at once
