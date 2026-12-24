@@ -33,8 +33,12 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px -6px rgba(16, 24, 40, 0.08);
   --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.16);
   --bar-bg: rgba(255, 255, 255, 0.82);
-  --glow-1: rgba(37, 125, 224, 0.11); --glow-2: rgba(106, 76, 226, 0.08);
   --hero-1: rgba(37, 125, 224, 0.10); --hero-2: rgba(106, 76, 226, 0.07);
+  --aurora-1: rgba(37, 125, 224, 0.20); --aurora-2: rgba(106, 76, 226, 0.15); --aurora-3: rgba(0, 184, 148, 0.09);
+  --dots: rgba(16, 24, 40, 0.075); --spot: rgba(37, 125, 224, 0.09); --violet: #6a4ce2;
+  --beam-a: 0.6; --glow-a: 0.3;
+  --shadow-lift: 0 2px 4px rgba(16, 24, 40, 0.05), 0 18px 36px -14px rgba(16, 24, 40, 0.24);
+  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
   --radius: 16px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -52,18 +56,35 @@
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -14px rgba(0, 0, 0, 0.7);
   --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.55);
   --bar-bg: rgba(12, 14, 18, 0.80);
-  --glow-1: rgba(51, 140, 237, 0.15); --glow-2: rgba(152, 135, 239, 0.10);
   --hero-1: rgba(51, 140, 237, 0.16); --hero-2: rgba(152, 135, 239, 0.10);
+  --aurora-1: rgba(51, 140, 237, 0.26); --aurora-2: rgba(152, 135, 239, 0.19); --aurora-3: rgba(0, 168, 136, 0.12);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 120px);
+  --dots: rgba(255, 255, 255, 0.055); --spot: rgba(51, 140, 237, 0.15); --violet: #8b6cff;
+  --beam-a: 0.95; --glow-a: 0.6;
+  --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 22px 44px -18px rgba(0, 0, 0, 0.85);
 }
 
 /* ------------------------------------------------------------ base */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
 body { margin: 0; background: var(--page); color: var(--ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+/* a slow aurora behind the page, and a dot grid that fades out under the top of it */
 body::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 620px; z-index: -1; pointer-events: none;
-  background: radial-gradient(900px 420px at 10% -10%, var(--glow-1), transparent 70%),
-    radial-gradient(760px 380px at 95% -12%, var(--glow-2), transparent 70%);
+  content: ""; position: fixed; inset: -12vh -12vw; z-index: -2; pointer-events: none; will-change: transform;
+  background: radial-gradient(44vmax 30vmax at 14% 8%, var(--aurora-1), transparent 70%),
+    radial-gradient(38vmax 28vmax at 90% 6%, var(--aurora-2), transparent 70%),
+    radial-gradient(46vmax 30vmax at 62% 96%, var(--aurora-3), transparent 70%);
+  animation: aurora 34s ease-in-out infinite alternate;
+}
+body::after {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 560px; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.6px); background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 15%, transparent); mask-image: linear-gradient(to bottom, #000 15%, transparent);
+}
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3vw, 2vh, 0) scale(1.07) rotate(2deg); }
+  100% { transform: translate3d(-3vw, 3vh, 0) scale(1.03) rotate(-2deg); }
 }
 a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 2px; }
 a:hover { text-decoration-color: currentColor; }
@@ -78,6 +99,15 @@ svg { flex: none; }
 /* ------------------------------------------------------------ app bar */
 .appbar { position: sticky; top: 0; z-index: 40; background: var(--bar-bg); border-bottom: 1px solid var(--ring);
   -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
+.appbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--s1) 55%, transparent) 28%, color-mix(in srgb, var(--violet) 50%, transparent) 64%, transparent); }
+/* how far down the page you are, where the browser can tie it to the scroll */
+@supports (animation-timeline: scroll()) {
+  .appbar::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, var(--s1), var(--violet) 62%, var(--s3)); transform-origin: 0 50%; transform: scaleX(0);
+    animation: read-on linear both; animation-timeline: scroll(root); }
+  @keyframes read-on { to { transform: scaleX(1); } }
+}
 .appbar-in { max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; flex: none; }
 .logo { width: 34px; height: 34px; display: block; border-radius: 10px; box-shadow: 0 4px 12px -4px rgba(37, 125, 224, 0.55); }
@@ -91,12 +121,24 @@ svg { flex: none; }
 .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--ring); }
 .tabs button[aria-selected="true"] svg { color: var(--s1); }
 .tabs .short { display: none; }
+/* one marker glides to the picked tab */
+.tabs { position: relative; }
+.tab-thumb { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 10px; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s1) 9%, var(--surface)), var(--surface));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--ring), 0 6px 16px -8px color-mix(in srgb, var(--s1) 60%, transparent); }
+.tab-thumb.glide { transition: transform 0.45s var(--ease), width 0.45s var(--ease); }
+.tabs.thumbed button { position: relative; z-index: 1; }
+.tabs.thumbed button[aria-selected="true"] { background: none; box-shadow: none; }
 .tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); padding: 6px 12px 6px 10px;
   border: 1px solid var(--ring); border-radius: 999px; background: var(--surface); white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); flex: none; }
 .status.ok .dot, .fresh-m.ok .dot { background: var(--good); box-shadow: 0 0 0 3px var(--up-tint); }
 .status.stale .dot, .fresh-m.stale .dot { background: var(--warn); box-shadow: 0 0 0 3px rgba(251, 179, 21, 0.2); }
+.status.ok .dot, .fresh-m.ok .dot { position: relative; }
+.status.ok .dot::after, .fresh-m.ok .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--good);
+  animation: ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: 0.6; } 75%, 100% { transform: scale(2.8); opacity: 0; } }
 .icon-btn { appearance: none; width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 11px; border: 1px solid var(--ring);
   background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
 .icon-btn:hover { background: var(--surface-2); border-color: var(--ring-2); }
@@ -108,10 +150,22 @@ svg { flex: none; }
 main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .panel { display: flex; flex-direction: column; gap: 16px; }
 .panel[hidden] { display: none; }
-.panel.enter { animation: rise 0.28s ease-out; }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* entrances: what is in view when a tab opens rises in turn; what is below rises as it is scrolled to */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.65s var(--ease) var(--d, 0ms) backwards; }
+.rv-wait { opacity: 0; transform: translateY(18px); }
+.tiles.rise, .grid-split.rise, .grid-2.rise { animation: none; }
+.tiles.rise > *, .grid-split.rise > *, .grid-2.rise > * { animation: rise 0.65s var(--ease) backwards; animation-delay: calc(var(--d, 0ms) + var(--k, 0) * 75ms); }
+.hero.rise > * { animation: rise 0.7s var(--ease) backwards; animation-delay: calc(var(--d, 0ms) + 90ms + var(--k, 0) * 110ms); }
+.tiles > :nth-child(2), .grid-split > :nth-child(2), .grid-2 > :nth-child(2), .hero > :nth-child(2) { --k: 1; }
+.tiles > :nth-child(3) { --k: 2; }
+.tiles > :nth-child(4) { --k: 3; }
+.tiles > :nth-child(5) { --k: 4; }
+.tiles > :nth-child(6) { --k: 5; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 22px; }
-.section-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 0; line-height: 1.25; }
+.section-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 0; line-height: 1.25; display: flex; align-items: center; gap: 10px; }
+.section-head h2::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, var(--s1), var(--violet));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--s1) 45%, transparent); }
 .section-head p { margin: 3px 0 0; color: var(--ink-2); font-size: 14px; }
 .grid-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 1141px) { .grid-split > .sticky { position: sticky; top: 78px; } }
@@ -131,11 +185,30 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .hero { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--ring); box-shadow: var(--shadow);
   background: radial-gradient(130% 150% at 100% 0%, var(--hero-1), transparent 58%),
     radial-gradient(110% 130% at 0% 100%, var(--hero-2), transparent 62%), var(--surface);
-  padding: 26px 28px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; min-height: 230px; }
+  padding: 26px 28px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; min-height: 230px; isolation: isolate; }
+/* inside the hero two soft lights drift; a beam of light runs once round its edge when the tab opens
+   (and lap after lap under a mouse, from setupBeams), then rests as a lit edge at the top left */
+.hero::before { content: ""; position: absolute; inset: -30% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(38% 46% at 80% 20%, var(--hero-1), transparent 70%), radial-gradient(34% 44% at 16% 88%, var(--hero-2), transparent 70%);
+  animation: drift 24s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate3d(-3%, -2%, 0) rotate(-3deg); } to { transform: translate3d(3%, 3%, 0) rotate(3deg); } }
+@property --beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--beam), transparent 0deg 240deg, color-mix(in srgb, var(--s1) 85%, transparent) 300deg, var(--violet) 334deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  opacity: var(--beam-a); transition: opacity 0.4s; }
+.hero.rise::after { animation: beam 4.2s cubic-bezier(0.45, 0, 0.2, 1) 0.35s backwards; }
+@keyframes beam { from { --beam: 0deg; } to { --beam: 360deg; } }
+.hero:hover::after { opacity: 1; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
 .eyebrow svg { color: var(--s1); }
 .hero-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 10px 0 0; line-height: 1.25; }
 .hero-value { font-size: 56px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.04; margin: 10px 0 2px; }
+:root[data-theme="dark"] .hero-value { text-shadow: 0 0 34px color-mix(in srgb, var(--s1) 42%, transparent); }
+/* a figure counting up keeps its final width: its digits are all one width while it counts, narrowed to fit */
+.cnt { display: inline-block; white-space: nowrap; transform-origin: 0 50%; }
+.cnt.counting { font-variant-numeric: tabular-nums; }
 .hero-value .unit { font-size: 17px; font-weight: 550; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
 .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .hero-sub { margin: 14px 0 0; color: var(--ink-2); font-size: 14px; max-width: 60ch; }
@@ -180,10 +253,26 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .tile-label { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .tile-icon { width: 28px; height: 28px; border-radius: 9px; display: inline-grid; place-items: center; background: var(--accent-tint); color: var(--s1); flex: none; }
 .tile-value { font-size: 28px; font-weight: 720; letter-spacing: -0.025em; line-height: 1.15; }
+/* a live record's icon sends out a slow pulse */
+.tile.live .tile-icon { position: relative; isolation: isolate; }
+.tile.live .tile-icon::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--s1); pointer-events: none;
+  opacity: 0; animation: halo 2.8s cubic-bezier(0, 0, 0.2, 1) 1.2s infinite; }
+@keyframes halo { 0% { transform: scale(1); opacity: 0.32; } 80%, 100% { transform: scale(1.8); opacity: 0; } }
 .tile-value .unit { font-size: 14px; font-weight: 550; letter-spacing: 0; color: var(--ink-2); }
 .tile-delta { font-size: 13px; }
 .tile-foot { font-size: 13px; color: var(--ink-2); }
 .tile-spark { margin-top: auto; padding-top: 4px; }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .tile { background-image: var(--sheen); }
+/* with a mouse, a tile lifts and a soft light follows the pointer across it */
+@media (hover: hover) and (pointer: fine) {
+  .tile { position: relative; isolation: isolate; transition: transform 0.3s var(--ease), box-shadow 0.3s, border-color 0.3s; }
+  .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), var(--spot), transparent 72%); }
+  .tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--ring-2); }
+  .tile:hover::before { opacity: 1; }
+  .card { transition: border-color 0.25s; }
+  .card:hover { border-color: var(--ring-2); }
+}
 
 /* ------------------------------------------------------------ cards */
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; min-width: 0; }
@@ -341,6 +430,44 @@ tbody tr:hover > .heat-cell { background: inherit; }
 .seg-legend b { color: var(--ink); font-weight: 650; }
 .seg-legend .swatch { margin-right: 6px; position: relative; top: -1px; }
 
+/* ------------------------------------------------------------ motion in the charts */
+/* .anim: the chart is in view, so its marks play their entrance (once, and again for new data);
+   .idle: not yet in view, marks hidden; .still: the same data redrawn, no entrance */
+@keyframes draw { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes cell-in { from { opacity: 0; transform: scale(0.6); } }
+@keyframes tile-in { from { opacity: 0; transform: scale(0.82); } }
+.glow { stroke-opacity: var(--glow-a); }
+.glow.soft { stroke-opacity: calc(var(--glow-a) * 0.55); }
+.end-dot, .dot-pop, .beacon { transform-box: fill-box; transform-origin: center; }
+.bar-grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.bar-grow.neg { transform-origin: 50% 0; }
+.beacon { opacity: 0; animation: ping 2.4s cubic-bezier(0, 0, 0.2, 1) 1.6s infinite; }
+.anim .ln { animation: draw 1.7s var(--ease) backwards; }
+.anim .ar { animation: fade-in 1.4s ease-out 0.25s backwards; }
+.anim .end-dot { animation: pop 0.5s var(--ease) 1.1s backwards; }
+.anim .fade-t { animation: fade-in 0.6s ease-out 0.9s backwards; }
+.anim .bar-grow { animation: grow-y 0.75s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
+.anim .dot-pop { animation: pop 0.55s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 32ms + 0.1s); }
+.anim .tm-tile { animation: tile-in 0.6s var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 40) * 16ms); }
+.anim .heat td { animation: cell-in 0.5s var(--ease) backwards; animation-delay: calc(var(--w, 0) * 22ms); }
+.anim .track .bar { animation: grow-x 0.8s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms); transform-origin: 0 50%; }
+.anim .track .bar.neg { transform-origin: 100% 50%; }
+.anim .bar-val { animation: fade-in 0.4s ease-out backwards; animation-delay: calc(var(--i, 0) * 45ms + 0.5s); }
+.anim .dbar-fill { animation: grow-x 0.85s var(--ease) 0.1s backwards; transform-origin: 0 50%; }
+.anim .dbar-fill.neg { transform-origin: 100% 50%; }
+.anim .progress-fill { animation: grow-x 1.3s var(--ease) 0.25s backwards; transform-origin: 0 50%; }
+.idle .ln, .idle .ar, .idle .end-dot, .idle .fade-t, .idle .bar-grow, .idle .dot-pop, .idle .tm-tile, .idle .heat td,
+.idle .track .bar, .idle .bar-val, .idle .dbar-fill, .idle .progress-fill { opacity: 0; }
+.still .ln, .still .ar, .still .end-dot, .still .fade-t, .still .bar-grow, .still .dot-pop, .still .tm-tile, .still .heat td,
+.still .track .bar, .still .bar-val, .still .dbar-fill, .still .progress-fill { animation: none; }
+
+/* ------------------------------------------------------------ theme change: the new one opens out from the button */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
 /* ------------------------------------------------------------ loading */
 .skel { border-radius: 10px; background: linear-gradient(90deg, var(--wash) 25%, var(--wash-2) 37%, var(--wash) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
 @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
@@ -404,11 +531,18 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
   .search, .toolbar { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel.enter, .skel { animation: none; }
-  .tabs button, .tm-tile { transition: none; }
+  body::before, .hero::before, .hero::after, .skel, .beacon, .status.ok .dot::after, .fresh-m.ok .dot::after, .tile.live .tile-icon::before { animation: none; }
+  .tabs button, .tm-tile, .tab-thumb, .tile, .tile::before, .hero::after { transition: none; }
+  .tile:hover { transform: none; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .rv-wait, .idle * { opacity: 1 !important; transform: none !important; }
+  body::before, body::after, .hero::after { display: none; }
 }
 @media (forced-colors: active) {
   .dbar-fill, .progress-fill, .segbar span { background: CanvasText; }
+  body::before, body::after, .hero::before, .hero::after, .glow, .beacon { display: none; }
 }
 </style>
 </head>
@@ -922,14 +1056,156 @@ function applyTheme(choice) {
 }
 function setupTheme() {
   applyTheme(themeChoice());
-  $("theme-btn").addEventListener("click", () => {
+  $("theme-btn").addEventListener("click", (e) => {
     const next = THEMES[(THEMES.indexOf(themeChoice()) + 1) % THEMES.length];
-    try { if (next === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
-    applyTheme(next);
+    try { if (next === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", next); } catch (err) { /* private mode */ }
+    if (!document.startViewTransition || noMotion()) { applyTheme(next); return; }
+    // the new theme opens out in a circle from the button
+    const b = e.currentTarget.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    document.startViewTransition(() => applyTheme(next)).ready.then(() => {
+      document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 600, easing: "cubic-bezier(0.2, 0.75, 0.2, 1)", pseudoElement: "::view-transition-new(root)" });
+    }).catch(() => {});
   });
   if (darkQuery && darkQuery.addEventListener) {
     darkQuery.addEventListener("change", () => { if (themeChoice() === "auto") applyTheme("auto"); });
   }
+}
+
+// ---------------------------------------------------------------- motion
+// When a tab opens, what is in view rises in turn, and the rest rises as it is scrolled to (enter).
+// A chart plays its entrance the first time it is in view (playOnView): lines draw themselves, bars
+// grow, cells and dots pop in (the CSS under .anim); until then its marks are hidden (.idle). New data
+// plays it again, the same data redrawn does not (replayFor, and onWidth for a new width). Figures
+// count up to their value (countUp). With reduced motion nothing moves.
+const calm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+const noMotion = () => calm.matches || !window.IntersectionObserver;
+const waiting = new Map();
+let viewer = null, ready = false;
+function inView(el) {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight - 40;
+}
+// Runs fn once `el` is in view: now, or when it is scrolled to (or its tab opens).
+function onView(el, fn) {
+  if (inView(el)) { fn(); return; }
+  if (!viewer) {
+    viewer = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting || !waiting.has(e.target)) continue;
+        const fns = waiting.get(e.target);
+        waiting.delete(e.target);
+        viewer.unobserve(e.target);
+        for (const f of fns) f();
+      }
+    }, { rootMargin: "0px 0px -40px 0px" });
+  }
+  if (!waiting.has(el)) { waiting.set(el, []); viewer.observe(el); }
+  waiting.get(el).push(fn);
+}
+function forget(el) {
+  if (waiting.delete(el)) viewer.unobserve(el);
+}
+function playOnView(host) {
+  if (noMotion() || host.dataset.play) return;
+  host.dataset.play = "1";
+  if (!inView(host)) host.classList.add("idle");
+  onView(host, () => { host.classList.remove("idle"); host.classList.add("anim"); });
+}
+// A chart's new model plays the entrance again only when it shows other data than the last one.
+function replayFor(host, key) {
+  host.classList.toggle("still", host.dataset.shown === key);
+  host.dataset.shown = key;
+}
+function rise(el, delay) {
+  el.classList.remove("rv-wait", "rise");
+  el.style.setProperty("--d", delay + "ms");
+  void el.offsetWidth;
+  el.classList.add("rise");
+  el.dataset.seen = "1";
+}
+function enter(panel) {
+  if (noMotion() || !ready || panel.hidden) return;
+  let k = 0;
+  for (const el of panel.children) {
+    if (el.hidden || !el.getClientRects().length) continue;
+    if (inView(el)) { forget(el); rise(el, Math.min(k++, 6) * 80); }
+    else if (!el.dataset.seen && !waiting.has(el)) {
+      el.classList.add("rv-wait");
+      onView(el, () => rise(el, 0));
+    }
+  }
+  countIn(panel);
+}
+// Counts a figure up to its value: the element's first text, a number with an optional sign, ₹, %
+// or ×. It ends on the original text. Its box keeps the final width, so nothing beside it moves:
+// while it counts, its digits are all one width (so they do not jiggle) and narrowed to fit that box.
+const counting = new WeakMap();
+function countUp(el, ms = 1100) {
+  let box = el.querySelector(":scope > .cnt");
+  if (!box) {
+    const node = [...el.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim());
+    if (!node) return;
+    box = h("span", { class: "cnt" });
+    node.replaceWith(box);
+    box.append(node);
+  }
+  const text = box.dataset.text || box.textContent;
+  const m = /^([+\-−₹]*)(\d[\d,]*)(\.\d+)?([%×]?)$/.exec(text);
+  if (!m) return;
+  const [, pre, whole, frac = "", post] = m;
+  const target = Number(whole.replace(/,/g, "") + frac);
+  if (!(target > 0)) return;
+  const digits = frac ? frac.length - 1 : 0;
+  const nf = new Intl.NumberFormat("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: whole.includes(",") });
+  box.dataset.text = text;
+  box.classList.remove("counting");
+  box.style.width = box.style.transform = "";
+  box.textContent = text;
+  const wide = box.getBoundingClientRect().width;
+  box.classList.add("counting");
+  const even = box.getBoundingClientRect().width;
+  box.style.width = wide + "px";
+  if (even > wide) box.style.transform = `scaleX(${(wide / even).toFixed(4)})`;
+  const token = {};
+  counting.set(box, token);
+  let t0 = null;
+  const frame = (t) => {
+    if (counting.get(box) !== token || !box.isConnected) return;
+    if (t0 == null) t0 = t;
+    const p = Math.min(1, (t - t0) / ms), eased = 1 - Math.pow(1 - p, 4);
+    box.textContent = p < 1 ? pre + nf.format(target * eased) + post : text;
+    if (p < 1) requestAnimationFrame(frame);
+    else { box.style.width = box.style.transform = ""; box.classList.remove("counting"); }
+  };
+  box.textContent = pre + nf.format(0) + post;
+  requestAnimationFrame(frame);
+}
+// Under a mouse the light runs round a hero card lap after lap, and finishes its lap when the mouse
+// leaves. (The lap is a script animation of --beam on the card's ::after.)
+function setupBeams() {
+  if (noMotion()) return;
+  for (const hero of document.querySelectorAll(".hero")) {
+    let lap = null;
+    hero.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      if (lap && lap.playState === "running") { lap.effect.updateTiming({ iterations: Infinity }); return; }
+      // not while the opening run is still going round
+      if (hero.getAnimations({ subtree: true }).some((a) => a.animationName === "beam" && a.playState === "running")) return;
+      try {
+        lap = hero.animate({ "--beam": ["0deg", "360deg"] }, { duration: 3200, iterations: Infinity, pseudoElement: "::after" });
+      } catch (err) { lap = null; }
+    });
+    hero.addEventListener("pointerleave", () => {
+      if (!lap || lap.playState !== "running") return;
+      lap.effect.updateTiming({ iterations: Math.floor(lap.effect.getComputedTiming().currentIteration) + 1 });
+    });
+  }
+}
+function countIn(root) {
+  if (noMotion()) return;
+  for (const el of root.querySelectorAll(".hero-value, .tile-value, .hero-stats b")) onView(el, () => countUp(el));
 }
 
 // ---------------------------------------------------------------- tooltip
@@ -980,6 +1256,7 @@ function dataTable(host, columns, opts = {}) {
         onclick: () => {
           if (st.key === c.key) st.dir = -st.dir;
           else { st.key = c.key; st.dir = c.desc ? -1 : 1; }
+          host.classList.add("still");
           render();
         },
       }));
@@ -990,6 +1267,9 @@ function dataTable(host, columns, opts = {}) {
   const tbody = h("tbody");
   table.append(h("thead", null, headRow), tbody);
   host.replaceChildren(table);
+  // its data bars grow in when the table is first in view; sorting and filtering keep still
+  playOnView(host);
+  const calmly = (fn) => (...a) => { host.classList.add("still"); return fn(...a); };
   // in a scrolling box, fade the bottom edge while more rows are below it
   const tall = host.classList.contains("tall");
   const hint = () => host.classList.toggle("more", host.scrollHeight - host.scrollTop - host.clientHeight > 4);
@@ -1044,10 +1324,10 @@ function dataTable(host, columns, opts = {}) {
     if (opts.onRender) opts.onRender(rows.length, shown.length, st);
   }
   return {
-    set rows(v) { st.rows = v; render(); },
-    filter(text) { st.filter = text.trim(); render(); },
-    where(fn) { st.where = fn; render(); },
-    limit(n) { st.limit = n; render(); },
+    set rows(v) { st.rows = v; host.classList.remove("still"); render(); },
+    filter: calmly((text) => { st.filter = text.trim(); render(); }),
+    where: calmly((fn) => { st.where = fn; render(); }),
+    limit: calmly((n) => { st.limit = n; render(); }),
     state: st,
   };
 }
@@ -1059,7 +1339,7 @@ function dataBar(v, scale, text) {
   return h("span", { class: "dbar" }, h("span", { text: text != null ? text : pct(v) }),
     h("span", { class: "dbar-track", "aria-hidden": "true" },
       scale.lo < 0 ? h("span", { class: "dbar-zero", style: `left:${z}%` }) : null,
-      Number.isFinite(v) ? h("span", { class: "dbar-fill", style: `left:${Math.min(z, p)}%;width:${Math.max(Math.abs(p - z), 1.5)}%` }) : null));
+      Number.isFinite(v) ? h("span", { class: p < z ? "dbar-fill neg" : "dbar-fill", style: `left:${Math.min(z, p)}%;width:${Math.max(Math.abs(p - z), 1.5)}%` }) : null));
 }
 const tag = (kind, text) => h("span", { class: "tag " + kind }, kind === "up" || kind === "down" ? glyph(kind === "up") : null, text);
 const ACTION = {
@@ -1115,12 +1395,13 @@ function gradient(id, color, topOpacity, bottomOpacity) {
   g.append(a, b);
   return g;
 }
-// Keeps `draw` in step with the width of `host` (0 while it is hidden).
+// Keeps `draw` in step with the width of `host` (0 while it is hidden). Only the first draw plays
+// the entrance; one for a new width keeps still.
 function onWidth(host, draw) {
   let width = 0;
   new ResizeObserver(() => {
     const w = Math.round(host.clientWidth);
-    if (w && w !== width) { width = w; draw(w); }
+    if (w && w !== width) { host.classList.toggle("still", width > 0); width = w; draw(w); }
   }).observe(host);
 }
 
@@ -1130,10 +1411,15 @@ function onWidth(host, draw) {
 function lineChart(host, height) {
   const svgEl = s("svg", { role: "img", tabindex: "0" });
   host.replaceChildren(svgEl);
+  playOnView(host);
   const gid = uid("area");
   let model = null, width = 0, idx = null, geo = null;
 
-  function update(m) { model = m; idx = null; hideTip(); draw(); }
+  function update(m) {
+    const n = m.dates.length;
+    replayFor(host, [m.dates[0], m.dates[n - 1], n, m.scale, m.series.map((x) => x.key).join()].join("|"));
+    model = m; idx = null; hideTip(); draw();
+  }
   function draw() {
     svgEl.replaceChildren();
     if (!model || !width) return;
@@ -1212,11 +1498,14 @@ function lineChart(host, height) {
     }
     svgEl.append(grid);
 
-    // a soft wash under the series the chart is about
+    // a soft wash under the series the chart is about, and a glow under its line
     const filled = model.area && shown.find((x) => x.key === model.area);
     if (filled) {
       const defs = s("defs");
       defs.append(model.zeroTop ? gradient(gid, filled.color, 0.04, 0.2) : gradient(gid, filled.color, 0.2, 0.02));
+      const blur = s("filter", { id: gid + "-glow", filterUnits: "userSpaceOnUse", x: 0, y: 0, width, height: H });
+      blur.append(s("feGaussianBlur", { stdDeviation: 2.5 }));
+      defs.append(blur);
       svgEl.append(defs);
       const baseY = model.zeroTop ? Y(0) : top + ph;
       let d = "", seg = [];
@@ -1230,11 +1519,13 @@ function lineChart(host, height) {
         seg.push([X(T[i]).toFixed(1), Y(v).toFixed(1)]);
       }
       flush();
-      svgEl.append(s("path", { d, fill: `url(#${gid})`, stroke: "none" }));
+      svgEl.append(s("path", { d, fill: `url(#${gid})`, stroke: "none", class: "ar" }));
     }
 
+    // the lines draw themselves one after another (pathLength 1 lets the dash run the whole length)
     const lines = s("g");
-    for (const x of shown) {
+    const lineAttrs = { fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1 };
+    shown.forEach((x, k) => {
       let d = "", pen = false;
       for (let i = 0; i < n; i++) {
         const v = x.values[i];
@@ -1242,22 +1533,30 @@ function lineChart(host, height) {
         d += (pen ? "L" : "M") + X(T[i]).toFixed(1) + "," + Y(v).toFixed(1);
         pen = true;
       }
-      const p = s("path", { d, fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+      if (x === filled) {
+        const g = s("path", { ...lineAttrs, d, "stroke-width": 4, class: "ln glow soft", filter: `url(#${gid}-glow)` });
+        g.style.stroke = `var(${x.color})`;
+        g.style.animationDelay = k * 0.15 + "s";
+        lines.append(g);
+      }
+      const p = s("path", { ...lineAttrs, d, "stroke-width": 2, class: "ln" });
       p.style.stroke = `var(${x.color})`;
+      p.style.animationDelay = k * 0.15 + "s";
       lines.append(p);
-    }
+    });
     svgEl.append(lines);
 
     const dots = s("g");
-    for (const x of shown) {
+    shown.forEach((x, k) => {
       let i = n - 1;
       while (i >= 0 && !Number.isFinite(x.values[i])) i--;
-      if (i < 0) continue;
-      const c = s("circle", { cx: X(T[i]), cy: Y(x.values[i]), r: 4, "stroke-width": 2 });
+      if (i < 0) return;
+      const c = s("circle", { cx: X(T[i]), cy: Y(x.values[i]), r: 4, "stroke-width": 2, class: "end-dot" });
       c.style.fill = `var(${x.color})`;
       c.style.stroke = "var(--surface)";
+      c.style.animationDelay = 1.1 + k * 0.15 + "s";
       dots.append(c);
-    }
+    });
     svgEl.append(dots);
     if (ends.length) {
       ends.forEach((e) => { e.y = Y(e.v); });
@@ -1267,7 +1566,7 @@ function lineChart(host, height) {
       if (over > 0) ends.forEach((e) => { e.y -= over; });
       for (let k = ends.length - 2; k >= 0; k--) ends[k].y = Math.min(ends[k].y, ends[k + 1].y - 16);
       for (const e of ends) {
-        const tx = s("text", { x: left + pw + 10, y: e.y, dy: "0.32em", class: "end" });
+        const tx = s("text", { x: left + pw + 10, y: e.y, dy: "0.32em", class: "end fade-t" });
         const a = s("tspan"); a.textContent = e.text + " ";
         const b = s("tspan", { "font-weight": 650 }); b.textContent = e.val;
         b.style.fill = "var(--ink)";
@@ -1350,12 +1649,14 @@ function lineChart(host, height) {
 // a finger or the arrow keys: a hairline and a dot mark it, the tooltip gives its date and values
 // (beside the hairline, or under the chart with `under`), and `scrub` lets a hero card show it in its
 // heading (null when the readout goes away). Without `hover` it is decorative, as the numbers it
-// shows are written next to it.
+// shows are written next to it. A hero card's line (`hover.lead`) has a glow under it and a slow
+// pulse at its latest point.
 function sparkline(host, values, color, height, log, hover) {
   const svgEl = s("svg", hover ? { role: "img", tabindex: "0", "aria-label": hover.label || "" } : { "aria-hidden": "true", focusable: "false" });
   host.replaceChildren(svgEl);
+  playOnView(host);
   const gid = uid("spark");
-  const n = values.length, pad = 4;
+  const n = values.length, pad = 4, lead = !!(hover && hover.lead);
   let geo = null, idx = null;
   onWidth(host, (width) => {
     svgEl.replaceChildren();
@@ -1372,7 +1673,7 @@ function sparkline(host, values, color, height, log, hover) {
     svgEl.style.display = "block";
     svgEl.style.width = "100%";
     const defs = s("defs");
-    defs.append(gradient(gid, color, 0.22, 0.0));
+    defs.append(gradient(gid, color, lead ? 0.28 : 0.22, 0.0));
     let d = "", first = -1, last = -1;
     for (let i = 0; i < n; i++) {
       if (!Number.isFinite(values[i])) continue;
@@ -1381,14 +1682,30 @@ function sparkline(host, values, color, height, log, hover) {
       d += (d ? "L" : "M") + X(i).toFixed(1) + "," + Y(values[i]).toFixed(1);
     }
     if (first < 0) return;
-    const area = s("path", { d: `${d}L${X(last).toFixed(1)},${height}L${X(first).toFixed(1)},${height}Z`, fill: `url(#${gid})` });
-    const line = s("path", { d, fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+    const area = s("path", { d: `${d}L${X(last).toFixed(1)},${height}L${X(first).toFixed(1)},${height}Z`, fill: `url(#${gid})`, class: "ar" });
+    const stroke = { d, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1 };
+    const line = s("path", { ...stroke, "stroke-width": 2, class: "ln" });
     line.style.stroke = `var(${color})`;
-    const dot = s("circle", { cx: X(last), cy: Y(values[last]), r: 4, "stroke-width": 2 });
+    const dot = s("circle", { cx: X(last), cy: Y(values[last]), r: 4, "stroke-width": 2, class: "end-dot" });
     dot.style.fill = `var(${color})`;
     dot.style.stroke = "var(--surface)";
     const cross = s("g", { "pointer-events": "none" });
-    svgEl.append(defs, area, line, dot, cross);
+    svgEl.append(defs, area);
+    if (lead) {
+      const blur = s("filter", { id: gid + "-glow", filterUnits: "userSpaceOnUse", x: -12, y: -12, width: width + 24, height: height + 24 });
+      blur.append(s("feGaussianBlur", { stdDeviation: 3.5 }));
+      defs.append(blur);
+      const glow = s("path", { ...stroke, "stroke-width": 5, class: "ln glow", filter: `url(#${gid}-glow)` });
+      glow.style.stroke = `var(${color})`;
+      svgEl.append(glow);
+    }
+    svgEl.append(line);
+    if (lead) {
+      const beacon = s("circle", { cx: X(last), cy: Y(values[last]), r: 4, class: "beacon" });
+      beacon.style.fill = `var(${color})`;
+      svgEl.append(beacon);
+    }
+    svgEl.append(dot, cross);
     geo = { X, Y, width, cross, last };
     if (idx != null) show(idx);
   });
@@ -1461,6 +1778,7 @@ function heroSpark(host, head, g, height) {
   const at = g.hover.note === "close" ? "Close of " : "Open of ";
   sparkline(host, g.values, "--s1", height, g.log, {
     ...g.hover,
+    lead: true,
     scrub: (i) => {
       // the heading keeps its height, so the line does not move under the pointer
       head.style.minHeight = i == null ? "" : head.style.minHeight || head.offsetHeight + "px";
@@ -1475,8 +1793,12 @@ function heroSpark(host, head, g, height) {
 function columnChart(host, height) {
   const svgEl = s("svg", { role: "img", tabindex: "0" });
   host.replaceChildren(svgEl);
+  playOnView(host);
   let model = null, width = 0, idx = null, geo = null;
-  function update(m) { model = m; idx = null; hideTip(); draw(); }
+  function update(m) {
+    replayFor(host, m.cats.join() + "|" + m.series.map((x) => x.key).join());
+    model = m; idx = null; hideTip(); draw();
+  }
   const shownSeries = () => model.series.filter((x) => !model.hidden || !model.hidden.has(x.key));
   function bar(x, y, w, hgt, r, up) {
     if (up) return `M${x},${y + hgt}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hgt}Z`;
@@ -1537,8 +1859,10 @@ function columnChart(host, height) {
         const y = Y(v), hgt = Math.abs(y - y0);
         if (hgt < 0.5) return;
         const x = x0 + j * (bw + gap);
-        const p = s("path", { d: bar(x, Math.min(y, y0), bw, hgt, Math.min(4, bw / 2, hgt), v >= 0) });
+        // each column grows out of the zero line, year after year
+        const p = s("path", { d: bar(x, Math.min(y, y0), bw, hgt, Math.min(4, bw / 2, hgt), v >= 0), class: v >= 0 ? "bar-grow" : "bar-grow neg" });
         p.style.fill = `var(${sr.color})`;
+        p.style.setProperty("--i", i);
         g.append(p);
       });
     });
@@ -1594,8 +1918,10 @@ function columnChart(host, height) {
 function scatterChart(host, height) {
   const svgEl = s("svg", { role: "img", tabindex: "0" });
   host.replaceChildren(svgEl);
+  playOnView(host);
   let model = null, width = 0, idx = null, geo = null, order = [];
   function update(m) {
+    replayFor(host, m.label);
     model = m; idx = null; hideTip();
     order = m.points.map((p, i) => i).sort((a, b) => m.points[b].y - m.points[a].y);
     draw();
@@ -1649,11 +1975,13 @@ function scatterChart(host, height) {
     svgEl.append(grid);
     const g = s("g");
     const sorted = model.points.map((p, i) => [p, i]).sort((a, b) => (a[0].emph ? 1 : 0) - (b[0].emph ? 1 : 0));
+    let popped = 0;
     for (const [p] of sorted) {
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-      const c = s("circle", { cx: X(p.x), cy: Y(p.y), r: p.emph ? 6 : 5, "stroke-width": 2 });
+      const c = s("circle", { cx: X(p.x), cy: Y(p.y), r: p.emph ? 6 : 5, "stroke-width": 2, class: "dot-pop" });
       c.style.fill = `var(${p.color})`;
       c.style.stroke = "var(--surface)";
+      c.style.setProperty("--i", popped++);
       g.append(c);
     }
     svgEl.append(g);
@@ -1663,7 +1991,7 @@ function scatterChart(host, height) {
     for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 15) labels[i].y = labels[i - 1].y + 15;
     for (const l of labels) {
       const rightSide = l.x < left + pw * 0.62;
-      const tx = s("text", { x: l.x + (rightSide ? 10 : -10), y: l.y, dy: "0.32em", "text-anchor": rightSide ? "start" : "end", class: "pt" });
+      const tx = s("text", { x: l.x + (rightSide ? 10 : -10), y: l.y, dy: "0.32em", "text-anchor": rightSide ? "start" : "end", class: "pt fade-t" });
       tx.textContent = l.p.name;
       svgEl.append(tx);
     }
@@ -1754,14 +2082,18 @@ function heatTable(host, rows, caption) {
   table.append(h("thead", null, h("tr", null, h("th", { scope: "col", text: "" }),
     MON.map((m) => h("th", { scope: "col", text: m })), h("th", { scope: "col", class: "tot", text: "Year" }))));
   const body = h("tbody");
-  for (const r of rows.slice().reverse()) {
+  rows.slice().reverse().forEach((r, y) => {
     const tr = h("tr", null, h("th", { scope: "row", text: String(r.year) }));
     r.months.forEach((v) => tr.append(heatCell(v, 0.12)));
     tr.append(heatCell(r.total, 0.6, "tot"));
+    // the cells come in as a wave from the top left corner
+    [...tr.querySelectorAll("td")].forEach((td, x) => td.style.setProperty("--w", y + x));
     body.append(tr);
-  }
+  });
   table.append(body);
+  replayFor(host, caption + "|" + rows.map((r) => r.year).join());
   host.replaceChildren(table);
+  playOnView(host);
 }
 
 // Squarified treemap (Bruls, Huizing and van Wijk): rectangles close to squares, largest first.
@@ -1805,8 +2137,10 @@ function squarify(items, W, H, size) {
 function holdingsMap(host, height) {
   const box = h("div", { class: "treemap", tabindex: "0", role: "img" });
   host.replaceChildren(box);
+  playOnView(box);
   let items = [], width = 0, active = -1, tiles = [], cap = 0.1, label = "";
   function update(list, opts) {
+    replayFor(box, opts.label + "|" + list.length);
     items = list.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
     cap = opts.cap; label = opts.label; active = -1; hideTip(); draw();
   }
@@ -1821,7 +2155,7 @@ function holdingsMap(host, height) {
       const { cls, t } = heatClass(r.it.gain, cap);
       const el = h("div", {
         class: "tm-tile " + cls,
-        style: `left:${(r.x + 1).toFixed(1)}px;top:${(r.y + 1).toFixed(1)}px;width:${Math.max(0, r.w - 2).toFixed(1)}px;height:${Math.max(0, r.h - 2).toFixed(1)}px;--t:${t}%`,
+        style: `left:${(r.x + 1).toFixed(1)}px;top:${(r.y + 1).toFixed(1)}px;width:${Math.max(0, r.w - 2).toFixed(1)}px;height:${Math.max(0, r.h - 2).toFixed(1)}px;--t:${t}%;--i:${tiles.length}`,
       });
       if (r.w >= 56 && r.h >= 38) el.append(h("b", { text: r.it.label }), h("span", { text: pct(r.it.gain, 1, true) }));
       else if (r.w >= 38 && r.h >= 20) el.append(h("b", { text: r.it.label }));
@@ -2019,7 +2353,7 @@ function failed(host, what, err) {
   notice(host, "alert", `Could not load ${what}`, `${err.message || err}. The other tabs are not affected.`, true);
 }
 function tile({ icon: ic, label, value, unit, delta, foot, spark }) {
-  const el = h("div", { class: "tile" },
+  const el = h("div", { class: ic === "live" && spark ? "tile live" : "tile" },
     h("div", { class: "tile-label" }, ic ? h("span", { class: "tile-icon" }, icon(ic, 15)) : null, h("span", { text: label })),
     h("div", { class: "tile-value" }, value, unit ? h("span", { class: "unit", text: " " + unit }) : null),
     delta ? h("div", { class: "tile-delta" }, delta) : null,
@@ -2175,6 +2509,7 @@ function renderMomentum(d) {
       h("div", { class: "progress-fill", style: `width:${(done * 100).toFixed(1)}%` })),
     h("div", { class: "progress-ends" }, h("span", { text: `Book decided ${fmtDate(st.book_decided_on, "short")}` }),
       h("span", { text: `Today ${fmtDate(last, "short")}` }), h("span", { text: `Review ${fmtDate(review, "short")}` })));
+  playOnView($("w-progress"));
   $("w-trades-title").textContent = decidedToday ? "Decided today" : `If the month ended on ${fmtDate(last)}`;
   $("w-next").textContent = decidedToday
     ? "The book was decided at today's close and trades at the next open."
@@ -2918,6 +3253,8 @@ function renderLab(d) {
 
   function bars(rows) {
     const host = $("l-bars");
+    replayFor(host, rows.map((r) => r.strategy + r.cagr).join());
+    playOnView(host);
     const vals = rows.map((r) => num(r.cagr));
     let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
     const span = hi - lo || 0.01;
@@ -2933,11 +3270,11 @@ function renderLab(d) {
       list.append(h("li", { class: "ref-head", "aria-hidden": "true" }, h("span"),
         h("div", { class: "ref-label" }, h("span", { style: `left:${p}%;${anchor}`, text: `Equal weight ${pct(ref)}` }))));
     }
-    for (const r of rows) {
+    rows.forEach((r, i) => {
       const v = num(r.cagr), a = pos(Math.min(0, v)), b = pos(Math.max(0, v));
       const neg = v < 0;
-      const bar = h("span", { class: "bar", style: `left:${a}%;width:${Math.max(b - a, 0.3)}%;background:var(${colorOf(r.strategy)});border-radius:${neg ? "4px 0 0 4px" : "0 4px 4px 0"}` });
-      const label = h("span", { class: "bar-val", text: pct(v), style: neg ? `right:calc(${100 - a}% + 3px)` : `left:calc(${b}% + 3px)` });
+      const bar = h("span", { class: neg ? "bar neg" : "bar", style: `left:${a}%;width:${Math.max(b - a, 0.3)}%;background:var(${colorOf(r.strategy)});border-radius:${neg ? "4px 0 0 4px" : "0 4px 4px 0"};--i:${i}` });
+      const label = h("span", { class: "bar-val", text: pct(v), style: (neg ? `right:calc(${100 - a}% + 3px)` : `left:calc(${b}% + 3px)`) + `;--i:${i}` });
       const track = h("span", { class: "track" }, h("span", { class: "zero", style: `left:${pos(0)}%` }),
         ref != null ? h("span", { class: "ref", style: `left:${pos(ref)}%` }) : null, bar, label);
       const btn = h("button", {
@@ -2962,7 +3299,7 @@ function renderLab(d) {
       btn.addEventListener("blur", hideTip);
       btn.addEventListener("click", () => { pick(r.strategy); const again = [...$("l-bars").querySelectorAll(".bar-row")].find((x) => x.getAttribute("aria-pressed") === "true"); if (again) again.focus(); });
       list.append(h("li", null, btn));
-    }
+    });
     host.replaceChildren(list);
     const t = dataTable($("l-bars-twin"), [
       { key: "short", label: "Strategy", head: true, render: (r) => shortOf[r.strategy] },
@@ -3014,6 +3351,7 @@ function renderLab(d) {
           book && book.symbols && book.symbols.length <= 15 ? h("div", { class: "chips" }, book.symbols.map((x) => h("span", { class: "chip", text: x }))) : null)));
     const yardsticks = ["equal_weight", NIFTY].map((x) => ({ key: x, name: shortOf[x] || (x === NIFTY ? "NIFTY 50" : "Equal weight") }));
     if (win.cols[k]) heroSpark(spark, head, growthSpark(win, k, shortOf[k] || row.title, yardsticks), 92);
+    if (ready) countIn($("l-hero"));
   }
 
   function draw() {
@@ -3088,7 +3426,25 @@ function renderLab(d) {
 // ---------------------------------------------------------------- page
 function setupTabs() {
   const tabs = [...document.querySelectorAll('[role="tab"]')];
+  // a marker under the tabs glides to the picked one
+  const bar = tabs[0].parentElement;
+  const thumb = h("span", { class: "tab-thumb", "aria-hidden": "true" });
+  bar.prepend(thumb);
+  bar.classList.add("thumbed");
+  let placed = false;
+  function place(glide) {
+    const t = tabs.find((x) => x.getAttribute("aria-selected") === "true");
+    if (!t || !t.offsetWidth) return;
+    // it glides from one tab to the next, but appears in place the first time
+    thumb.classList.toggle("glide", glide && placed && !noMotion());
+    placed = true;
+    thumb.style.width = t.offsetWidth + "px";
+    thumb.style.height = t.offsetHeight + "px";
+    thumb.style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop}px)`;
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => place(false)).observe(bar);
   function select(name, focus) {
+    let entered = null;
     for (const t of tabs) {
       const on = t.id === "tab-" + name;
       const panel = $(t.getAttribute("aria-controls"));
@@ -3096,10 +3452,12 @@ function setupTabs() {
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
       panel.hidden = !on;
-      if (on && !was) { panel.classList.remove("enter"); void panel.offsetWidth; panel.classList.add("enter"); }
+      if (on && !was) entered = panel;
       if (on && focus) t.focus();
     }
+    place(true);
     hideTip();
+    if (entered) enter(entered);
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   }
   tabs.forEach((t, i) => {
@@ -3149,10 +3507,19 @@ function setStatus(kind, text, title) {
 async function main() {
   setupTheme();
   setupTabs();
+  setupBeams();
   // a tooltip from the pointer goes away on scroll; one that follows the keyboard stays
   window.addEventListener("scroll", () => {
     const a = document.activeElement;
     if (!(a && a.matches("svg[tabindex], .treemap, .bar-row"))) hideTip();
+  }, { passive: true });
+  // the light on a tile follows the pointer
+  document.addEventListener("pointermove", (e) => {
+    const t = e.pointerType === "mouse" && e.target.closest ? e.target.closest(".tile") : null;
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty("--mx", (e.clientX - r.left).toFixed(0) + "px");
+    t.style.setProperty("--my", (e.clientY - r.top).toFixed(0) + "px");
   }, { passive: true });
   const files = {
     wStatus: ["wide/status.json", "json"], wBoard: ["wide/leaderboard.csv"], wBook: ["wide/book.csv"],
@@ -3222,6 +3589,10 @@ async function main() {
   else {
     try { renderLab(d); } catch (e) { failed($("panel-lab"), "the lab section", e); console.error(e); }
   }
+  // everything is drawn: the open tab makes its entrance
+  ready = true;
+  const open = document.querySelector('.panel:not([hidden])');
+  if (open) enter(open);
 }
 main();
 </script>

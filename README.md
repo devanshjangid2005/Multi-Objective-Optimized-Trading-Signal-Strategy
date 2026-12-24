@@ -679,10 +679,14 @@ warns if the daily job has stopped), and sets the theme: light, dark or the devi
   leaderboard, a chart of each strategy's return against its worst fall, growth of ₹1 against equal
   weight and the index, and the day's ranking of the 50 members.
 
-![The dashboard on 15 December 2026](results/dashboard.png)
+![The dashboard on 24 December 2026](results/dashboard.png)
 
 Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
 shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
+Each tab builds itself as it opens: the cards rise in turn, the headline figures count up to their
+values, the lines draw themselves and the bars and heatmap cells grow in, and what is further down
+does the same as it is scrolled to. On a device set to reduce motion, everything is there at once
+and nothing moves.
 It is one static file, [`dashboard/index.html`](dashboard/index.html), with no libraries: the
 browser reads the CSV and JSON files of the daily branch and draws every chart and table from them,
 at any screen size. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes the page
