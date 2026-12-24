@@ -143,6 +143,12 @@ svg { flex: none; }
   background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
 .icon-btn:hover { background: var(--surface-2); border-color: var(--ring-2); }
 .fresh-m { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); margin: 14px 0 12px; }
+/* the pill gives way before the bar would overflow: shorter words, then an ellipsis, then (below 1100 px) the line under the bar */
+.tools { min-width: 0; }
+.status { min-width: 0; }
+#status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1220px) { .tabs .long { display: none; } .tabs .short { display: inline; } }
+@media (max-width: 1100px) { .status { display: none; } .fresh-m { display: flex; } }
 .banner { max-width: 1200px; margin: 14px auto 0; padding: 0 24px; }
 .banner div { padding: 10px 14px; border: 1px solid var(--ring); border-left: 4px solid var(--warn); border-radius: 12px; background: var(--surface); font-size: 14px; }
 
@@ -398,6 +404,69 @@ td.wrapcell, th.wrapcell { white-space: normal; min-width: 11ch; max-width: 20ch
 .strip-read b { color: var(--ink); font-weight: 620; }
 .strip-ch { display: inline-flex; align-items: center; gap: 6px; }
 .strip-reset { flex: none; }
+
+/* the day's moves: a strip under the bar runs through the open tab's stocks (two copies, so it loops) */
+.tape { border-bottom: 1px solid var(--ring); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.tape[hidden] { display: none; }
+.tape-in { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 42px; display: flex; align-items: center; gap: 6px; }
+.tape-label { flex: none; display: inline-flex; align-items: center; gap: 7px; padding-right: 12px; border-right: 1px solid var(--ring);
+  font-size: 12.5px; color: var(--ink-2); white-space: nowrap; transition: opacity 0.18s; }
+.tape-label svg { color: var(--s1); }
+.tape-label b { color: var(--ink); font-weight: 650; }
+.tape-label .short { display: none; }
+.tape-view { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; align-items: center; overflow: hidden; transition: opacity 0.18s;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+.tape.swap .tape-view, .tape.swap .tape-label { opacity: 0; }
+.tape-run { display: flex; width: max-content; animation: tape var(--tape-time, 90s) linear infinite; will-change: transform; }
+@keyframes tape { to { transform: translate3d(-50%, 0, 0); } }
+.tape-list { display: flex; margin: 0; padding: 0; list-style: none; }
+.tick { display: inline-flex; align-items: center; gap: 8px; margin: 0 3px; padding: 4px 10px; border-radius: 9px; font-size: 13px;
+  color: var(--ink-2); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tick b { color: var(--ink); font-weight: 650; letter-spacing: 0.01em; font-variant-numeric: normal; }
+.tick .chg { padding: 2px 8px; font-size: 12.5px; }
+.tick:hover { background: var(--wash); }
+.tick:focus-visible { outline-offset: -2px; }
+.tape-view:hover .tape-run, .tape.held .tape-run, .tape.paused .tape-run, .tape.off .tape-run { animation-play-state: paused; }
+.tape.static .tape-run { animation: none; }
+.tape.static .tape-list + .tape-list { display: none; }
+.tape.static .tape-view { overflow-x: auto; scrollbar-width: none; }
+.tape.static .tape-view::-webkit-scrollbar { display: none; }
+.tape-btn { flex: none; width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 9px; border: 1px solid transparent;
+  background: none; color: var(--ink-2); cursor: pointer; padding: 0; }
+.tape-btn:hover { background: var(--wash); color: var(--ink); border-color: var(--ring); }
+.tape-btn[hidden] { display: none; }
+.status .link-btn, .fresh-m .link-btn { flex: none; appearance: none; border: 0; background: none; padding: 0; color: var(--s1); font-weight: 650; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, var(--s1) 45%, transparent); }
+.status.fresh, .fresh-m.fresh { color: var(--ink); }
+.status.fresh { border-color: color-mix(in srgb, var(--s1) 50%, var(--ring)); background: var(--accent-solid); }
+.status.fresh .dot, .fresh-m.fresh .dot { background: var(--s1); box-shadow: 0 0 0 3px var(--accent-tint); }
+
+/* the day's biggest moves among the 200 */
+.mv-avgs { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.mv-avg { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-size: 12.5px; color: var(--ink-2); }
+.breadth { margin-top: 16px; }
+.breadth .segbar { height: 10px; margin-top: 0; }
+.breadth .seg-legend { margin-top: 8px; }
+.movers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; margin-top: 18px; }
+.mv-head { margin: 0 0 2px; font-size: 13px; font-weight: 650; color: var(--ink-2); display: flex; align-items: center; gap: 7px; }
+.mv-list { list-style: none; margin: 0; padding: 0; }
+.mv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 0.75fr) 86px; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--ring); }
+.mv:first-child { border-top: 0; }
+.mv-id { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.mv-id .sym { font-weight: 650; }
+.mv-id .small { flex: 1 1 100%; min-width: 0; color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-id .tag { font-size: 11.5px; padding: 1px 7px; }
+.mv-track { position: relative; height: 8px; border-radius: 4px; background: var(--wash-2); }
+.mv-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transform-origin: 0 50%; }
+.mv-fill.up { background: var(--gain); }
+.mv-fill.down { background: var(--loss); }
+.mv-val { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mv-val b { font-weight: 650; }
+.mv-val .small { color: var(--ink-2); font-size: 12px; }
+.anim .mv-fill { animation: grow-x 0.8s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+.idle .mv-fill { transform: scaleX(0); }
+.still .mv-fill { animation: none; }
 .tip { position: absolute; z-index: 50; pointer-events: none; background: var(--raise); color: var(--ink); border: 1px solid var(--ring-2); border-radius: 12px;
   box-shadow: var(--shadow-pop); padding: 10px 12px; font-size: 13px; min-width: 180px; max-width: 310px; }
 .tip .t-head { font-weight: 650; margin-bottom: 6px; }
@@ -663,6 +732,15 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
   .dbar-track { width: 36px; }
   input[type="search"] { width: 100%; }
   .search, .toolbar { width: 100%; }
+  .tape-in { height: 38px; padding: 0 6px 0 14px; gap: 4px; }
+  .tape-label { padding-right: 8px; }
+  .tape-label .long { display: none; }
+  .tape-label .short { display: inline; }
+  .movers { grid-template-columns: minmax(0, 1fr); }
+  .mv { grid-template-columns: minmax(0, 1fr) 56px 82px; gap: 10px; }
+}
+@media (max-width: 360px) {
+  .tabs button { gap: 4px; padding: 8px 3px; font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   body::before, .hero::before, .hero::after, .skel, .beacon, .status.ok .dot::after, .fresh-m.ok .dot::after, .tile.live .tile-icon::before { animation: none; }
@@ -670,12 +748,15 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
   .sheet-mini, a.sym { transition: none; }
   .tabs button, .tm-tile, .tab-thumb, .tile, .tile::before, .hero::after { transition: none; }
   .tile:hover { transform: none; }
+  .tape-run, .tape-label, .tape-view { animation: none; transition: none; }
+  .tape-list + .tape-list { display: none; }
+  .tape-view { overflow-x: auto; scrollbar-width: none; }
 }
 @media print {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rv-wait, .idle * { opacity: 1 !important; transform: none !important; }
   body::before, body::after, .hero::after, .st-hero::after { display: none; }
-  .strip { display: none; }
+  .strip, .tape { display: none; }
 }
 @media (forced-colors: active) {
   .dbar-fill, .progress-fill, .segbar span { background: CanvasText; }
@@ -715,6 +796,13 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     </div>
   </div>
 </header>
+<section class="tape" id="tape" aria-labelledby="tape-label">
+  <div class="tape-in">
+    <span class="tape-label" id="tape-label"><span class="skel" style="width:150px;height:14px"></span></span>
+    <div class="tape-view" id="tape-view"><span class="skel" style="width:100%;height:14px"></span></div>
+    <button type="button" class="tape-btn" id="tape-btn" hidden></button>
+  </div>
+</section>
 <div class="banner" id="stale" hidden></div>
 
 <main id="main" class="wrap">
@@ -743,6 +831,14 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
         <div id="w-trades"></div>
       </article>
     </div>
+    <article class="card" id="w-movers-card" hidden>
+      <div class="card-head">
+        <div><h3 class="card-title" id="w-movers-title">The day's biggest moves</h3><p class="card-sub" id="w-movers-sub"></p></div>
+        <div class="mv-avgs" id="w-movers-avg"></div>
+      </div>
+      <div id="w-breadth"></div>
+      <div class="movers" id="w-movers"></div>
+    </article>
     <article class="card">
       <div class="card-head">
         <div><h3 class="card-title">Ranking of the 200 most traded stocks</h3>
@@ -1017,7 +1113,7 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     <div>
       <h4>Code and method</h4>
       <p><a href="https://github.com/devanshjangid2005/Multi-Objective-Optimized-Trading-Signal-Strategy">Multi-Objective Optimized Trading Signal Strategy</a> on GitHub<span id="commit"></span>.</p>
-      <p>The daily job rebuilds these files every weekday evening after NSE publishes the day's prices.</p>
+      <p>The daily job rebuilds these files every weekday evening after NSE publishes the day's prices.<span id="rebuilt"></span></p>
     </div>
   </div>
 </footer>
@@ -1135,6 +1231,8 @@ const ICONS = {
   left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+  play: '<path d="M8.5 6.2v11.6a.6.6 0 0 0 .9.5l9.3-5.8a.6.6 0 0 0 0-1L9.4 5.7a.6.6 0 0 0-.9.5z"/>',
 };
 function icon(name, size = 16) {
   const svg = s("svg", {
@@ -4063,6 +4161,154 @@ const yearColumn = () => ({
   title: "The closing price over the past year; sorts by the change over the year",
 });
 
+// ---------------------------------------------------------------- the day's moves
+// The latest close and the move on the day of a stock that traded on the last day of the price file
+// (adjusted closes, so a dividend or a split is not a move). The close is the paper files' exact one
+// where they have it.
+function dayMove(sym) {
+  const P = stocks.prices, v = P && P.cols[sym];
+  if (!v) return null;
+  const last = v.length - 1, prev = lastValue(v, last - 1);
+  if (!Number.isFinite(v[last]) || prev < 0) return null;
+  const d = DATA || {}, st = d.wStatus || {};
+  const row = P.dates[last] === st.data_last_day ? [...(d.pHoldings || []), ...(d.mHoldings || [])].find((r) => r.symbol === sym) : null;
+  const exact = row ? num(row.close) : NaN;
+  return { close: Number.isFinite(exact) ? exact : v[last], move: v[last] / v[prev] - 1 };
+}
+
+// A strip under the bar runs through the open tab's stocks (the momentum book, the paper account's
+// holdings, the ML book or the NIFTY 50), each with its latest close and its move on the day, and
+// links to their pages. It holds still under the pointer or a finger and while out of view, and for
+// good with its button (remembered) or with reduced motion; with the keyboard in it, it stands and
+// scrolls instead, so the stock in focus is always in view.
+const tape = { tab: "momentum", key: null, focus: false, few: false };
+function tapeList(tab) {
+  const d = DATA || {}, syms = (rows) => (rows || []).map((r) => r.symbol);
+  if (tab === "paper" && d.pHoldings && d.pHoldings.length) return { name: "Paper account", short: "Paper", syms: syms(d.pHoldings) };
+  if (tab === "ml" && d.mBook && d.mBook.length) return { name: "ML book", short: "ML book", syms: syms(d.mBook) };
+  if (tab === "lab" && d.lRank && d.lRank.length) {
+    return { name: "NIFTY 50", short: "NIFTY 50", syms: syms([...d.lRank].sort((a, b) => num(a.model_rank) - num(b.model_rank))) };
+  }
+  return d.wBook && d.wBook.length ? { name: "Momentum book", short: "Book", syms: syms(d.wBook) } : null;
+}
+function tapeTab(name) {
+  tape.tab = name;
+  if (stocks.prices && DATA) drawTape(true);
+}
+function settleTape() {
+  const box = $("tape");
+  box.classList.toggle("static", calm.matches || tape.focus || tape.few);
+  $("tape-btn").hidden = calm.matches || tape.few;
+}
+function drawTape(fade) {
+  const box = $("tape"), view = $("tape-view"), label = $("tape-label");
+  const P = stocks.prices, list = P && DATA ? tapeList(tape.tab) : null;
+  const items = list ? list.syms.map((sym) => ({ sym, m: dayMove(sym) })).filter((x) => x.m) : [];
+  if (items.length < 5) { box.hidden = true; tape.key = null; return; }
+  const day = P.dates[P.dates.length - 1], tab = tape.tab;
+  const key = [tab, day, ...items.map((x) => x.sym)].join();
+  if (key === tape.key) return;
+  tape.key = key;
+  const fill = () => {
+    box.hidden = false;
+    label.replaceChildren(icon("live", 15), h("b", null, h("span", { class: "long", text: list.name }), h("span", { class: "short", text: list.short })),
+      h("span", null, h("span", { class: "long", text: `${fmtDate(day, "short")} close` }), h("span", { class: "short", text: fmtDate(day, "short") })));
+    const copy = (hide) => h("ul", { class: "tape-list", "aria-hidden": hide ? "true" : null },
+      items.map(({ sym, m }) => h("li", null,
+        h("a", { class: "tick", href: `#${tab}/${encodeURIComponent(sym)}`, "data-stock": sym, tabindex: hide ? "-1" : null },
+          h("b", { text: sym }), h("span", { text: rs2(m.close) }), chg(m.move >= 0, pct(m.move, 2, true))))));
+    const run = h("div", { class: "tape-run" }, copy(false), copy(true));
+    view.replaceChildren(run);
+    // a steady pace, about 40 pixels a second, whatever the number of stocks; too few to fill the strip just stand
+    const width = run.firstChild.getBoundingClientRect().width;
+    run.style.setProperty("--tape-time", (width / 40).toFixed(1) + "s");
+    tape.few = width <= view.clientWidth;
+    settleTape();
+  };
+  if (fade && !noMotion() && !box.hidden) {
+    box.classList.add("swap");
+    setTimeout(() => { if (tape.key === key) fill(); box.classList.remove("swap"); }, 180);
+  } else fill();
+}
+function setupTape() {
+  const box = $("tape"), btn = $("tape-btn");
+  let paused = false;
+  try { paused = localStorage.getItem("tape") === "paused"; } catch (e) { /* private mode */ }
+  const show = () => {
+    box.classList.toggle("paused", paused);
+    btn.replaceChildren(icon(paused ? "play" : "pause", 15));
+    btn.setAttribute("aria-label", paused ? "Run the strip of the day's moves again" : "Stop the strip of the day's moves");
+    btn.title = paused ? "Run the strip again" : "Stop the strip";
+  };
+  btn.addEventListener("click", () => {
+    paused = !paused;
+    try { localStorage.setItem("tape", paused ? "paused" : ""); } catch (e) { /* private mode */ }
+    show();
+  });
+  show();
+  // the keyboard: stand and scroll; a click with the mouse lands where it is aimed (the strip holds under the pointer)
+  box.addEventListener("focusin", (e) => {
+    if (!e.target.classList.contains("tick") || !e.target.matches(":focus-visible")) return;
+    tape.focus = true;
+    settleTape();
+    e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+  box.addEventListener("focusout", (e) => {
+    if (box.contains(e.relatedTarget)) return;
+    tape.focus = false;
+    settleTape();
+  });
+  box.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") box.classList.add("held"); });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(type, () => box.classList.remove("held"));
+  if (window.IntersectionObserver) new IntersectionObserver(([e]) => box.classList.toggle("off", !e.isIntersecting)).observe(box);
+  if (calm.addEventListener) calm.addEventListener("change", settleTape);
+}
+
+// The day's biggest moves among the 200 most traded stocks: how many rose and fell, the book's average
+// move against theirs, and the five biggest gains and falls.
+function drawMovers() {
+  const card = $("w-movers-card"), d = DATA || {}, P = stocks.prices;
+  if (!card || !P || !d.wRank || P.dates.length < 2) return;
+  const rows = d.wRank.map((r) => ({ symbol: r.symbol, ...dayMove(r.symbol) })).filter((r) => Number.isFinite(r.move));
+  if (rows.length < 20) return;
+  const day = P.dates[P.dates.length - 1], prev = P.dates[P.dates.length - 2];
+  const up = rows.filter((r) => r.move > 0).length, down = rows.filter((r) => r.move < 0).length, flat = rows.length - up - down;
+  const sorted = [...rows].sort((a, b) => b.move - a.move);
+  const gains = sorted.slice(0, 5).filter((r) => r.move > 0), falls = sorted.slice(-5).reverse().filter((r) => r.move < 0);
+  const big = Math.max(1e-4, ...[...gains, ...falls].map((r) => Math.abs(r.move)));
+  const inBook = new Set((d.wBook || []).map((r) => r.symbol));
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const book = [...inBook].map(dayMove).filter(Boolean).map((m) => m.move);
+
+  $("w-movers-title").textContent = `The biggest moves on ${fmtDate(day, "short")}`;
+  $("w-movers-sub").textContent = `Among the ${rows.length} most traded stocks, from the close of ${fmtDate(prev, "short")}. ` +
+    "Adjusted for dividends and splits, so only real moves count.";
+  const avg = (text, x) => h("div", { class: "mv-avg" }, h("span", { text }), chg(x >= 0, pct(x, 2, true)));
+  $("w-movers-avg").replaceChildren(book.length ? avg("The book, on average", mean(book)) : "", avg(`All ${rows.length}, on average`, mean(rows.map((r) => r.move))));
+  const part = (n, color, word) => (n ? h("span", { style: `flex:${n} 1 0;background:var(${color})`, title: `${n} ${word}` }) : null);
+  const key = (n, color, word) => h("span", null, h("span", { class: "swatch box", style: `background:var(${color})` }), h("b", { text: String(n) }), ` ${word}`);
+  $("w-breadth").replaceChildren(h("div", { class: "breadth" },
+    h("div", { class: "segbar", role: "img", "aria-label": `${up} rose, ${flat} did not move and ${down} fell` },
+      part(up, "--gain", "rose"), part(flat, "--axis", "did not move"), part(down, "--loss", "fell")),
+    h("div", { class: "seg-legend" }, key(up, "--gain", "rose"), flat ? key(flat, "--axis", "did not move") : null, key(down, "--loss", "fell"))));
+  const row = (r, i) => {
+    const named = stocks.names.get(r.symbol) || {};
+    return h("li", { class: "mv", style: `--i:${i}` },
+      h("span", { class: "mv-id" }, stockLink(r.symbol, "momentum"), inBook.has(r.symbol) ? tag("accent", "In the book") : null,
+        named.name ? h("span", { class: "small", text: named.name, title: named.name }) : null),
+      h("span", { class: "mv-track", "aria-hidden": "true" },
+        h("span", { class: "mv-fill " + (r.move >= 0 ? "up" : "down"), style: `width:${Math.max(2, (Math.abs(r.move) / big) * 100).toFixed(1)}%` })),
+      h("span", { class: "mv-val" }, h("b", { text: pct(r.move, 2, true) }), h("span", { class: "small", text: rs2(r.close) })));
+  };
+  const column = (title, isUp, list) => h("section", null, h("h4", { class: "mv-head" }, glyph(isUp), title),
+    list.length ? h("ul", { class: "mv-list" }, list.map(row)) : h("p", { class: "note", text: isUp ? "None rose." : "None fell." }));
+  $("w-movers").replaceChildren(column("Biggest gains", true, gains), column("Biggest falls", false, falls));
+  const was = card.hidden;
+  card.hidden = false;
+  playOnView(card);
+  if (was && ready && !noMotion() && !card.dataset.seen && !inView(card)) { card.classList.add("rv-wait"); onView(card, () => rise(card, 0)); }
+}
+
 // Ranks at each month end, rank 1 at the top on a square-root scale, so the top 60, where the book's
 // choices are made, gets room: the bands of the top TOP and the top KEEP behind, a line per ranking
 // with a dot a month (filled while that book held the stock), and a readout of each month.
@@ -4595,6 +4841,7 @@ function setupTabs() {
     hideTip();
     if (entered) enter(entered);
     if (location.hash !== "#" + name && !location.hash.startsWith("#" + name + "/")) history.replaceState(null, "", "#" + name);
+    tapeTab(name);
   }
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => select(t.id.slice(4)));
@@ -4618,17 +4865,122 @@ function setupTabs() {
   pick();
 }
 
-// Trading days with no file yet, counting each weekday after `last` whose files
+// ---------------------------------------------------------------- the market's hours
+// NSE's trading holidays that fall on weekdays, from the exchange's circulars NSE/FAOP/71777 (2026)
+// and NSE/CMTR/78111 (2027). It publishes each year's list in December; until a year's list is
+// added here, every weekday of that year counts as a trading day.
+const HOLIDAYS = {
+  "2026-01-26": "Republic Day", "2026-03-03": "Holi", "2026-03-26": "Ram Navami", "2026-03-31": "Mahavir Jayanti",
+  "2026-04-03": "Good Friday", "2026-04-14": "Ambedkar Jayanti", "2026-05-01": "Maharashtra Day", "2026-05-28": "Bakri Id",
+  "2026-06-26": "Muharram", "2026-09-14": "Ganesh Chaturthi", "2026-10-02": "Gandhi Jayanti", "2026-10-20": "Dussehra",
+  "2026-11-10": "Diwali Balipratipada", "2026-11-24": "Guru Nanak Jayanti", "2026-12-25": "Christmas",
+  "2027-01-26": "Republic Day", "2027-03-10": "Id-ul-Fitr", "2027-03-22": "Holi", "2027-03-26": "Good Friday",
+  "2027-04-14": "Ambedkar Jayanti", "2027-04-15": "Ram Navami", "2027-04-19": "Mahavir Jayanti", "2027-05-17": "Bakri Id",
+  "2027-06-16": "Muharram", "2027-10-29": "Diwali Laxmi Pujan",
+};
+// Minutes after midnight IST: the pre-open, the open and the close, and when the day's files are
+// out if GitHub starts the daily job on time (it is set for 7:10 PM).
+const PRE_OPEN = 540, OPENS = 555, CLOSES = 930, DUE = 1170;
+const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
+const shiftDay = (d, n) => isoDay(dayTime(d) + n * 864e5);
+const tradingDay = (d) => { const wd = new Date(dayTime(d)).getUTCDay(); return wd > 0 && wd < 6 && !HOLIDAYS[d]; };
+function nextTradingDay(d, step = 1) {
+  let x = shiftDay(d, step);
+  while (!tradingDay(x)) x = shiftDay(x, step);
+  return x;
+}
+function istNow() {
+  const t = Date.now() + 5.5 * 3600e3, at = new Date(t);
+  return { day: isoDay(t), min: at.getUTCHours() * 60 + at.getUTCMinutes() };
+}
+const waitText = (min) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ""}` : `${Math.max(1, min)}m`);
+
+// Where the market is now, and when the next numbers are due, given the last day in the files:
+// {phase: open | pre | closed, words, short, title, waiting (a closed day's numbers are overdue)}.
+function marketNow(last) {
+  const { day, min } = istNow();
+  const today = tradingDay(day);
+  const phase = today && min >= OPENS && min < CLOSES ? "open" : today && min >= PRE_OPEN && min < OPENS ? "pre" : "closed";
+  // the trading day whose numbers come next: a closed day still missing, else today, else the next one
+  const lastClosed = today && min >= CLOSES ? day : nextTradingDay(day, -1);
+  const next = last && last < lastClosed ? lastClosed : today && !(last >= day) ? day : nextTradingDay(day);
+  const dueIn = Math.round((dayTime(next) - dayTime(day)) / 6e4) + DUE - min;
+  const closed = next < day || (next === day && min >= CLOSES);
+  const waiting = closed && dueIn <= 0;
+  // the words are kept short enough for the pill in the bar
+  const open = today && min < OPENS ? day : nextTradingDay(day);
+  const openWords = open === day ? "today" : open === shiftDay(day, 1) ? "tomorrow" : `${WEEKDAY[new Date(dayTime(open)).getUTCDay()]} ${fmtDate(open, "short")}`;
+  let words;
+  if (waiting) words = `${phase === "open" ? "Market open" : phase === "pre" ? "Pre-open" : "Market closed"} · ${next === day ? "today's" : fmtDate(next, "short")} update due`;
+  else if (phase === "open") words = `Market open · update in ${waitText(dueIn)}`;
+  else if (phase === "pre") words = `Pre-open · opens in ${waitText(OPENS - min)}`;
+  else if (closed) words = `Market closed · update in ${waitText(dueIn)}`;
+  else if (open === day) words = `Market opens in ${waitText(OPENS - min)}`;
+  else if (HOLIDAYS[day]) {
+    words = `Closed for ${HOLIDAYS[day]}`;
+    const more = ` · opens ${openWords.replace(/ \d.*$/, "")}`;
+    if ((words + more).length <= 35) words += more;
+  } else words = `Market closed · opens ${openWords}`;
+  const when = /^(today|tomorrow)$/.test(openWords) ? openWords : `on ${openWords}`;
+  const title = "NSE trades from 9:15 AM to 3:30 PM IST on weekdays that are not exchange holidays" +
+    `${HOLIDAYS[day] ? `; today is ${HOLIDAYS[day]}` : ""}${phase === "closed" ? `. It opens ${when} at 9:15 AM` : ""}. ` +
+    "The daily job is set for 7:10 PM IST and its numbers are out by about 7:30 PM, but GitHub often starts it later, at times after midnight.";
+  return { phase, words, title, waiting };
+}
+
+// The pill in the bar (and its line on phones) says where the market is and counts down to the next
+// numbers. Once they are overdue it looks for them every five minutes while the page is in front,
+// and offers to show them when they are out.
+const market = { last: null, behind: 0, more: "", fresh: null, looked: 0 };
+function showMarket() {
+  const m = marketNow(market.last);
+  const kind = market.fresh ? "fresh" : market.behind >= 2 ? "stale" : m.phase === "closed" ? "" : "ok";
+  for (const [box, label, phone] of [[$("status"), $("status-text"), false], [$("fresh-m"), $("fresh-m-text"), true]]) {
+    box.classList.remove("ok", "stale", "fresh");
+    if (kind) box.classList.add(kind);
+    // the button sits beside the words, so a short pill cuts the words, never the button
+    let btn = box.querySelector(".link-btn");
+    if (market.fresh) {
+      label.textContent = "New numbers are out ·";
+      if (!btn) box.append(h("button", { type: "button", class: "link-btn", text: "Show them", onclick: () => location.reload() }));
+    } else {
+      if (btn) btn.remove();
+      label.textContent = phone && market.last ? `${m.words} · prices to ${fmtDate(market.last, "short")}` : m.words;
+    }
+    box.title = market.fresh ? `The numbers for ${fmtDate(market.fresh)} are out: show them to load the page again.` : m.title + market.more;
+  }
+  return m;
+}
+async function lookForNew() {
+  market.looked = Date.now();
+  try {
+    const st = await fetchFile("wide/status.json", "json");
+    if (st.data_last_day && market.last && st.data_last_day > market.last) { market.fresh = st.data_last_day; showMarket(); }
+  } catch (e) { /* offline, or mid-deploy: the next look tries again */ }
+}
+function startMarket(last, behind, more) {
+  Object.assign(market, { last, behind, more, looked: Date.now() });
+  const tick = () => {
+    const m = showMarket();
+    if (m.waiting && !market.fresh && !document.hidden && Date.now() - market.looked >= 5 * 60e3 - 1e3) lookForNew();
+    setTimeout(tick, 60e3 - (Date.now() % 60e3) + 250);
+  };
+  tick();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    const m = showMarket();
+    if (m.waiting && !market.fresh && Date.now() - market.looked > 60e3) lookForNew();
+  });
+}
+
+// Trading days with no file yet, counting each trading day after `last` whose files
 // should be out by now (the job publishes around 7:30 PM IST).
 function daysBehind(last) {
   const ist = new Date(Date.now() + 5.5 * 3600e3);
   let end = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
   if (ist.getUTCHours() < 21) end -= 864e5;
   let n = 0;
-  for (let t = dayTime(last) + 864e5; t <= end; t += 864e5) {
-    const wd = new Date(t).getUTCDay();
-    if (wd !== 0 && wd !== 6) n++;
-  }
+  for (let t = dayTime(last) + 864e5; t <= end; t += 864e5) if (tradingDay(isoDay(t))) n++;
   return n;
 }
 
@@ -4693,9 +5045,9 @@ async function main() {
   const lastDays = [d.wStatus && d.wStatus.data_last_day, d.lStatus && d.lStatus.ranking_date].filter(Boolean).sort();
   const behind = lastDays.length ? daysBehind(lastDays[0]) : 0;
   if (fresh.length) {
-    const text = newest ? `Updated ${fmtIST(newest[0])}` : fresh.join(" · ");
-    setStatus(behind >= 2 ? "stale" : "ok", text, fresh.join(". ") + ".");
-    $("fresh-m-text").textContent = `${text} · prices to ${fmtDate(lastDays[lastDays.length - 1], "short")}`;
+    if (newest) $("rebuilt").textContent = ` The latest rebuild: ${fmtIST(newest[0])}.`;
+    startMarket(d.wStatus ? d.wStatus.data_last_day : lastDays[lastDays.length - 1], behind,
+      ` ${fresh.join(". ")}.${newest ? ` Rebuilt ${fmtIST(newest[0])}.` : ""}`);
   } else {
     setStatus("", location.protocol === "file:" ? "Open this page through a web server" : "The data files could not be loaded");
   }
@@ -4740,7 +5092,8 @@ async function main() {
   const open = document.querySelector('.panel:not([hidden])');
   if (open) enter(open);
   dataIn();
-  loadStocks();
+  setupTape();
+  loadStocks().then(() => { drawTape(); drawMovers(); });
 }
 main();
 </script>

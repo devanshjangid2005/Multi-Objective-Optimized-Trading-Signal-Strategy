@@ -657,14 +657,17 @@ changes.
 ## Dashboard
 
 The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
-run. A bar at the top switches between four tabs, shows when the files were last rebuilt (and
-warns if the daily job has stopped), and sets the theme: light, dark or the device's own.
+run. A bar at the top switches between four tabs, says whether NSE is open and when the next
+numbers are due (and warns if the daily job has stopped), and sets the theme: light, dark or the
+device's own.
 
 * **Momentum, 200 most traded:** the return a year since 2021 as the headline, with ₹1's growth
   beside it; cards for the live record, July 2024 and July 2011 to today, and the worst fall, each
   against equal weight. Then the book with each stock's rank and 12-1 return today; a countdown to
   the next month-end review with the sales and buys the rule would make if the month ended today;
-  and the ranking of all 200, filtered to the book or to the stocks that would trade, with a search.
+  the day's biggest gains and falls among the 200, with how many rose and fell and the book's
+  average move against theirs; and the ranking of all 200, filtered to the book or to the stocks
+  that would trade, with a search.
   The record, for any period since 2011: growth of ₹1, falls from the peak, each calendar year
   against equal weight, and a month-by-month heatmap.
 * **Paper account:** its value, profit and lead over equal weight, a sparkline and where the money
@@ -699,6 +702,14 @@ the tables of the books, the rankings and the holdings also show each stock's pa
 line, and sort by it.
 
 ![A stock's page on the dashboard](results/stock-page.png)
+
+**It follows the market.** Under the bar, a strip runs through the open tab's stocks (the momentum
+book, the paper account's holdings, the ML book or the NIFTY 50), each with its latest close and
+its move on the day, and each opens its page. It holds still under the pointer or a finger, and its
+button stops it for good. The bar knows NSE's hours and its holidays for 2026 and 2027: it says
+when the market opens or that it is open, and counts down to the next numbers, which the daily job
+has out at about 7:30 PM IST when GitHub starts it on time. Once they are due, a page left open
+looks for them every five minutes and offers to show them as soon as they are out.
 
 Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
 shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
