@@ -144,6 +144,10 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .art-head b { color: var(--ink); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .art-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; }
 .hero-spark { margin-top: 8px; }
+.hero-spark svg[tabindex], .tile-spark svg[tabindex] { touch-action: pan-y; cursor: crosshair; overflow: visible; }
+.hero-spark svg:focus, .tile-spark svg:focus { outline: none; }
+.hero-spark svg:focus-visible, .tile-spark svg:focus-visible { outline: 2px solid var(--s1); outline-offset: 4px; border-radius: 6px; }
+.art-head span, .art-head b { font-variant-numeric: tabular-nums; }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; margin-top: 16px; }
 .hero-stats div { font-size: 12.5px; color: var(--ink-2); }
 .hero-stats b { display: block; font-size: 17px; color: var(--ink); font-weight: 680; letter-spacing: -0.01em; }
@@ -930,11 +934,20 @@ function setupTheme() {
 
 // ---------------------------------------------------------------- tooltip
 const tip = $("tip");
-function showTip(node, pageX, pageY, preferLeft) {
+// With `band` ({top, bottom}, page coordinates) the tooltip sits under that strip, or over it when the
+// window has no room below, centred on pageX: a small chart's own figures beside it stay in view.
+function showTip(node, pageX, pageY, preferLeft, band) {
   tip.replaceChildren(node);
   tip.hidden = false;
   const w = tip.offsetWidth, hgt = tip.offsetHeight;
   const vw = document.documentElement.clientWidth;
+  if (band) {
+    const below = band.bottom + 10, above = band.top - hgt - 10;
+    const room = window.scrollY + document.documentElement.clientHeight - 8;
+    tip.style.left = Math.max(window.scrollX + 8, Math.min(window.scrollX + vw - w - 8, pageX - w / 2)) + "px";
+    tip.style.top = (below + hgt <= room || above < window.scrollY + 8 ? below : above) + "px";
+    return;
+  }
   let x = preferLeft ? pageX - w - 14 : pageX + 14;
   if (x + w > window.scrollX + vw - 8) x = pageX - w - 14;
   if (x < window.scrollX + 8) x = Math.min(window.scrollX + vw - w - 8, pageX + 14);
@@ -1332,21 +1345,26 @@ function lineChart(host, height) {
   return { update };
 }
 
-// A small line with a wash under it and a dot at its end, for hero cards and tiles. Decorative:
-// the numbers it shows are written next to it.
-function sparkline(host, values, color, height, log) {
-  const svgEl = s("svg", { "aria-hidden": "true", focusable: "false" });
+// A small line with a wash under it and a dot at its end, for hero cards and tiles. Given `hover`
+// ({dates, name, fmt, note, rows(i), label, scrub(i), under}) it reads out the point under the pointer,
+// a finger or the arrow keys: a hairline and a dot mark it, the tooltip gives its date and values
+// (beside the hairline, or under the chart with `under`), and `scrub` lets a hero card show it in its
+// heading (null when the readout goes away). Without `hover` it is decorative, as the numbers it
+// shows are written next to it.
+function sparkline(host, values, color, height, log, hover) {
+  const svgEl = s("svg", hover ? { role: "img", tabindex: "0", "aria-label": hover.label || "" } : { "aria-hidden": "true", focusable: "false" });
   host.replaceChildren(svgEl);
   const gid = uid("spark");
+  const n = values.length, pad = 4;
+  let geo = null, idx = null;
   onWidth(host, (width) => {
     svgEl.replaceChildren();
-    const n = values.length;
+    geo = null;
     if (n < 2) return;
     let lo = Infinity, hi = -Infinity;
     for (const v of values) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     if (!(hi > lo)) hi = lo + 1e-9;
     const f = log && lo > 0 ? Math.log : (v) => v;
-    const pad = 4;
     const X = (i) => pad + (i / (n - 1)) * (width - pad * 2);
     const Y = (v) => pad + (1 - (f(v) - f(lo)) / (f(hi) - f(lo))) * (height - pad * 2);
     svgEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -1369,7 +1387,86 @@ function sparkline(host, values, color, height, log) {
     const dot = s("circle", { cx: X(last), cy: Y(values[last]), r: 4, "stroke-width": 2 });
     dot.style.fill = `var(${color})`;
     dot.style.stroke = "var(--surface)";
-    svgEl.append(defs, area, line, dot);
+    const cross = s("g", { "pointer-events": "none" });
+    svgEl.append(defs, area, line, dot, cross);
+    geo = { X, Y, width, cross, last };
+    if (idx != null) show(idx);
+  });
+  if (!hover) return;
+
+  function show(i) {
+    if (!geo) return;
+    idx = i;
+    const { X, Y, width, cross } = geo;
+    const x = X(i), y = Y(values[i]);
+    const rule = s("line", { x1: x, x2: x, y1: 0, y2: height, "stroke-width": 1 });
+    rule.style.stroke = "var(--axis)";
+    const c = s("circle", { cx: x, cy: y, r: 4.5, "stroke-width": 2 });
+    c.style.fill = `var(${color})`;
+    c.style.stroke = "var(--surface)";
+    cross.replaceChildren(rule, c);
+    const rows = [{ name: hover.name, value: hover.fmt(values[i]), color }, ...(hover.rows ? hover.rows(i) : [])];
+    const r = svgEl.getBoundingClientRect(), k = r.width / width, px = r.left + window.scrollX + x * k;
+    const node = tipRows(fmtDate(hover.dates[i]) + (hover.note ? " " + hover.note : ""), rows);
+    // a narrow chart keeps its line in view: the tooltip goes under it
+    if (hover.under || r.width < 480) showTip(node, px, 0, false, { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY });
+    else showTip(node, px, r.top + window.scrollY + (height / 2) * k, x > width * 0.6);
+    if (hover.scrub) hover.scrub(i);
+  }
+  function hide() {
+    idx = null;
+    if (geo) geo.cross.replaceChildren();
+    hideTip();
+    if (hover.scrub) hover.scrub(null);
+  }
+  // the point nearest to i that has a value
+  function near(i) {
+    for (let k = 0; k < n; k++) {
+      if (i - k >= 0 && Number.isFinite(values[i - k])) return i - k;
+      if (i + k < n && Number.isFinite(values[i + k])) return i + k;
+    }
+    return -1;
+  }
+  function fromPointer(e) {
+    if (!geo) return;
+    const r = svgEl.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (geo.width / r.width);
+    const i = near(Math.max(0, Math.min(n - 1, Math.round(((px - pad) / (geo.width - pad * 2)) * (n - 1)))));
+    if (i >= 0) show(i);
+  }
+  svgEl.addEventListener("pointermove", fromPointer);
+  svgEl.addEventListener("pointerdown", fromPointer);
+  svgEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  svgEl.addEventListener("blur", hide);
+  svgEl.addEventListener("focus", () => { if (idx == null && geo) show(geo.last); });
+  svgEl.addEventListener("keydown", (e) => {
+    if (!geo) return;
+    const page = Math.max(2, Math.round(n / 10));
+    const step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -page, PageDown: page }[e.key];
+    let i = idx == null ? geo.last : idx;
+    if (step) i = near(Math.max(0, Math.min(n - 1, i + step)));
+    else if (e.key === "Home") i = near(0);
+    else if (e.key === "End") i = geo.last;
+    else if (e.key === "Escape") { hide(); return; }
+    else return;
+    e.preventDefault();
+    if (i >= 0) show(i);
+  });
+}
+// A hero card's sparkline (from growthSpark, changeSpark or paperSpark) whose heading, the
+// `.art-head` line above it, follows the readout and goes back when it goes away.
+function heroSpark(host, head, g, height) {
+  const [label, value] = head.children;
+  const l0 = label.textContent, v0 = value.textContent;
+  const at = g.hover.note === "close" ? "Close of " : "Open of ";
+  sparkline(host, g.values, "--s1", height, g.log, {
+    ...g.hover,
+    scrub: (i) => {
+      // the heading keeps its height, so the line does not move under the pointer
+      head.style.minHeight = i == null ? "" : head.style.minHeight || head.offsetHeight + "px";
+      label.textContent = i == null ? l0 : at + fmtDate(g.hover.dates[i]);
+      value.textContent = i == null ? v0 : g.hover.fmt(g.values[i]);
+    },
   });
 }
 
@@ -1815,7 +1912,51 @@ function monthEnds(win) {
   }
   return out;
 }
-const sample = (win, key) => [0, ...monthEnds(win)].map((i) => win.cols[key][i]);
+// Sparklines of a window. Each gives {values, log, hover} for sparkline(); `others` ([{key, name}])
+// are read out beside the line at the same point. growthSpark: ₹1 grown, at the first day and each
+// month's last day; changeSpark: change since the first day, every day; paperSpark: a paper
+// account's value at each close, beside equal weight on the same terms.
+function growthSpark(win, key, name, others = []) {
+  const idx = [...new Set([0, ...monthEnds(win)])], last = win.dates.length - 1;
+  const more = others.filter((o) => o.key !== key && win.cols[o.key]);
+  return {
+    values: idx.map((i) => win.cols[key][i]), log: true,
+    hover: {
+      dates: idx.map((i) => win.dates[i]), name, fmt: rupees,
+      label: `${name}: ₹1 at the open of ${fmtDate(win.dates[0])} grew to ${rupees(win.cols[key][last])} by the open of ` +
+        `${fmtDate(win.dates[last])}. The arrow keys read it month by month.`,
+      rows: (j) => more.map((o) => ({ name: o.name, value: rupees(win.cols[o.key][idx[j]]) })),
+    },
+  };
+}
+function changeSpark(win, key, name, others = []) {
+  const last = win.dates.length - 1, ch = (v) => pct(v - 1, 1, true);
+  const more = others.filter((o) => o.key !== key && win.cols[o.key]);
+  return {
+    values: Array.from(win.cols[key]), log: false,
+    hover: {
+      dates: win.dates, name, fmt: ch,
+      label: `${name}: ${ch(win.cols[key][last])} from the open of ${fmtDate(win.dates[0])} to the open of ` +
+        `${fmtDate(win.dates[last])}. The arrow keys read it day by day.`,
+      rows: (i) => more.map((o) => ({ name: o.name, value: ch(win.cols[o.key][i]) })),
+    },
+  };
+}
+function paperSpark(acc, name, capital) {
+  const values = Array.from(acc.cols.value), ew = acc.cols.equal_weight, last = values.length - 1;
+  return {
+    values, log: false,
+    hover: {
+      dates: acc.dates, name, fmt: rs0, note: "close",
+      label: `${name}: ${rs0(values[last])} at the close of ${fmtDate(acc.dates[last])}, from ${rs0(capital)} at the open of ` +
+        `${fmtDate(acc.dates[0])}. The arrow keys read it day by day.`,
+      rows: (i) => [
+        { name: "Since the start", value: `${signedRs(values[i] - capital)} (${pct(values[i] / capital - 1, 2, true)})` },
+        ...(ew ? [{ name: "Equal weight, same terms", value: rs0(ew[i]) }] : []),
+      ],
+    },
+  };
+}
 function twinTable(host, win, series, fmt = rupees, caption = "Growth of ₹1 at each month's last day") {
   const rows = monthEnds(win).reverse().map((i) => {
     const r = { date: win.dates[i] };
@@ -1886,7 +2027,7 @@ function tile({ icon: ic, label, value, unit, delta, foot, spark }) {
   if (spark && spark.values.length > 1) {
     const box = h("div", { class: "tile-spark" });
     el.append(box);
-    sparkline(box, spark.values, spark.color || "--s1", 38, spark.log);
+    sparkline(box, spark.values, spark.color || "--s1", 38, spark.log, spark.hover && { ...spark.hover, under: true });
   }
   return el;
 }
@@ -1930,9 +2071,10 @@ function renderMomentum(d) {
 
   // hero: the yearly return since 2021, and ₹1 grown since then
   const a21 = num(m.since_2021_cagr), b21 = num(ew.since_2021_cagr);
-  const w21 = windowFrom(eq, periods.since_2021.from, ["momentum"]);
+  const w21 = windowFrom(eq, periods.since_2021.from, ["momentum", "equal_weight"]);
   const end21 = w21.dates.length - 1;
   const spark = h("div", { class: "hero-spark" });
+  const head = h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w21.dates[0])}` }), h("b", { text: rupees(w21.cols.momentum[end21]) }));
   $("w-hero").replaceChildren(
     h("div", null,
       h("div", { class: "eyebrow" }, icon("trend", 14), "Momentum on the 200 most traded NSE stocks"),
@@ -1943,10 +2085,11 @@ function renderMomentum(d) {
       h("p", { class: "hero-sub", text: `At each month's last close, rank ${universe} by 12-1 month return, hold the top ${TOP} in equal ` +
         `weights, and keep a holding while it stays in the top ${KEEP}.` })),
     h("div", { class: "hero-art" },
-      h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w21.dates[0])}` }), h("b", { text: rupees(w21.cols.momentum[end21]) })),
+      head,
       spark,
       h("div", { class: "art-axis" }, h("span", { text: fmtDate(w21.dates[0], "month") }), h("span", { text: fmtDate(w21.dates[end21], "month") }))));
-  sparkline(spark, sample(w21, "momentum").concat([w21.cols.momentum[end21]]), "--s1", 132, true);
+  const EW = { key: "equal_weight", name: "Equal weight" };
+  heroSpark(spark, head, growthSpark(w21, "momentum", "Momentum", [EW]), 132);
 
   // tiles
   const tiles = $("w-tiles");
@@ -1954,11 +2097,11 @@ function renderMomentum(d) {
   const liveDays = num(m.live_days);
   if (liveDays > 0) {
     const r = num(m.live_growth) - 1, re = num(ew.live_growth) - 1;
-    const wl = windowFrom(eq, st.go_live, ["momentum"]);
+    const wl = windowFrom(eq, st.go_live, ["momentum", "equal_weight"]);
     tiles.append(tile({
       icon: "live", label: `Live since ${fmtDate(st.go_live)}`, value: pct(r, 1, true), unit: `in ${liveDays} trading day${liveDays > 1 ? "s" : ""}`,
       delta: versus(r, re, r >= re, `${r >= re ? "ahead of" : "behind"} equal weight (${pct(re, 1, true)})`),
-      spark: { values: Array.from(wl.cols.momentum) },
+      spark: changeSpark(wl, "momentum", "Momentum", [EW]),
     }));
   } else {
     tiles.append(tile({
@@ -1969,11 +2112,11 @@ function renderMomentum(d) {
   for (const [key, ic] of [["after_study", "calendar"], ["full", "clock"]]) {
     if (!periods[key]) continue;
     const a = num(m[key + "_cagr"]), b = num(ew[key + "_cagr"]);
-    const w = windowFrom(eq, key === "full" ? eq.dates[0] : periods[key].from, ["momentum"]);
+    const w = windowFrom(eq, key === "full" ? eq.dates[0] : periods[key].from, ["momentum", "equal_weight"]);
     tiles.append(tile({
       icon: ic, label: periods[key].title.replace(/^./, (c) => c.toUpperCase()), value: pct(a), unit: "a year",
       delta: versus(a, b, a >= b, `${a >= b ? "ahead of" : "behind"} equal weight (${pct(b)})`),
-      spark: { values: sample(w, "momentum").concat([w.cols.momentum[w.dates.length - 1]]), log: true },
+      spark: growthSpark(w, "momentum", "Momentum", [EW]),
     }));
   }
   const dm = num(m.since_2021_max_drawdown), de = num(ew.since_2021_max_drawdown);
@@ -2227,9 +2370,10 @@ function renderPaper(d) {
   }
   if (started && n >= 2) {
     const spark = h("div", { class: "hero-spark" });
-    art.append(h("div", { class: "art-head" }, h("span", { text: "Value at each close" }), h("b", { text: rs0(value) })), spark,
+    const head = h("div", { class: "art-head" }, h("span", { text: "Value at each close" }), h("b", { text: rs0(value) }));
+    art.append(head, spark,
       h("div", { class: "art-axis" }, h("span", { text: fmtDate(acc.dates[0], "short") }), h("span", { text: fmtDate(acc.dates[n - 1], "short") })));
-    sparkline(spark, Array.from(acc.cols.value), "--s1", 96, false);
+    heroSpark(spark, head, paperSpark(acc, "Paper account", capital), 96);
   }
   const invested = started ? value - cash : 0;
   const parts = started
@@ -2421,9 +2565,11 @@ function renderML(d) {
 
   // hero: the yearly return since the first model, against equal weight; the worst fall against momentum
   const a = num(ml.full_cagr), e = num(ew.full_cagr), f = num(ml.full_max_drawdown), fm = num(mom.full_max_drawdown);
-  const w0 = windowFrom(eq, fromOf("full"), ["ml_ranking"]);
+  const w0 = windowFrom(eq, fromOf("full"), ["ml_ranking", "equal_weight", "momentum"]);
+  const others = [{ key: "equal_weight", name: "Equal weight" }, { key: "momentum", name: "Momentum" }];
   const end0 = w0.dates.length - 1;
   const spark = h("div", { class: "hero-spark" });
+  const head = h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w0.dates[0])}` }), h("b", { text: rupees(w0.cols.ml_ranking[end0]) }));
   $("m-hero").replaceChildren(
     h("div", null,
       h("div", { class: "eyebrow" }, icon("tree", 14), `Machine-learned ranking of ${st.universe}`),
@@ -2437,10 +2583,10 @@ function renderML(d) {
         `It was retrained every January on the months before, so each year's picks are out of sample. It did not pass the test ` +
         `set for it in advance${st.test ? ": " + st.test.missed : ""}. It runs as a paper trial beside momentum.` })),
     h("div", { class: "hero-art" },
-      h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(w0.dates[0])}` }), h("b", { text: rupees(w0.cols.ml_ranking[end0]) })),
+      head,
       spark,
       h("div", { class: "art-axis" }, h("span", { text: fmtDate(w0.dates[0], "month") }), h("span", { text: fmtDate(w0.dates[end0], "month") }))));
-  sparkline(spark, sample(w0, "ml_ranking").concat([w0.cols.ml_ranking[end0]]), "--s1", 132, true);
+  heroSpark(spark, head, growthSpark(w0, "ml_ranking", "ML ranking", others), 132);
 
   // tiles
   const p = st.paper || {}, acc = d.mAccount, n = acc ? acc.dates.length : 0, started = n > 0;
@@ -2452,7 +2598,7 @@ function renderML(d) {
       icon: "live", label: `Live since ${fmtDate(st.go_live)}`, value: pct(r, 1, true), unit: `in ${n} trading day${n > 1 ? "s" : ""}`,
       delta: Number.isFinite(re) ? versus(r, re, r >= re, `${r >= re ? "ahead of" : "behind"} equal weight (${pct(re, 1, true)})`) : null,
       foot: "The paper account below, at each close.",
-      spark: n >= 2 ? { values: Array.from(acc.cols.value) } : null,
+      spark: n >= 2 ? paperSpark(acc, "ML ranking", num(p.capital)) : null,
     }));
   } else {
     tiles.append(tile({
@@ -2467,11 +2613,11 @@ function renderML(d) {
   }));
   for (const [key, ic] of [["since_2021", "clock"], ["after_study", "calendar"]]) {
     const x = num(ml[key + "_cagr"]), y = num(ew[key + "_cagr"]);
-    const w = windowFrom(eq, fromOf(key), ["ml_ranking"]);
+    const w = windowFrom(eq, fromOf(key), ["ml_ranking", "equal_weight", "momentum"]);
     tiles.append(tile({
       icon: ic, label: periods[key].title.replace(/^./, (c) => c.toUpperCase()), value: pct(x), unit: "a year",
       delta: versus(x, y, x >= y, `${x >= y ? "ahead of" : "behind"} equal weight (${pct(y)})`),
-      spark: { values: sample(w, "ml_ranking").concat([w.cols.ml_ranking[w.dates.length - 1]]), log: true },
+      spark: growthSpark(w, "ml_ranking", "ML ranking", others),
     }));
   }
   const turn = num(ml.turnover_per_year);
@@ -2839,6 +2985,7 @@ function renderLab(d) {
     const stat = (label, value) => h("div", null, label, h("b", { text: value }));
     const spark = h("div", { class: "hero-spark" });
     const lastI = win.dates.length - 1;
+    const head = h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(win.dates[0])}` }), h("b", { text: rupees(win.cols[k] ? win.cols[k][lastI] : NaN) }));
     $("l-hero").replaceChildren(
       h("div", null,
         h("div", { class: "eyebrow" }, icon("flask", 14), `NIFTY 50 lab · ${period.title}`),
@@ -2856,7 +3003,7 @@ function renderLab(d) {
           Number.isFinite(num(row.turnover_per_year)) ? stat("Turnover a year", times(num(row.turnover_per_year))) : null,
           Number.isFinite(num(row.cost_per_year)) ? stat("Costs a year", pct(num(row.cost_per_year), 2)) : null)),
       h("div", { class: "hero-art" },
-        h("div", { class: "art-head" }, h("span", { text: `₹1 at the open of ${fmtDate(win.dates[0])}` }), h("b", { text: rupees(win.cols[k] ? win.cols[k][lastI] : NaN) })),
+        head,
         spark,
         h("div", { class: "art-axis" }, h("span", { text: fmtDate(win.dates[0], "month") }), h("span", { text: fmtDate(win.dates[lastI], "month") })),
         h("div", { class: "holds" },
@@ -2865,7 +3012,8 @@ function renderLab(d) {
               : `Holds nothing now (all cash), decided on ${fmtDate(book.decided_on)}`) : k === NIFTY ? "An index: there is nothing to hold." : "",
           }),
           book && book.symbols && book.symbols.length <= 15 ? h("div", { class: "chips" }, book.symbols.map((x) => h("span", { class: "chip", text: x }))) : null)));
-    if (win.cols[k]) sparkline(spark, sample(win, k).concat([win.cols[k][lastI]]), "--s1", 92, true);
+    const yardsticks = ["equal_weight", NIFTY].map((x) => ({ key: x, name: shortOf[x] || (x === NIFTY ? "NIFTY 50" : "Equal weight") }));
+    if (win.cols[k]) heroSpark(spark, head, growthSpark(win, k, shortOf[k] || row.title, yardsticks), 92);
   }
 
   function draw() {
