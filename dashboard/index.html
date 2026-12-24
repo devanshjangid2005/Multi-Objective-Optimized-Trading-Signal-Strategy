@@ -188,17 +188,17 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
   padding: 26px 28px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; min-height: 230px; isolation: isolate; }
 /* inside the hero two soft lights drift; a beam of light runs once round its edge when the tab opens
    (and lap after lap under a mouse, from setupBeams), then rests as a lit edge at the top left */
-.hero::before { content: ""; position: absolute; inset: -30% -12%; z-index: -1; pointer-events: none;
+.hero::before, .st-hero::before { content: ""; position: absolute; inset: -30% -12%; z-index: -1; pointer-events: none;
   background: radial-gradient(38% 46% at 80% 20%, var(--hero-1), transparent 70%), radial-gradient(34% 44% at 16% 88%, var(--hero-2), transparent 70%);
   animation: drift 24s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate3d(-3%, -2%, 0) rotate(-3deg); } to { transform: translate3d(3%, 3%, 0) rotate(3deg); } }
 @property --beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+.hero::after, .st-hero::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: conic-gradient(from var(--beam), transparent 0deg 240deg, color-mix(in srgb, var(--s1) 85%, transparent) 300deg, var(--violet) 334deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
   opacity: var(--beam-a); transition: opacity 0.4s; }
-.hero.rise::after { animation: beam 4.2s cubic-bezier(0.45, 0, 0.2, 1) 0.35s backwards; }
+.hero.rise::after, .st-hero.rise::after { animation: beam 4.2s cubic-bezier(0.45, 0, 0.2, 1) 0.35s backwards; }
 @keyframes beam { from { --beam: 0deg; } to { --beam: 360deg; } }
 .hero:hover::after { opacity: 1; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
@@ -302,6 +302,7 @@ select { padding-right: 28px; }
 
 /* ------------------------------------------------------------ tables */
 .table-wrap { overflow: auto; max-width: 100%; border: 1px solid var(--ring); border-radius: 12px; }
+.table-wrap.tight .fit { display: none; }
 .table-wrap.tall { max-height: 560px; }
 .table-wrap.tall.more::after { content: ""; position: sticky; left: 0; bottom: 0; display: block; height: 40px; margin-top: -40px; z-index: 2;
   background: linear-gradient(to bottom, transparent, var(--surface)); pointer-events: none; }
@@ -465,6 +466,113 @@ tbody tr:hover > .heat-cell { background: inherit; }
 .still .ln, .still .ar, .still .end-dot, .still .fade-t, .still .bar-grow, .still .dot-pop, .still .tm-tile, .still .heat td,
 .still .track .bar, .still .bar-val, .still .dbar-fill, .still .progress-fill { animation: none; }
 
+/* ------------------------------------------------------------ stock pages */
+/* a stock's symbol links to its page, a dialog over the tab; the aurora behind rests while it is open */
+html:has(.sheet[open]) body::before { animation-play-state: paused; }
+a.sym { color: inherit; text-decoration: none; border-radius: 4px; transition: color 0.15s; }
+a.sym:hover { color: var(--s1); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--s1) 45%, transparent); }
+.yr { display: inline-block; width: 72px; height: 24px; line-height: 24px; vertical-align: middle; color: var(--ink-2); }
+.yr svg { display: block; overflow: visible; animation: fade-in 0.6s var(--ease) backwards; }
+.no-years .yr-col { display: none; }
+.tm-tile { cursor: pointer; }
+.sheet:modal { position: fixed; inset: 0 0 0 auto; width: min(780px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+  margin: 0; padding: 0; border: 0; border-left: 1px solid var(--ring-2); color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+  background: radial-gradient(90% 30% at 100% 0%, var(--hero-1), transparent 70%), var(--page); box-shadow: -28px 0 70px -24px rgba(0, 0, 0, 0.45); }
+.sheet::backdrop { background: rgba(9, 11, 15, 0.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+:root[data-theme="dark"] .sheet::backdrop { background: rgba(0, 0, 0, 0.62); }
+.sheet[open] { animation: sheet-in 0.5s var(--ease); }
+.sheet[open]::backdrop { animation: fade-in 0.4s ease; }
+.sheet.closing { animation: sheet-out 0.24s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.sheet.closing::backdrop { animation: fade-out 0.24s ease forwards; }
+@keyframes sheet-in { from { transform: translateX(64px); opacity: 0; } }
+@keyframes sheet-out { to { transform: translateX(64px); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(56px); opacity: 0; } }
+@keyframes sheet-down { to { transform: translateY(56px); opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.sheet .tip { position: fixed; }
+.sheet-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 18px;
+  background: var(--bar-bg); border-bottom: 1px solid var(--ring); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
+.sheet-nav { display: flex; align-items: center; gap: 4px; flex: none; }
+.sheet-nav .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.sheet-pos { min-width: 62px; text-align: center; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sheet-mini { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; overflow: hidden; font-size: 14px;
+  opacity: 0; transform: translateY(6px); transition: opacity 0.25s, transform 0.3s var(--ease); }
+.sheet-bar.scrolled .sheet-mini { opacity: 1; transform: none; }
+.sheet-mini b { font-weight: 720; }
+.sheet-mini > span { font-variant-numeric: tabular-nums; }
+.sheet-mini .chg { padding: 2px 8px; font-size: 12.5px; }
+.sheet-body { padding: 18px 22px 44px; display: grid; gap: 16px; }
+.sheet-body > * { min-width: 0; }
+.sheet-body.flip-next { animation: flip-next 0.38s var(--ease); }
+.sheet-body.flip-prev { animation: flip-prev 0.38s var(--ease); }
+@keyframes flip-next { from { opacity: 0.35; transform: translateX(24px); } }
+@keyframes flip-prev { from { opacity: 0.35; transform: translateX(-24px); } }
+.st-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; border: 1px solid var(--ring); box-shadow: var(--shadow);
+  background: radial-gradient(130% 150% at 100% 0%, var(--hero-1), transparent 58%), radial-gradient(110% 130% at 0% 100%, var(--hero-2), transparent 62%), var(--surface);
+  padding: 22px 24px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: end; }
+.st-hero.rise > * { animation: rise 0.7s var(--ease) backwards; animation-delay: calc(var(--d, 0ms) + 90ms + var(--k, 0) * 110ms); }
+.st-hero > :nth-child(2) { --k: 1; }
+.st-hero > :nth-child(3) { --k: 2; }
+.st-sym { font-size: 40px; font-weight: 780; letter-spacing: -0.035em; line-height: 1.02; margin: 10px 0 0; overflow-wrap: anywhere; }
+.st-sym:focus { outline: none; }
+.st-name { margin: 6px 0 0; font-size: 15px; color: var(--ink-2); }
+.st-quote { text-align: right; }
+.st-price { font-size: 34px; font-weight: 740; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+:root[data-theme="dark"] .st-price { text-shadow: 0 0 30px color-mix(in srgb, var(--s1) 40%, transparent); }
+.st-day { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.st-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
+.st-fact { min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--ring); background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.st-fact .k { font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.st-fact .v { margin-top: 3px; font-size: 16px; font-weight: 700; }
+.st-fact .of { font-size: 13px; font-weight: 550; color: var(--ink-2); }
+.st-fact .w { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
+.st-fact .w .chg { padding: 2px 8px; font-size: 12.5px; }
+.st-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.st-stats.rise { animation: none; }
+.st-stats.rise > * { animation: rise 0.65s var(--ease) backwards; animation-delay: calc(var(--d, 0ms) + var(--k, 0) * 60ms); }
+.st-stats > :nth-child(2) { --k: 1; } .st-stats > :nth-child(3) { --k: 2; } .st-stats > :nth-child(4) { --k: 3; }
+.st-stats > :nth-child(5) { --k: 4; } .st-stats > :nth-child(6) { --k: 5; }
+.st-stat { background: var(--surface); border: 1px solid var(--ring); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; min-width: 0; }
+:root[data-theme="dark"] .st-stat { background-image: var(--sheen); }
+.st-stat .k { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.st-stat .v { margin-top: 2px; font-size: 22px; font-weight: 720; letter-spacing: -0.02em; white-space: nowrap; }
+.st-stat .w { margin-top: 2px; font-size: 12px; color: var(--ink-2); }
+/* the period buttons keep their place whichever period is picked */
+.st-head { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title seg" "sub seg"; gap: 0 16px; }
+.st-head .card-title { grid-area: title; }
+.st-head .seg { grid-area: seg; }
+.st-head .card-sub { grid-area: sub; }
+.st-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+.st-key { display: inline-flex; align-items: center; gap: 7px; }
+.swatch.skipped-sw { width: 14px; height: 12px; border-radius: 3px; background: var(--wash-2); }
+.swatch.dash-sw { width: 16px; height: 0; border-top: 1.5px dashed var(--ink-2); border-radius: 0; background: none; }
+.chart rect.skipped { fill: var(--wash); }
+.chart .buy-line { stroke: var(--ink-2); }
+.chart .buy-dot { fill: var(--surface); stroke: var(--ink); }
+.chart .zone-top, .zone-top-sw { fill: var(--accent-tint); background: var(--accent-tint); }
+.chart .zone-keep, .zone-keep-sw { fill: var(--wash-2); background: var(--wash-2); }
+.st-holding { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.st-holding .st-fact .v { font-size: 17px; }
+@media (max-width: 640px) {
+  .sheet:modal { width: 100vw; border-left: 0; }
+  .sheet[open] { animation-name: sheet-up; }
+  .sheet.closing { animation-name: sheet-down; }
+  .sheet-bar { padding: 8px 10px; gap: 6px; }
+  .sheet-body { padding: 14px 12px 36px; gap: 12px; }
+  .st-hero { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; border-radius: 18px; }
+  .st-quote { text-align: left; }
+  .st-day { justify-content: flex-start; }
+  .st-sym { font-size: 34px; }
+  .st-price { font-size: 30px; }
+  .st-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .st-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .st-stat .v { font-size: 19px; }
+  .st-holding { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-head { grid-template-areas: "title seg" "sub sub"; align-items: center; }
+  .st-head .card-sub { margin-top: 6px; }
+}
+
 /* ------------------------------------------------------------ theme change: the new one opens out from the button */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
@@ -532,17 +640,19 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
 }
 @media (prefers-reduced-motion: reduce) {
   body::before, .hero::before, .hero::after, .skel, .beacon, .status.ok .dot::after, .fresh-m.ok .dot::after, .tile.live .tile-icon::before { animation: none; }
+  .st-hero::before, .st-hero::after, .sheet[open], .sheet[open]::backdrop, .sheet.closing, .sheet.closing::backdrop, .sheet-body, .yr svg { animation: none; }
+  .sheet-mini, a.sym { transition: none; }
   .tabs button, .tm-tile, .tab-thumb, .tile, .tile::before, .hero::after { transition: none; }
   .tile:hover { transform: none; }
 }
 @media print {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rv-wait, .idle * { opacity: 1 !important; transform: none !important; }
-  body::before, body::after, .hero::after { display: none; }
+  body::before, body::after, .hero::after, .st-hero::after { display: none; }
 }
 @media (forced-colors: active) {
   .dbar-fill, .progress-fill, .segbar span { background: CanvasText; }
-  body::before, body::after, .hero::before, .hero::after, .glow, .beacon { display: none; }
+  body::before, body::after, .hero::before, .hero::after, .st-hero::before, .st-hero::after, .glow, .beacon { display: none; }
 }
 </style>
 </head>
@@ -990,6 +1100,9 @@ const ICONS = {
   orders: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
   alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.2v.3"/>',
   tree: '<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M12 7.2v3.6M6 16.3v-5.5h12v5.5"/>',
+  left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
 };
 function icon(name, size = 16) {
   const svg = s("svg", {
@@ -1205,7 +1318,7 @@ function setupBeams() {
 }
 function countIn(root) {
   if (noMotion()) return;
-  for (const el of root.querySelectorAll(".hero-value, .tile-value, .hero-stats b")) onView(el, () => countUp(el));
+  for (const el of root.querySelectorAll(".hero-value, .tile-value, .hero-stats b, [data-count]")) onView(el, () => countUp(el));
 }
 
 // ---------------------------------------------------------------- tooltip
@@ -1217,19 +1330,26 @@ function showTip(node, pageX, pageY, preferLeft, band) {
   tip.hidden = false;
   const w = tip.offsetWidth, hgt = tip.offsetHeight;
   const vw = document.documentElement.clientWidth;
+  // over a stock's page the tooltip is in its dialog, placed in the window: page points move by the scroll
+  const fixed = getComputedStyle(tip).position === "fixed";
+  const sx = fixed ? 0 : window.scrollX, sy = fixed ? 0 : window.scrollY;
+  if (fixed) {
+    pageX -= window.scrollX; pageY -= window.scrollY;
+    if (band) band = { top: band.top - window.scrollY, bottom: band.bottom - window.scrollY };
+  }
   if (band) {
     const below = band.bottom + 10, above = band.top - hgt - 10;
-    const room = window.scrollY + document.documentElement.clientHeight - 8;
-    tip.style.left = Math.max(window.scrollX + 8, Math.min(window.scrollX + vw - w - 8, pageX - w / 2)) + "px";
-    tip.style.top = (below + hgt <= room || above < window.scrollY + 8 ? below : above) + "px";
+    const room = sy + document.documentElement.clientHeight - 8;
+    tip.style.left = Math.max(sx + 8, Math.min(sx + vw - w - 8, pageX - w / 2)) + "px";
+    tip.style.top = (below + hgt <= room || above < sy + 8 ? below : above) + "px";
     return;
   }
   let x = preferLeft ? pageX - w - 14 : pageX + 14;
-  if (x + w > window.scrollX + vw - 8) x = pageX - w - 14;
-  if (x < window.scrollX + 8) x = Math.min(window.scrollX + vw - w - 8, pageX + 14);
-  if (x < window.scrollX + 8) x = window.scrollX + 8;
+  if (x + w > sx + vw - 8) x = pageX - w - 14;
+  if (x < sx + 8) x = Math.min(sx + vw - w - 8, pageX + 14);
+  if (x < sx + 8) x = sx + 8;
   tip.style.left = x + "px";
-  tip.style.top = Math.max(window.scrollY + 8, pageY - hgt / 2) + "px";
+  tip.style.top = Math.max(sy + 8, pageY - hgt / 2) + "px";
 }
 function hideTip() { tip.hidden = true; }
 function tipRows(head, rows) {
@@ -1240,7 +1360,8 @@ function tipRows(head, rows) {
 }
 
 // ---------------------------------------------------------------- tables
-// columns: {key, label, num, head, render(row), value(row), sortable, desc, opt, cls, title}
+// columns: {key, label, num, head, render(row), value(row), sortable, desc, opt, fit, cls, title}
+// (opt: left out on phones; fit: left out while the table is too wide for its box)
 function dataTable(host, columns, opts = {}) {
   const st = { rows: [], key: opts.sortKey || null, dir: opts.sortDir || 1, filter: "", where: null, limit: opts.limit || Infinity };
   const table = h("table", { class: opts.dense ? "dense" : null });
@@ -1248,7 +1369,7 @@ function dataTable(host, columns, opts = {}) {
   const ths = [];
   const headRow = h("tr");
   for (const c of columns) {
-    const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.cls || ""].join(" ").trim() || null;
+    const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.fit ? "fit" : "", c.cls || ""].join(" ").trim() || null;
     const th = h("th", { scope: "col", class: cls, title: c.title || null });
     if (opts.sortable !== false && c.sortable !== false) {
       th.append(h("button", {
@@ -1276,6 +1397,16 @@ function dataTable(host, columns, opts = {}) {
   if (tall) {
     host.addEventListener("scroll", hint, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(hint).observe(host);
+  }
+  // the fit columns go while the table would otherwise scroll sideways, and come back when there is room
+  const fits = columns.some((c) => c.fit);
+  const fit = () => {
+    host.classList.remove("tight");
+    if (host.scrollWidth > host.clientWidth + 1) host.classList.add("tight");
+  };
+  if (fits && window.ResizeObserver) {
+    let width = -1;
+    new ResizeObserver(() => { if (host.clientWidth !== width) { width = host.clientWidth; fit(); } }).observe(host);
   }
   const missing = (v) => v == null || v === "" || (typeof v === "number" && !Number.isFinite(v));
   function visible() {
@@ -1310,7 +1441,7 @@ function dataTable(host, columns, opts = {}) {
       const tr = h("tr");
       for (const c of columns) {
         const v = c.render ? c.render(r) : r[c.key];
-        const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.cls || ""].join(" ").trim() || null;
+        const cls = [c.num ? "num" : "", c.opt ? "opt" : "", c.fit ? "fit" : "", c.cls || ""].join(" ").trim() || null;
         tr.append(h(c.head ? "th" : "td", { scope: c.head ? "row" : null, class: cls },
           v instanceof Node ? v : v == null ? "" : String(v)));
       }
@@ -1320,6 +1451,7 @@ function dataTable(host, columns, opts = {}) {
     }
     if (!shown.length) frag.append(h("tr", null, h("td", { colspan: columns.length, class: "empty", text: opts.empty || "Nothing to show." })));
     tbody.replaceChildren(frag);
+    if (fits) fit();
     if (tall) hint();
     if (opts.onRender) opts.onRender(rows.length, shown.length, st);
   }
@@ -1407,7 +1539,9 @@ function onWidth(host, draw) {
 
 // ---------------------------------------------------------------- line chart
 // model: {dates, times, series: [{key, name, color, values}], hidden: Set, scale: "log" | "linear",
-//         fmt, fmtAxis, endLabels, zeroTop, base, label, area (series key), tipNote, emptyText}
+//         fmt, fmtAxis, endLabels, zeroTop, base, label, area (series key), tipNote, emptyText,
+//         include (values the scale must reach), decor(geo) => {under, over} (more marks, behind and
+//         in front of the lines), tipMore(i) => more tooltip rows}
 function lineChart(host, height) {
   const svgEl = s("svg", { role: "img", tabindex: "0" });
   host.replaceChildren(svgEl);
@@ -1438,6 +1572,7 @@ function lineChart(host, height) {
     let lo = Infinity, hi = -Infinity;
     for (const x of series) for (const v of x.values) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
     if (!Number.isFinite(lo)) return;
+    for (const v of model.include || []) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     if (model.scale === "log") {
       if (hi / lo < 1.02) { lo /= 1.01; hi *= 1.01; }
       lo /= 1.03; hi *= 1.03;
@@ -1497,6 +1632,8 @@ function lineChart(host, height) {
       grid.append(tick, tx);
     }
     svgEl.append(grid);
+    const decor = (model.decor && model.decor(geo)) || {};
+    if (decor.under) svgEl.append(...decor.under);
 
     // a soft wash under the series the chart is about, and a glow under its line
     const filled = model.area && shown.find((x) => x.key === model.area);
@@ -1574,6 +1711,7 @@ function lineChart(host, height) {
         svgEl.append(tx);
       }
     }
+    if (decor.over) svgEl.append(...decor.over);
     const overlay = s("rect", { x: left, y: top, width: pw, height: ph, fill: "transparent" });
     overlay.style.cursor = "crosshair";
     svgEl.append(overlay);
@@ -1605,6 +1743,7 @@ function lineChart(host, height) {
       rows.push({ name: sr.name, value: model.fmt(val), color: sr.color, v: val });
     }
     rows.sort((a, b) => b.v - a.v);
+    if (model.tipMore) rows.push(...model.tipMore(i));
     const r = svgEl.getBoundingClientRect();
     const k = r.width / width;
     showTip(tipRows(fmtDate(dates[i]) + (model.tipNote ? " " + model.tipNote : ""), rows),
@@ -2160,6 +2299,7 @@ function holdingsMap(host, height) {
       if (r.w >= 56 && r.h >= 38) el.append(h("b", { text: r.it.label }), h("span", { text: pct(r.it.gain, 1, true) }));
       else if (r.w >= 38 && r.h >= 20) el.append(h("b", { text: r.it.label }));
       const k = tiles.length;
+      el.addEventListener("click", () => open(k));
       el.addEventListener("pointerenter", () => show(k));
       el.addEventListener("pointerdown", () => show(k));
       el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
@@ -2179,6 +2319,13 @@ function holdingsMap(host, height) {
       b.top + window.scrollY + r.y + r.h / 2, r.x + r.w / 2 > width * 0.6);
   }
   function hide() { if (tiles[active]) tiles[active].el.classList.remove("on"); active = -1; hideTip(); }
+  // a holding with a page (`href`) opens it, with the others in the map as its previous and next
+  function open(k) {
+    const it = tiles[k] && tiles[k].r.it;
+    if (!it || !it.href) return;
+    clickedList = tiles.map((x) => x.r.it.stock).filter(Boolean);
+    location.hash = it.href;
+  }
   box.addEventListener("focus", () => { if (active < 0 && tiles.length) show(0); });
   box.addEventListener("blur", hide);
   box.addEventListener("keydown", (e) => {
@@ -2189,6 +2336,7 @@ function holdingsMap(host, height) {
     else if (e.key === "Home") k = 0;
     else if (e.key === "End") k = tiles.length - 1;
     else if (e.key === "Escape") { hide(); return; }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); open(active); return; }
     else return;
     e.preventDefault();
     show(k);
@@ -2481,7 +2629,8 @@ function renderMomentum(d) {
     `${pct(1 / book.length, 2)} each. Rank and 12-1 return are today's.`;
   const bookScale = { lo: Math.min(0, ...book.map((r) => r.now).filter(Number.isFinite)), hi: Math.max(0.01, ...book.map((r) => r.now).filter(Number.isFinite)) };
   const bookTable = dataTable($("w-book"), [
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "momentum") },
+    yearColumn(),
     { key: "rank", label: "Rank", num: true, title: "Rank today among the 200 most traded stocks", render: (r) => rankPill(r.rank, TOP, KEEP) },
     { key: "now", label: "12-1 return", num: true, desc: true, render: (r) => dataBar(r.now, bookScale), title: "12-1 month return today" },
     { key: "at", label: `On ${fmtDate(st.book_decided_on, "short")}`, num: true, desc: true, opt: true, render: (r) => pct(r.at), title: "12-1 month return when the book was decided" },
@@ -2525,11 +2674,11 @@ function renderMomentum(d) {
     if (!sells.size && !buys.length) tradesBox.append(h("p", { class: "card-sub", text: `No trades: every holding is still in the top ${KEEP}.` }));
     if (sells.size) {
       tradesBox.append(h("h4", { text: `Sell (${sells.size})` }),
-        h("ul", null, [...sells].map((x) => h("li", null, h("span", null, badge(false), h("span", { class: "sym", text: x }), h("span", { class: "sr-only", text: ": sell" })), h("span", { class: "why", text: why(x) })))));
+        h("ul", null, [...sells].map((x) => h("li", null, h("span", null, badge(false), stockLink(x, "momentum"), h("span", { class: "sr-only", text: ": sell" })), h("span", { class: "why", text: why(x) })))));
     }
     if (buys.length) {
       tradesBox.append(h("h4", { text: `Buy (${buys.length})` }),
-        h("ul", null, buys.map((x) => h("li", null, h("span", null, badge(true), h("span", { class: "sym", text: x }), h("span", { class: "sr-only", text: ": buy" })),
+        h("ul", null, buys.map((x) => h("li", null, h("span", null, badge(true), stockLink(x, "momentum"), h("span", { class: "sr-only", text: ": buy" })),
           h("span", { class: "why", text: `rank ${rankBy.get(x) ? rankBy.get(x).rank : "?"}` })))));
     }
   }
@@ -2546,7 +2695,8 @@ function renderMomentum(d) {
   const LIMIT = 60;
   const ranking = dataTable($("w-ranking"), [
     { key: "rank", label: "Rank", num: true, render: (r) => rankPill(r.rank, TOP, KEEP) },
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "momentum") },
+    yearColumn(),
     { key: "mom", label: "12-1 return", num: true, desc: true, render: (r) => dataBar(r.mom, rankScale) },
     { key: "value", label: "Traded a day (₹ cr)", num: true, desc: true, opt: true, render: (r) => inr0.format(r.value) },
     { key: "held", label: "In the book", opt: true, value: (r) => (r.held ? 0 : 1), render: (r) => (r.held ? ACTION.held() : "") },
@@ -2757,7 +2907,7 @@ function renderPaper(d) {
       `${what}. They fill at ${started ? "the next open" : "the open of " + fmtDate(st.starts_on)}${o.sells ? ", sells first" : ""}.`;
     const ot = dataTable($("p-orders"), [
       { key: "side", label: "Order", render: (r) => sideTag(r.side) },
-      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
       { key: "shares", label: "Shares", num: true },
       { key: "price", label: "Close", num: true, opt: true, render: (r) => rs2(r.price), title: "Closing price the order was sized at" },
       { key: "value", label: "About", num: true, opt: true, render: (r) => rs0(r.value) },
@@ -2808,7 +2958,7 @@ function renderPaper(d) {
     $("p-scale-lo").textContent = pct(-cap, 0);
     $("p-scale-hi").textContent = pct(cap, 0, true);
     holdingsMap($("p-map"), 320).update(hold.map((r) => ({
-      label: r.symbol, value: r.value, gain: r.gainPct,
+      label: r.symbol, value: r.value, gain: r.gainPct, stock: r.symbol, href: "#paper/" + encodeURIComponent(r.symbol),
       rows: [
         { name: "Gain", value: `${signedRs(r.gain)} (${pct(r.gainPct, 1, true)})` },
         { name: "Value", value: rs0(r.value) },
@@ -2820,7 +2970,8 @@ function renderPaper(d) {
   }
   const wMax = Math.max(0.01, ...hold.map((r) => r.weight).filter(Number.isFinite));
   const ht = dataTable($("p-holdings"), [
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
+    yearColumn(),
     { key: "shares", label: "Shares", num: true },
     { key: "avg", label: "Bought at", num: true, opt: true, cls: "opt-m", render: (r) => rs2(r.avg) },
     { key: "close", label: "Close", num: true, opt: true, cls: "opt-m", render: (r) => rs2(r.close) },
@@ -2843,7 +2994,7 @@ function renderPaper(d) {
   const tt = dataTable($("p-trades"), [
     { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
     { key: "side", label: "Trade", render: (r) => sideTag(r.side) },
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
     { key: "shares", label: "Shares", num: true },
     { key: "price", label: "Price", num: true, opt: true, render: (r) => rs2(r.price) },
     { key: "value", label: "Value", num: true, opt: true, render: (r) => rs0(r.value) },
@@ -2866,7 +3017,7 @@ function renderPaper(d) {
   if (actions.length) {
     const at = dataTable($("p-actions"), [
       { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
-      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
       { key: "kind", label: "What", cls: "wrapcell", opt: true },
       { key: "shares", label: "Shares", num: true, render: (r) => (r.shares_before === r.shares_after ? r.shares_after : `${r.shares_before} → ${r.shares_after}`) },
       { key: "cash", label: "Cash paid", num: true, render: (r) => rs2(r.cash) },
@@ -2972,7 +3123,8 @@ function renderML(d) {
       `Gain is since each was bought, costs included.`;
     const wMax = Math.max(0.01, ...hold.map((r) => r.weight).filter(Number.isFinite));
     const bt = dataTable($("m-book"), [
-      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "ml") },
+      yearColumn(),
       { key: "shares", label: "Shares", num: true, opt: true },
       { key: "value", label: "Value", num: true, desc: true, render: (r) => rs0(r.value) },
       { key: "weight", label: "Weight", num: true, desc: true, render: (r) => dataBar(r.weight, { lo: 0, hi: wMax }) },
@@ -2986,7 +3138,8 @@ function renderML(d) {
     $("m-book-meta").textContent = `Decided at the close of ${fmtDate(st.book_decided_on, "long")}: ${book.length} stocks at ` +
       `${pct(1 / Math.max(1, book.length), 2)} each. The paper account buys it from ${fmtDate(st.go_live)}.`;
     const bt = dataTable($("m-book"), [
-      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "ml") },
+      yearColumn(),
       { key: "rank", label: "Rank", num: true, title: "The model's rank when the book was decided" },
       { key: "score", label: "Predicted rank", num: true, desc: true, title: "The model's prediction: 1 would be the best of the 200 next month, 0 the worst",
         render: (r) => dataBar(r.score, { lo: Math.min(0.4, ...scores), hi: Math.max(0.6, ...scores) }, r.score.toFixed(3)) },
@@ -3002,7 +3155,7 @@ function renderML(d) {
       `${o.sells || 0} sells and ${o.buys || 0} buys, to fill at the next open.`;
     const ot = dataTable(box, [
       { key: "side", label: "Order", render: (r) => sideTag(r.side) },
-      { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+      { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "ml") },
       { key: "shares", label: "Shares", num: true },
       { key: "value", label: "About", num: true, render: (r) => rs0(r.value) },
     ], { sortable: false, caption: "Orders of the machine-learned ranking's paper account" });
@@ -3031,7 +3184,8 @@ function renderML(d) {
   const RLIMIT = 40;
   const rt = dataTable($("m-rank"), [
     { key: "rank", label: "Rank", num: true },
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "ml") },
+    yearColumn(),
     { key: "score", label: "Predicted rank", num: true, desc: true, render: (r) => dataBar(r.score, { lo: Math.min(0.4, ...rs), hi: Math.max(0.6, ...rs) }, r.score.toFixed(3)) },
     { key: "act", label: "Month end", title: "What the book would do if the month ended today", value: (r) => what(r), render: (r) => (r.act === "buy" ? ACTION.buy() : r.act === "keep" ? ACTION.keep() : r.inBook ? ACTION.sell() : "") },
   ], {
@@ -3190,7 +3344,7 @@ function renderML(d) {
   const tt = dataTable($("m-trades"), [
     { key: "date", label: "Day", render: (r) => fmtDate(r.date) },
     { key: "side", label: "Trade", render: (r) => sideTag(r.side) },
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", { class: "sym", text: r.symbol }) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "ml") },
     { key: "shares", label: "Shares", num: true },
     { key: "price", label: "Price", num: true, opt: true, render: (r) => rs2(r.price) },
     { key: "value", label: "Value", num: true, opt: true, render: (r) => rs0(r.value) },
@@ -3408,7 +3562,7 @@ function renderLab(d) {
   const scoreScale = { lo: 0, hi: Math.max(0.01, ...rk.map((r) => r.score).filter(Number.isFinite)) };
   const table = dataTable($("l-ranking"), [
     { key: "rank", label: "Rank", num: true, title: "Rank by the weekly model's score", render: (r) => h("span", { class: "rank" + (r.rank <= 6 ? " top" : ""), text: String(r.rank) }) },
-    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", null, h("span", { class: "sym", text: r.symbol }), h("span", { class: "small", text: r.company, title: r.company })) },
+    { key: "symbol", label: "Stock", head: true, render: (r) => h("span", null, stockLink(r.symbol, "lab"), h("span", { class: "small", text: r.company, title: r.company })) },
     { key: "industry", label: "Industry", opt: true, cls: "wrapcell opt-m" },
     { key: "close", label: "Close (₹)", num: true, desc: true, opt: true, render: (r) => inr.format(r.close) },
     { key: "score", label: "Model score", num: true, desc: true, render: (r) => dataBar(r.score, scoreScale, r.score.toFixed(3)) },
@@ -3421,6 +3575,586 @@ function renderLab(d) {
   ], { sortKey: "rank", search: (r) => r.symbol + " " + r.company + " " + r.industry, caption: "Today's NIFTY 50 ranking", empty: "No stock matches.", dense: true });
   table.rows = rk;
   $("l-search").addEventListener("input", (e) => table.filter(e.target.value));
+}
+
+// ---------------------------------------------------------------- stock pages
+// Every stock on the page links to a page of its own, #<tab>/<SYMBOL>, which opens over that tab:
+// its price over the past year (wide/stocks/prices.csv), its rank at each month end under both
+// rankings (ranks.csv), its name and industry (names.csv), and what the books and the paper
+// accounts are doing with it. Those files load once the rest is drawn; the tables' lines of the past
+// year fill in when they arrive, and their column goes away when the files are not there.
+const stocks = { prices: null, ranks: new Map(), months: [], names: new Map(), promise: null };
+let DATA = null, dataIn = null;
+const dataReady = new Promise((r) => { dataIn = r; });
+
+function loadStocks() {
+  if (stocks.promise) return stocks.promise;
+  stocks.promise = Promise.allSettled([
+    fetchFile("wide/stocks/prices.csv", "series"), fetchFile("wide/stocks/ranks.csv"), fetchFile("wide/stocks/names.csv"),
+  ]).then(([p, r, n]) => {
+    if (p.status === "fulfilled" && p.value.dates.length > 1) stocks.prices = p.value;
+    if (r.status === "fulfilled") {
+      const months = new Set();
+      for (const row of r.value) {
+        months.add(row.date);
+        if (!stocks.ranks.has(row.symbol)) stocks.ranks.set(row.symbol, new Map());
+        stocks.ranks.get(row.symbol).set(row.date, row);
+      }
+      stocks.months = [...months].sort();
+    }
+    if (n.status === "fulfilled") for (const row of n.value) stocks.names.set(row.symbol, row);
+    document.documentElement.classList.toggle("no-years", !stocks.prices);
+    for (const box of document.querySelectorAll(".yr[data-year]")) if (!box.firstChild) drawYear(box);
+    return stocks;
+  });
+  return stocks.promise;
+}
+
+// A stock's symbol, as a link to its page over the tab `tab`.
+function stockLink(sym, tab) {
+  return h("a", { class: "sym", href: `#${tab}/${encodeURIComponent(sym)}`, "data-stock": sym, text: sym });
+}
+const firstValue = (v) => { let i = 0; while (i < v.length && !Number.isFinite(v[i])) i++; return i < v.length ? i : -1; };
+const lastValue = (v, from = v.length - 1) => { let i = from; while (i >= 0 && !Number.isFinite(v[i])) i--; return i; };
+// The change over the past year (from the stock's first close in the file, if it listed since).
+function yearChange(sym) {
+  const v = stocks.prices && stocks.prices.cols[sym];
+  if (!v) return NaN;
+  const a = firstValue(v), b = lastValue(v);
+  return a >= 0 && b > a ? v[b] / v[a] - 1 : NaN;
+}
+// The past year in a table cell: a small line, green when the stock ended the year higher and red
+// when lower, with the change and its sign in the cell's title and in words for screen readers.
+function yearLine(sym) {
+  const box = h("span", { class: "yr", "data-year": sym });
+  if (stocks.prices) drawYear(box);
+  return box;
+}
+function drawYear(box) {
+  const sym = box.dataset.year, v = stocks.prices && stocks.prices.cols[sym];
+  const a = v ? firstValue(v) : -1, b = v ? lastValue(v) : -1;
+  if (!(b > a && a >= 0)) { box.classList.add("none"); box.textContent = "–"; return; }
+  const W = 72, H = 24, pad = 2.5;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = a; i <= b; i++) if (Number.isFinite(v[i])) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const X = (i) => pad + ((i - a) / (b - a)) * (W - 2 * pad);
+  const Y = (x) => pad + (1 - (x - lo) / (hi - lo)) * (H - 2 * pad);
+  let d = "", pen = false;
+  for (let i = a; i <= b; i++) {
+    if (!Number.isFinite(v[i])) { pen = false; continue; }
+    d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v[i]).toFixed(1);
+    pen = true;
+  }
+  const ch = v[b] / v[a] - 1, ink = ch < 0 ? "var(--down)" : "var(--up)";
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, "aria-hidden": "true", focusable: "false" });
+  const line = s("path", { d, fill: "none", "stroke-width": 1.5, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  line.style.stroke = ink;
+  const dot = s("circle", { cx: X(b), cy: Y(v[b]), r: 2.2 });
+  dot.style.fill = ink;
+  svg.append(line, dot);
+  box.replaceChildren(svg, h("span", { class: "sr-only", text: `past year ${pct(ch, 0, true)}` }));
+  box.title = `Past year: ${pct(ch, 1, true)}`;
+}
+const yearColumn = () => ({
+  key: "year", label: "Past year", cls: "yr-col", opt: true, fit: true, desc: true, value: (r) => yearChange(r.symbol), render: (r) => yearLine(r.symbol),
+  title: "The closing price over the past year; sorts by the change over the year",
+});
+
+// Ranks at each month end, rank 1 at the top on a square-root scale, so the top 60, where the book's
+// choices are made, gets room: the bands of the top TOP and the top KEEP behind, a line per ranking
+// with a dot a month (filled while that book held the stock), and a readout of each month.
+// model: {dates, labels, series: [{key, name, color, ranks, held, words(i)}], N, TOP, KEEP, label, today}
+function rankChart(host, height) {
+  const svgEl = s("svg", { role: "img", tabindex: "0" });
+  host.replaceChildren(svgEl);
+  playOnView(host);
+  let model = null, width = 0, idx = null, geo = null;
+  function update(m) { model = m; idx = null; hideTip(); draw(); }
+  function draw() {
+    svgEl.replaceChildren();
+    if (!model || !width) return;
+    const { labels, series, N, TOP, KEEP } = model;
+    const n = labels.length, small = width < 520;
+    const ends = small ? [] : series.map((x) => {
+      const i = lastValue(x.ranks);
+      return i < 0 ? null : { x, i, r: x.ranks[i], text: x.name + " ", val: String(x.ranks[i]) };
+    }).filter(Boolean);
+    const left = 34, right = ends.length ? Math.max(...ends.map((e) => (e.text.length + e.val.length) * 6.6)) + 18 : 16;
+    const top = 10, bottom = 26, pw = width - left - right, ph = height - top - bottom;
+    const X = (i) => left + (n > 1 ? (i / (n - 1)) * pw : pw / 2);
+    const Y = (r) => top + Math.sqrt((Math.min(Math.max(r, 1), N) - 1) / (N - 1)) * ph;
+    geo = { X, Y, top, ph };
+    svgEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svgEl.setAttribute("height", height);
+    svgEl.setAttribute("aria-label", model.label || "");
+    const band = (r0, r1, cls) => s("rect", { x: left, width: pw, y: Y(r0), height: Y(r1) - Y(r0), rx: 6, class: cls });
+    svgEl.append(band(1, TOP + 0.5, "zone-top"), band(TOP + 0.5, KEEP + 0.5, "zone-keep"));
+    const grid = s("g");
+    for (const r of [1, TOP, KEEP, 100, N].filter((x, i, a) => x <= N && a.indexOf(x) === i)) {
+      const tx = s("text", { x: left - 8, y: Y(r), dy: "0.32em", "text-anchor": "end" });
+      tx.textContent = String(r);
+      grid.append(tx);
+    }
+    const every = small && n > 8 ? 2 : 1;
+    labels.forEach((l, i) => {
+      if ((n - 1 - i) % every) return;
+      const tx = s("text", { x: X(i), y: top + ph + 17, "text-anchor": "middle" });
+      tx.textContent = l;
+      grid.append(tx);
+    });
+    svgEl.append(grid);
+    const today = model.today ? n - 1 : -1;
+    series.forEach((x, k) => {
+      let d = "", pen = false, tail = "";
+      for (let i = 0; i < n; i++) {
+        if (!Number.isFinite(x.ranks[i])) { pen = false; continue; }
+        const pt = X(i).toFixed(1) + "," + Y(x.ranks[i]).toFixed(1);
+        if (i === today && pen) tail = `M${X(i - 1).toFixed(1)},${Y(x.ranks[i - 1]).toFixed(1)}L${pt}`;
+        else if (i !== today) { d += (pen ? "L" : "M") + pt; }
+        pen = true;
+      }
+      const attrs = { fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1 };
+      const p = s("path", { ...attrs, d, class: "ln" });
+      p.style.stroke = `var(${x.color})`;
+      p.style.animationDelay = k * 0.15 + "s";
+      svgEl.append(p);
+      if (tail) {
+        const q = s("path", { d: tail, fill: "none", "stroke-width": 2, "stroke-dasharray": "3 4", "stroke-linecap": "round", class: "fade-t" });
+        q.style.stroke = `var(${x.color})`;
+        svgEl.append(q);
+      }
+      for (let i = 0; i < n; i++) {
+        if (!Number.isFinite(x.ranks[i])) continue;
+        const c = s("circle", { cx: X(i), cy: Y(x.ranks[i]), r: 4.5, "stroke-width": 2, class: "dot-pop" });
+        c.style.setProperty("--i", i + k * 3);
+        c.style.stroke = `var(${x.color})`;
+        c.style.fill = x.held[i] ? `var(${x.color})` : "var(--surface)";
+        svgEl.append(c);
+      }
+    });
+    if (ends.length) {
+      ends.forEach((e) => { e.y = Y(e.r); });
+      ends.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 16);
+      for (const e of ends) {
+        const tx = s("text", { x: X(n - 1) + 12, y: e.y, dy: "0.32em", class: "end fade-t" });
+        const a = s("tspan"); a.textContent = e.text;
+        const b = s("tspan", { "font-weight": 650 }); b.textContent = e.val;
+        b.style.fill = "var(--ink)";
+        tx.append(a, b);
+        svgEl.append(tx);
+      }
+    }
+    const overlay = s("rect", { x: left - 10, y: top, width: pw + 20, height: ph, fill: "transparent" });
+    overlay.style.cursor = "crosshair";
+    svgEl.append(overlay);
+    geo.cross = s("g", { "pointer-events": "none" });
+    svgEl.append(geo.cross);
+    if (idx != null) show(Math.min(idx, n - 1));
+  }
+  function show(i) {
+    if (!model || !geo) return;
+    idx = i;
+    const { X, Y, top, ph, cross } = geo;
+    cross.replaceChildren();
+    const x = X(i);
+    const v = s("line", { x1: x, x2: x, y1: top, y2: top + ph, "stroke-width": 1 });
+    v.style.stroke = "var(--axis)";
+    cross.append(v);
+    const rows = model.series.map((sr) => {
+      if (Number.isFinite(sr.ranks[i])) {
+        const c = s("circle", { cx: x, cy: Y(sr.ranks[i]), r: 6, "stroke-width": 2.5 });
+        c.style.stroke = `var(${sr.color})`;
+        c.style.fill = sr.held[i] ? `var(${sr.color})` : "var(--surface)";
+        cross.append(c);
+      }
+      return { name: sr.name, value: sr.words(i), color: sr.color };
+    });
+    const head = model.today && i === model.labels.length - 1 ? `Today, ${fmtDate(model.dates[i])}` : fmtDate(model.dates[i]);
+    const r = svgEl.getBoundingClientRect(), k = r.width / width;
+    showTip(tipRows(head, rows), r.left + window.scrollX + x * k, r.top + window.scrollY + (top + ph / 2) * k, x > width * 0.6);
+  }
+  function fromPointer(e) {
+    if (!model || !geo) return;
+    const r = svgEl.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (width / r.width);
+    let best = 0;
+    for (let i = 1; i < model.labels.length; i++) if (Math.abs(geo.X(i) - px) < Math.abs(geo.X(best) - px)) best = i;
+    show(best);
+  }
+  function hide() { idx = null; if (geo && geo.cross) geo.cross.replaceChildren(); hideTip(); }
+  svgEl.addEventListener("pointermove", fromPointer);
+  svgEl.addEventListener("pointerdown", fromPointer);
+  svgEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  svgEl.addEventListener("blur", hide);
+  svgEl.addEventListener("focus", () => { if (idx == null && model && model.labels.length) show(model.labels.length - 1); });
+  svgEl.addEventListener("keydown", (e) => {
+    if (!model || !model.labels.length) return;
+    const n = model.labels.length;
+    let i = idx == null ? n - 1 : idx;
+    if (e.key === "ArrowLeft") i = Math.max(0, i - 1);
+    else if (e.key === "ArrowRight") i = Math.min(n - 1, i + 1);
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = n - 1;
+    else if (e.key === "Escape") { hide(); return; }
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    show(i);
+  });
+  onWidth(host, (w) => { width = w; draw(); });
+  return { update };
+}
+
+// The page itself: a dialog that slides in from the right (from the bottom on a phone), with the
+// previous and next stock of the list it was opened from. A click on a link puts the page in the
+// browser's history, so Back closes it; prev and next replace it there.
+const sheet = { el: null, bar: null, body: null, pos: null, mini: null, sym: null, tab: "momentum", list: [], pushed: false, token: 0, dir: 0 };
+let clickedList = null;
+
+function setupSheet() {
+  const btn = (label, ic, onclick) => h("button", { type: "button", class: "icon-btn", "aria-label": label, title: label, onclick }, icon(ic, 18));
+  const prev = btn("Previous stock", "left", () => step(-1));
+  const next = btn("Next stock", "right", () => step(1));
+  sheet.pos = h("span", { class: "sheet-pos" });
+  sheet.mini = h("span", { class: "sheet-mini", "aria-hidden": "true" });
+  sheet.bar = h("div", { class: "sheet-bar" }, h("div", { class: "sheet-nav" }, prev, sheet.pos, next), sheet.mini,
+    btn("Close", "close", leaveStock));
+  sheet.body = h("div", { class: "sheet-body" });
+  sheet.el = h("dialog", { class: "sheet", "aria-labelledby": "st-title" }, sheet.bar, sheet.body);
+  document.body.append(sheet.el);
+  sheet.el.addEventListener("cancel", (e) => { e.preventDefault(); leaveStock(); });
+  // closed by the browser itself (a second Escape) or by closeStock: the address follows
+  sheet.el.addEventListener("close", () => {
+    document.body.append(tip);
+    hideTip();
+    sheet.body.replaceChildren();
+    sheet.token++;
+    if (!/^#[a-z]+\//.test(location.hash)) return;
+    if (sheet.pushed && history.length > 1) { sheet.pushed = false; history.back(); } else history.replaceState(null, "", "#" + sheet.tab);
+  });
+  sheet.el.addEventListener("click", (e) => { if (e.target === sheet.el) leaveStock(); });
+  sheet.el.addEventListener("scroll", () => {
+    const head = sheet.body.querySelector(".st-hero");
+    sheet.bar.classList.toggle("scrolled", !!head && head.getBoundingClientRect().bottom < sheet.bar.getBoundingClientRect().bottom + 8);
+    hideTip();
+  }, { passive: true });
+  sheet.el.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest("input, select, textarea, svg[tabindex]")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1); }
+  });
+  // a click on a stock's link keeps the list it is in, for the page's previous and next
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest ? e.target.closest("[data-stock]") : null;
+    if (!a || a.closest(".sheet") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const scope = a.closest("table, ul, .treemap") || a.parentElement;
+    clickedList = [...new Set([...scope.querySelectorAll("[data-stock]")].map((x) => x.dataset.stock))];
+  }, true);
+}
+function defaultList(tab) {
+  const d = DATA || {};
+  const rows = { momentum: d.wRank, paper: d.pHoldings, ml: d.mRank, lab: d.lRank }[tab] || d.wRank || [];
+  return rows.map((r) => r.symbol);
+}
+async function openStock(sym, tab) {
+  const token = ++sheet.token;
+  const fromClick = !!(clickedList && clickedList.includes(sym));
+  const flip = sheet.el.open && !sheet.el.classList.contains("closing");
+  if (!flip) {
+    sheet.pushed = fromClick;
+    sheet.list = fromClick ? clickedList : [];
+    sheet.dir = 0;
+    sheet.el.classList.remove("closing");
+    if (!sheet.el.open) sheet.el.showModal();
+    hideTip();
+    sheet.el.append(tip); // above the page, the tooltip has to be in the dialog too
+  } else if (fromClick) sheet.list = clickedList;
+  clickedList = null;
+  sheet.sym = sym;
+  sheet.tab = tab;
+  if (sheet.body.childElementCount === 0 || !flip) {
+    sheet.body.replaceChildren(h("div", { class: "skel", style: "height:190px" }), h("div", { class: "skel", style: "height:330px" }));
+  }
+  await dataReady;
+  await loadStocks();
+  if (token !== sheet.token) return;
+  if (!sheet.list.length || !sheet.list.includes(sym)) sheet.list = defaultList(tab);
+  renderStock(sym, tab, flip);
+}
+function closeStock() {
+  if (!sheet.el.open || sheet.el.classList.contains("closing")) return;
+  const token = ++sheet.token;
+  hideTip();
+  const done = () => {
+    if (token !== sheet.token || !sheet.el.open) return;
+    sheet.el.classList.remove("closing");
+    sheet.el.close();
+  };
+  if (noMotion()) { done(); return; }
+  sheet.el.classList.add("closing");
+  sheet.el.addEventListener("animationend", (e) => { if (e.target === sheet.el) done(); }, { once: true });
+  setTimeout(done, 450);
+}
+function leaveStock() {
+  if (sheet.pushed && history.length > 1) { sheet.pushed = false; history.back(); return; }
+  history.replaceState(null, "", "#" + sheet.tab);
+  closeStock();
+}
+function step(k) {
+  const L = sheet.list;
+  if (!sheet.el.open || L.length < 2) return;
+  const i = L.indexOf(sheet.sym);
+  const sym = L[((i < 0 ? 0 : i + k) + L.length) % L.length];
+  history.replaceState(null, "", `#${sheet.tab}/${encodeURIComponent(sym)}`);
+  sheet.dir = k;
+  openStock(sym, sheet.tab);
+}
+// From the address: a stock's page over its tab, or none.
+function stockRoute(sym, tab) {
+  if (sym) openStock(sym, tab);
+  else closeStock();
+}
+
+function stockFact(k, v, w) {
+  return h("div", { class: "st-fact" }, h("div", { class: "k", text: k }), h("div", { class: "v" }, v), w ? h("div", { class: "w" }, w) : null);
+}
+function bookWords(inBook, act) {
+  if (inBook) return act === "keep" ? "In the book; kept if the month ended today" : "In the book; sold if the month ended today";
+  return act === "buy" ? "Bought if the month ended today" : "Not in the book";
+}
+
+function renderStock(sym, tab, flip) {
+  const d = DATA || {};
+  const st = d.wStatus || {};
+  const TOP = num(st.book_size) || 30, KEEP = num(st.keep_while_in_top) || 60;
+  const find = (rows) => (rows || []).find((r) => r.symbol === sym);
+  const only = (rows) => (rows || []).filter((r) => r.symbol === sym);
+  const lab = find(d.lRank), named = stocks.names.get(sym) || {};
+  const company = named.name || (lab && lab.company) || "";
+  const industry = named.industry || (lab && lab.industry) || "";
+  const P = stocks.prices, v = P && P.cols[sym];
+  const lead = tab === "ml" ? "ml" : "momentum";
+  const colorOf = (k) => (k === lead ? "--s1" : "--s3");
+  const mRow = find(d.wRank), xRow = find(d.mRank);
+  const inBook = !!find(d.wBook), inMl = !!find(d.mBook);
+  const hold = find(d.pHoldings), xHold = find(d.mHoldings);
+
+  // the latest close and the day's move (the paper files carry the exact close of the last day)
+  const last = v ? lastValue(v) : -1, prev = last > 0 ? lastValue(v, last - 1) : -1;
+  const closeDay = last >= 0 ? P.dates[last] : st.data_last_day;
+  const exact = num((hold || xHold || {}).close);
+  const close = Number.isFinite(exact) && closeDay === st.data_last_day ? exact : last >= 0 ? v[last] : exact;
+  const day = prev >= 0 ? v[last] / v[prev] - 1 : NaN;
+
+  const facts = [];
+  const total = (rows) => (rows && rows.length) || 200;
+  facts.push(stockFact("Momentum", mRow ? h("span", null, rankPill(num(mRow.rank), TOP, KEEP), h("span", { class: "of", text: ` of ${total(d.wRank)} today` }))
+    : h("span", { class: "of", text: "Not among the 200 today" }), bookWords(inBook, mRow && mRow.if_month_ended_today)));
+  if (d.mRank) {
+    facts.push(stockFact("ML ranking", xRow ? h("span", null, rankPill(num(xRow.rank), TOP, KEEP), h("span", { class: "of", text: ` of ${total(d.mRank)} today` }))
+      : h("span", { class: "of", text: "Not among the 200 today" }), bookWords(inMl, xRow && xRow.if_month_ended_today)));
+  }
+  for (const [label, row] of [["Paper account", hold], ["ML paper account", xHold]]) {
+    if (!row) continue;
+    const g = num(row.gain), gp = num(row.gain_pct);
+    facts.push(stockFact(label, `${inr0.format(num(row.shares))} shares`, [chg(g >= 0, pct(gp, 1, true)), ` ${signedRs(g)}`]));
+  }
+  if (lab) {
+    facts.push(stockFact("NIFTY 50 lab", h("span", null, h("span", { class: "rank" + (num(lab.model_rank) <= 6 ? " top" : ""), text: lab.model_rank }),
+      h("span", { class: "of", text: ` of ${total(d.lRank)} today` })), lab.signal === "1" ? "The daily model holds it" : "By the weekly model's score"));
+  }
+
+  const hero = h("section", { class: "st-hero" },
+    h("div", { class: "st-id" },
+      h("div", { class: "eyebrow" }, icon("trend", 14), industry || "NSE"),
+      h("h2", { class: "st-sym", id: "st-title", tabindex: "-1", text: sym }),
+      company ? h("p", { class: "st-name", text: company }) : null),
+    h("div", { class: "st-quote" },
+      h("div", { class: "st-price", "data-count": "" }, rs2(close)),
+      h("div", { class: "st-day" }, Number.isFinite(day) ? chg(day >= 0, `${pct(day, 2, true)} on the day`) : null,
+        h("span", { text: `Close of ${fmtDate(closeDay)}` }))),
+    h("div", { class: "st-facts" }, facts));
+  sheet.mini.replaceChildren(h("b", { text: sym }), h("span", { text: rs2(close) }), Number.isFinite(day) ? chg(day >= 0, pct(day, 2, true)) : "");
+  const parts = [hero];
+
+  // the price over the past year
+  const buys = [["Paper account", hold], ["ML paper account", xHold]].filter(([, r]) => r && Number.isFinite(num(r.avg_price)))
+    .map(([who, r]) => ({ who, price: num(r.avg_price), since: r.since }));
+  const a0 = v ? firstValue(v) : -1;
+  if (v && last > a0 && a0 >= 0) {
+    const seg = h("div", { class: "seg", role: "group", "aria-label": "Period" });
+    const sub = h("p", { class: "card-sub" });
+    const box = h("div", { class: "chart" });
+    const keys = h("div", { class: "st-keys" });
+    parts.push(h("article", { class: "card" },
+      h("div", { class: "card-head st-head" }, h("h3", { class: "card-title", text: "Price" }), seg, sub), box, keys));
+    const chart = lineChart(box, 300);
+    const n = v.length, skipFrom = n - 1 - 21;
+    const RANGES = [{ key: "1m", label: "1M", days: 21, words: "month" }, { key: "3m", label: "3M", days: 63, words: "three months" },
+      { key: "6m", label: "6M", days: 126, words: "six months" }, { key: "1y", label: "1Y", days: n - 1, words: "year" }];
+    const draw = (key) => {
+      const R = RANGES.find((x) => x.key === key);
+      const a = Math.max(a0, n - 1 - R.days);
+      const vals = Array.from(v.slice(a));
+      const ch = v[last] / v[a] - 1, up = !(ch < 0);
+      sub.replaceChildren(chg(up, `${pct(ch, 1, true)} ${a > n - 1 - R.days ? "since " + fmtDate(P.dates[a]) : "in the past " + R.words}`));
+      const seen = vals.filter(Number.isFinite), lo = Math.min(...seen), hi = Math.max(...seen);
+      // a buy price shows when it was paid in this period or is within its range
+      const shownBuys = buys.filter((b) => b.since >= P.dates[a] || (b.price >= lo && b.price <= hi));
+      chart.update({
+        dates: P.dates.slice(a), times: P.times.slice(a),
+        series: [{ key: "close", name: "Close", color: up ? "--up" : "--down", values: vals }],
+        area: "close", fmt: rs2, fmtAxis: (x) => "₹" + (x >= 1000 ? inr0.format(x) : String(+x.toFixed(2))),
+        label: `${sym}: closing price over the past ${R.words}`, include: shownBuys.map((b) => b.price),
+        decor: (g) => {
+          const under = [], over = [];
+          if (skipFrom > a) {
+            const x0 = g.X(P.times[skipFrom]);
+            const rc = s("rect", { x: x0, y: g.top, width: g.left + g.pw - x0, height: g.ph, class: "skipped" });
+            under.push(rc);
+          }
+          for (const b of shownBuys) {
+            const y = g.Y(b.price);
+            const ln = s("line", { x1: g.left, x2: g.left + g.pw, y1: y, y2: y, "stroke-width": 1.25, "stroke-dasharray": "5 4", class: "buy-line fade-t" });
+            over.push(ln);
+            const ti = lowerBound(P.dates, b.since);
+            if (ti >= a && ti < n) {
+              const c = s("circle", { cx: g.X(P.times[ti]), cy: y, r: 4.5, "stroke-width": 2, class: "buy-dot end-dot" });
+              over.push(c);
+            }
+            const tx = s("text", { x: g.left + 6, y: y - 7, class: "pt buy-text fade-t" });
+            tx.textContent = `Bought at ${rs2(b.price)}${buys.length > 1 ? " (" + b.who.replace(" account", "") + ")" : ""}`;
+            over.push(tx);
+          }
+          return { under, over };
+        },
+        tipMore: (i) => {
+          const at = a + i, rows = [];
+          if (Number.isFinite(v[at])) rows.push({ name: `Since ${fmtDate(P.dates[a])}`, value: pct(v[at] / v[a] - 1, 1, true) });
+          for (const b of buys) if (P.dates[at] >= b.since && Number.isFinite(v[at])) rows.push({ name: `From the buy price${buys.length > 1 ? " (" + b.who.replace(" account", "") + ")" : ""}`, value: pct(v[at] / b.price - 1, 1, true) });
+          return rows;
+        },
+      });
+    };
+    periodButtons(seg, RANGES, "1y", draw);
+    draw("1y");
+    keys.append(h("span", { class: "st-key" }, h("span", { class: "swatch skipped-sw" }), "The latest month, which the 12-1 return leaves out"));
+    for (const b of buys) keys.append(h("span", { class: "st-key" }, h("span", { class: "swatch dash-sw" }), `${b.who}: bought at ${rs2(b.price)} on ${fmtDate(b.since)}`));
+    keys.append(h("span", { class: "st-key", text: "Adjusted for splits, bonuses and dividends" }));
+
+    // figures of the year
+    let hi = -Infinity, hiAt = -1;
+    const moves = [];
+    for (let i = a0; i <= last; i++) {
+      if (!Number.isFinite(v[i])) continue;
+      if (v[i] >= hi) { hi = v[i]; hiAt = i; }
+      const j = i > a0 ? lastValue(v, i - 1) : -1;
+      if (j >= a0) moves.push({ r: v[i] / v[j] - 1, i });
+    }
+    const mean = moves.reduce((t, m) => t + m.r, 0) / (moves.length || 1);
+    const sd = Math.sqrt(moves.reduce((t, m) => t + (m.r - mean) ** 2, 0) / Math.max(1, moves.length - 1)) * Math.sqrt(248);
+    const best = moves.reduce((x, m) => (m.r > x.r ? m : x), { r: -Infinity }), worst = moves.reduce((x, m) => (m.r < x.r ? m : x), { r: Infinity });
+    const score = mRow ? num(mRow.momentum_12_1) : a0 === 0 && Number.isFinite(v[skipFrom]) ? v[skipFrom] / v[0] - 1 : NaN;
+    const fromHigh = close / hi - 1;
+    const stat = (k, val, w) => h("div", { class: "st-stat" }, h("div", { class: "k", text: k }), h("div", { class: "v", "data-count": "" }, val), w ? h("div", { class: "w", text: w }) : null);
+    parts.push(h("div", { class: "st-stats" },
+      stat("Past year", pct(v[last] / v[a0] - 1, 1, true), a0 > 0 ? `Since its first day here, ${fmtDate(P.dates[a0])}` : `From ${fmtDate(P.dates[a0])}`),
+      stat("12-1 return", pct(score, 1, true), "The year to a month ago: what momentum ranks by"),
+      stat("From the year's high", Math.abs(fromHigh) < 5e-4 ? "At its high" : pct(fromHigh, 1), `High ${rs2(hi)} on ${fmtDate(P.dates[hiAt])}`),
+      stat("Traded a day", mRow ? `₹${inr0.format(num(mRow.median_traded_value_cr))} cr` : "–", "Median of the past six months"),
+      stat("Volatility", pct(sd, 0), "Of its daily moves, at a yearly rate"),
+      stat("Best and worst day", `${pct(best.r, 1, true)} / ${pct(worst.r, 1, true)}`, `${fmtDate(P.dates[best.i], "short")} and ${fmtDate(P.dates[worst.i], "short")}`)));
+  } else {
+    parts.push(h("div", { class: "card notice" }, h("span", { class: "notice-icon" }, icon("clock", 20)),
+      h("div", null, h("h3", { class: "card-title", text: "No price history here yet" }),
+        h("p", { class: "card-sub", text: stocks.prices ? "This stock is not in the year of prices the daily job publishes." : "The year of prices appears after the next daily run." }))));
+  }
+
+  // its rank at each month end
+  const hist = stocks.ranks.get(sym);
+  const months = stocks.months.slice(-12);
+  if (hist && months.length) {
+    const today = st.data_last_day && st.data_last_day > months[months.length - 1] ? st.data_last_day : null;
+    const dates = today ? [...months, today] : months;
+    const labels = dates.map((x, i) => (today && i === dates.length - 1 ? "Today" : MON[+x.slice(5, 7) - 1]));
+    const ways = [{ key: "momentum", name: "Momentum", row: mRow, inBook }];
+    if (d.mRank || [...hist.values()].some((r) => r.ml_rank !== undefined)) ways.push({ key: "ml", name: "ML ranking", row: xRow, inBook: inMl });
+    ways.sort((x, y) => (x.key === lead ? -1 : y.key === lead ? 1 : 0));
+    const series = ways.map((g) => {
+      const ranks = dates.map((x, i) => (today && i === dates.length - 1 ? (g.row ? num(g.row.rank) : NaN) : num((hist.get(x) || {})[g.key + "_rank"])));
+      const held = dates.map((x, i) => (today && i === dates.length - 1 ? g.inBook : (hist.get(x) || {})[g.key + "_held"] === "1"));
+      const words = (i) => {
+        const now = today && i === dates.length - 1;
+        if (!Number.isFinite(ranks[i])) return held[i] ? "held, not among the 200" : "not among the 200";
+        return `rank ${ranks[i]}${held[i] ? (now ? ", held now" : ", held") : ""}`;
+      };
+      return { key: g.key, name: g.name, color: colorOf(g.key), ranks, held, words };
+    });
+    const box = h("div", { class: "chart" });
+    const leg = h("div", { class: "legend" }, series.map((x) => h("span", { class: "key static" }, h("span", { class: "swatch", style: `background:var(${x.color})` }), x.name)),
+      h("span", { class: "key static" }, h("span", { class: "swatch box zone-top-sw" }), `Top ${TOP}: bought`),
+      h("span", { class: "key static" }, h("span", { class: "swatch box zone-keep-sw" }), `Top ${KEEP}: kept`));
+    const twinBtn = h("button", { type: "button", class: "btn", "aria-expanded": "false" }, "Show as table");
+    const twin = h("div", { class: "table-wrap twin", hidden: true });
+    parts.push(h("article", { class: "card" },
+      h("div", { class: "card-head" }, h("div", null, h("h3", { class: "card-title", text: "Rank at each month end" }),
+        h("p", { class: "card-sub", text: `Among the 200 most traded stocks of that month. The book buys from the top ${TOP} and keeps a holding while it ranks in the top ${KEEP}; a filled dot is a month the book held it.` })), twinBtn),
+      leg, box, twin));
+    rankChart(box, 260).update({ dates, labels, series, N: 200, TOP, KEEP, today: !!today, label: `${sym}: rank at each month end` });
+    twinToggle(twinBtn, twin);
+    const t = dataTable(twin, [
+      { key: "date", label: "Month end", head: true, render: (r) => (r.today ? `Today, ${fmtDate(r.date)}` : fmtDate(r.date)) },
+      ...series.map((x) => ({ key: x.key, label: x.name, num: true, render: (r) => r[x.key] })),
+    ], { sortable: false, caption: `${sym}: rank at each month end` });
+    t.rows = dates.map((x, i) => Object.fromEntries([["date", x], ["today", !!today && i === dates.length - 1], ...series.map((sr) => [sr.key, sr.words(i)])])).reverse();
+  }
+
+  // what the paper accounts did with it
+  for (const [label, row, trades, orders] of [["Paper account", hold, only(d.pTrades), only(d.pOrders)], ["ML paper account", xHold, only(d.mTrades), only(d.mOrders)]]) {
+    if (!row && !trades.length && !orders.length) continue;
+    const host = h("div", { class: "card-body table-wrap" });
+    const lines = [];
+    if (row) {
+      lines.push(h("div", { class: "st-holding" },
+        stockFact("Shares", inr0.format(num(row.shares))), stockFact("Bought at", rs2(num(row.avg_price)), "Average, with costs"),
+        stockFact("Value", rs0(num(row.value)), `At ${rs2(num(row.close))}`),
+        stockFact("Gain", chg(num(row.gain) >= 0, pct(num(row.gain_pct), 1, true)), `${signedRs(num(row.gain))} since ${fmtDate(row.since)}`)));
+    }
+    for (const o of orders) {
+      lines.push(h("p", { class: "card-sub" }, ACTION[o.side] ? ACTION[o.side]() : o.side, ` ${inr0.format(num(o.shares))} shares at the next open: ${o.reason}`));
+    }
+    parts.push(h("article", { class: "card" },
+      h("div", { class: "card-head" }, h("div", null, h("h3", { class: "card-title", text: label }),
+        h("p", { class: "card-sub", text: row ? `Held now, ${fmtDate(st.data_last_day)}.` : "Not held now." }))), lines, trades.length ? host : null));
+    if (trades.length) {
+      const t = dataTable(host, [
+        { key: "date", label: "Day", head: true, render: (r) => fmtDate(r.date) },
+        { key: "side", label: "Trade", render: (r) => (ACTION[r.side] ? ACTION[r.side]() : r.side) },
+        { key: "shares", label: "Shares", num: true, render: (r) => inr0.format(num(r.shares)) },
+        { key: "price", label: "Price", num: true, render: (r) => rs2(num(r.price)) },
+        { key: "reason", label: "Why", opt: true, cls: "wrapcell" },
+      ], { sortable: false, caption: `${label}: trades in ${sym}` });
+      t.rows = trades.slice().reverse();
+    }
+  }
+  parts.push(h("p", { class: "note", text: "Prices from NSE's daily files. A past price here is adjusted for the splits, bonuses and dividends since, so the line shows what holding the stock earned; the last close is the price it traded at. Ranks are at each month's last close." }));
+
+  sheet.body.replaceChildren(...parts);
+  sheet.el.scrollTop = 0;
+  sheet.bar.classList.remove("scrolled");
+  const i = sheet.list.indexOf(sym);
+  sheet.pos.textContent = sheet.list.length > 1 && i >= 0 ? `${i + 1} of ${sheet.list.length}` : "";
+  for (const b of sheet.bar.querySelectorAll(".sheet-nav button")) b.disabled = sheet.list.length < 2;
+  // the page's name takes the focus, unless a button of the bar has it (flipping with it, or the keys)
+  if (!sheet.bar.contains(document.activeElement) || !flip) $("st-title").focus({ preventScroll: true });
+  if (flip && !noMotion()) {
+    sheet.body.classList.remove("flip-next", "flip-prev");
+    void sheet.body.offsetWidth;
+    sheet.body.classList.add(sheet.dir < 0 ? "flip-prev" : "flip-next");
+    countIn(sheet.body);
+  } else enter(sheet.body);
 }
 
 // ---------------------------------------------------------------- page
@@ -3458,7 +4192,7 @@ function setupTabs() {
     place(true);
     hideTip();
     if (entered) enter(entered);
-    if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+    if (location.hash !== "#" + name && !location.hash.startsWith("#" + name + "/")) history.replaceState(null, "", "#" + name);
   }
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => select(t.id.slice(4)));
@@ -3469,7 +4203,15 @@ function setupTabs() {
       select(tabs[(to + tabs.length) % tabs.length].id.slice(4), true);
     });
   });
-  const pick = () => select({ "#lab": "lab", "#paper": "paper", "#ml": "ml" }[location.hash] || "momentum");
+  // #paper, or #paper/STLTECH for that stock's page over the paper tab
+  const pick = () => {
+    const m = /^#([a-z]+)(?:\/(.+))?$/.exec(location.hash) || [];
+    const name = tabs.some((t) => t.id === "tab-" + m[1]) ? m[1] : "momentum";
+    let sym = null;
+    try { sym = m[2] ? decodeURIComponent(m[2]) : null; } catch (e) { sym = null; }
+    select(name);
+    stockRoute(sym, name);
+  };
   window.addEventListener("hashchange", pick);
   pick();
 }
@@ -3506,6 +4248,7 @@ function setStatus(kind, text, title) {
 
 async function main() {
   setupTheme();
+  setupSheet();
   setupTabs();
   setupBeams();
   // a tooltip from the pointer goes away on scroll; one that follows the keyboard stays
@@ -3538,6 +4281,7 @@ async function main() {
   const d = {}, errors = {};
   names.forEach((k, i) => { if (got[i].status === "fulfilled") d[k] = got[i].value; else errors[k] = got[i].reason; });
   const firstError = (ks) => ks.map((k) => errors[k]).find(Boolean);
+  DATA = d;
 
   const fresh = [];
   if (d.wStatus) fresh.push(`Momentum prices to ${fmtDate(d.wStatus.data_last_day)}`);
@@ -3589,10 +4333,12 @@ async function main() {
   else {
     try { renderLab(d); } catch (e) { failed($("panel-lab"), "the lab section", e); console.error(e); }
   }
-  // everything is drawn: the open tab makes its entrance
+  // everything is drawn: the open tab makes its entrance, and the stock pages' files load
   ready = true;
   const open = document.querySelector('.panel:not([hidden])');
   if (open) enter(open);
+  dataIn();
+  loadStocks();
 }
 main();
 </script>

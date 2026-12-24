@@ -513,7 +513,11 @@ picks the 200 again and publishes in `wide/` on the
 `book.csv` (the 30 stocks held since the last month end), `ranking.csv` (today's 200 by momentum,
 with what the book would buy, keep and sell if the month ended today), `leaderboard.csv`,
 `equity.csv` (the value of ₹1 in each strategy at every day's open), `status.json`, a short
-`README.md` and the paper account in `paper/`. The book changes only at month ends, and its trades
+`README.md` and the paper account in `paper/`. Beside them, `stocks/` holds what the dashboard's
+stock pages draw on: the past year's adjusted closes of every stock the dashboard names
+(`prices.csv`), their ranks at the last twelve month ends in momentum and in the machine-learned
+ranking (`ranks.csv`), and their names and industries from NSE's list of listed shares and the
+NIFTY Total Market list (`names.csv`). The book changes only at month ends, and its trades
 happen at the next open. The rule was written down on 14 December 2026, so its record from 15
 December 2026 on (the `live` columns) is the clean test.
 
@@ -681,6 +685,21 @@ warns if the daily job has stopped), and sets the theme: light, dark or the devi
 
 ![The dashboard on 24 December 2026](results/dashboard.png)
 
+**Every stock has a page.** A stock's name in any table or list, or its tile in the map of
+holdings, opens a page on it beside the tab (over it, on a phone): the latest close and the day's
+move; its rank today in momentum and in the machine-learned ranking, and what each paper account
+holds of it; its price over the past month, three months, six months or year, with the latest
+month, which the 12-1 return leaves out, shaded and the price a paper account paid marked; the
+year's return, the 12-1 return, the fall from the year's high, the value traded a day, volatility
+and the best and worst day; its rank at each of the last twelve month ends against the top 30 the
+book buys from and the top 60 it keeps; and the paper accounts' orders and trades in it. The
+arrows, or the ← and → keys, step through the list it was opened from; each page has its own
+link, such as `#momentum/STLTECH`, and the browser's Back button closes it. Where there is room,
+the tables of the books, the rankings and the holdings also show each stock's past year as a small
+line, and sort by it.
+
+![A stock's page on the dashboard](results/stock-page.png)
+
 Every chart has a tooltip that follows the mouse, a finger or the arrow keys, and a button that
 shows its numbers as a table; gains and losses always carry a sign or an arrow, not color alone.
 Each tab builds itself as it opens: the cards rise in turn, the headline figures count up to their
@@ -761,7 +780,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 159 tests, under a minute
+python -m pytest                    # 163 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -810,19 +829,20 @@ nifty_strategy/
         luck.py           luck test: the same trading with random stocks
         __main__.py       python -m nifty_strategy.lab
     wide/
-        archive.py        NSE bhavcopies, book-closure lists and symbol changes, cached
+        archive.py        NSE bhavcopies, book-closure lists, symbol changes and names, cached
         panel.py          every listed stock's daily prices, renamed symbols joined up
         actions.py        bonuses, splits, rights, dividends and demergers from NSE's lists
         strategy.py       the 200 most traded stocks, momentum, backtest and luck test
         paper.py          the paper account: whole shares, real opening prices
         ml.py             the machine-learned ranking: features, yearly models, book, files
         report.py         the files in wide/ on the daily branch
+        stocks.py         the files behind the dashboard's stock pages
         __main__.py       python -m nifty_strategy.wide
 dashboard/index.html      the dashboard: one static page drawn from the daily files
-tests/                    159 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    163 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
-                          the paper accounts, the machine-learned ranking, the alerts and an
-                          end-to-end run
+                          the paper accounts, the machine-learned ranking, the stock pages'
+                          files, the alerts and an end-to-end run
 results/                  metrics.json, the saved NSGA-II searches and the charts above
 .github/workflows/        the weekday job that publishes the daily branch and sends the alerts,
                           the dashboard's deployment and a test of the alerts

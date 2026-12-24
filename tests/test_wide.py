@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nifty_strategy.wide import actions, archive, panel, paper, strategy
+from nifty_strategy.wide import actions, archive, panel, paper, stocks, strategy
 from nifty_strategy.wide.report import leaderboard, preview, write_outputs
 
 
@@ -88,6 +88,7 @@ def test_update_archive_marks_old_404s_only(tmp_path, monkeypatch):
     missing = sorted(p.stem for p in (tmp_path / "bhav").glob("*.missing"))
     assert "2026-12-01" in missing and "2026-12-14" not in missing  # recent days are retried
     assert (tmp_path / "symbolchange.csv").exists()
+    assert not any((tmp_path / name).exists() for name in archive.NAME_LISTS)  # no names, no stop
     calls.clear()
     archive.update_archive(tmp_path, "2026-12-01", "2026-12-14", workers=1)
     assert not any("2026/DEC/cm01DEC" in c or "20261201" in c for c in calls)
@@ -681,3 +682,81 @@ def test_paper_files_and_status(tmp_path):
     trades = pd.read_csv(folder / "trades.csv")
     assert trades["shares"].dtype == np.int64 and (trades["shares"] > 0).all()
     assert "## Paper account" in (tmp_path / "wide" / "README.md").read_text()
+
+
+# --------------------------------------------------------------------------
+# Stock pages
+# --------------------------------------------------------------------------
+
+
+def test_rank_history_joins_the_strategies_month_by_month():
+    days = pd.DatetimeIndex(["2020-01-31", "2020-02-28", "2020-03-31"])
+    ranks = pd.DataFrame({"A": [1.0, 2.0, np.nan], "B": [2.0, 1.0, 1.0], "C": np.nan}, index=days)
+    book = pd.DataFrame({"A": [0.5, 0.5, 0.0], "B": [0.5, 0.5, 1.0], "C": 0.0}, index=days)
+    other = ranks.iloc[1:].rename(columns={"A": "C", "C": "A"})  # starts a month later
+    other_book = book.iloc[1:].rename(columns={"A": "C", "C": "A"})
+    out = stocks.rank_history(
+        {"momentum": (ranks, book), "ml": (other, other_book)}, ["A", "B", "C"], months=2
+    )
+    assert list(out.columns) == [
+        "date",
+        "symbol",
+        "momentum_rank",
+        "momentum_held",
+        "ml_rank",
+        "ml_held",
+    ]
+    assert set(out["date"]) == set(days[1:])  # the last two month ends of either
+    a = out[out["symbol"] == "A"].set_index("date")
+    assert a.loc[days[1], "momentum_rank"] == 2 and a.loc[days[1], "momentum_held"] == 1
+    assert days[2] not in a.index  # neither ranks nor holds A in March
+    c = out[out["symbol"] == "C"].set_index("date")
+    assert pd.isna(c.loc[days[1], "momentum_rank"]) and c.loc[days[1], "ml_rank"] == 2
+    assert out["momentum_rank"].dtype == "Int64"
+
+
+def test_stock_files_cover_every_stock_the_dashboard_shows(tmp_path):
+    w = _wide(n_days=500)
+    u = strategy.liquid_universe(w, n=6, start="2020-01-31", history=250)
+    targets = strategy.strategies(w, u)
+    runs = {k: strategy.backtest(w, t, u) for k, t in targets.items()}
+    ranks = paper.momentum_ranks(w, u)
+    start = str(w.dates[-40].date())
+    mom = paper.run_paper(w, targets["momentum"], start=start, ranks=ranks)
+    ew = paper.run_paper(w, targets["equal_weight"], start=start, whole=False, reserve=0.0)
+    write_outputs(tmp_path, w, u, targets, runs, None, paper=mom, yardstick=ew)
+    (tmp_path / "wide" / "ml").mkdir()
+    pd.DataFrame({"symbol": ["S01"], "weight": [1.0]}).to_csv(tmp_path / "wide" / "ml" / "book.csv")
+    lists = tmp_path / "lists"
+    lists.mkdir()
+    (lists / "EQUITY_L.csv").write_text(
+        "SYMBOL,NAME OF COMPANY, SERIES\nS01,Stock One Limited,EQ\nS09,Stock Nine Limited,EQ\n"
+    )
+    (lists / "ind_niftytotalmarket_list.csv").write_bytes(
+        "Company Name,Industry,Symbol\nStock Nine Ltd.,Capital Goods,S09\n".encode("utf-8-sig")
+    )
+    info = stocks.write_stocks(tmp_path, w, {"momentum": (ranks, targets["momentum"])}, lists)
+
+    folder = tmp_path / "wide" / "stocks"
+    prices = pd.read_csv(folder / "prices.csv", index_col="date", parse_dates=True)
+    ranking = pd.read_csv(tmp_path / "wide" / "ranking.csv")["symbol"]
+    assert set(ranking) | {"S01"} <= set(prices.columns)  # S01 only in the other book
+    assert len(prices) == stocks.DAYS and prices.index[-1] == w.dates[-1]
+    assert prices.index[0] == w.dates[-stocks.DAYS]  # the first day of the 12-1 look-back
+    assert np.allclose(prices.iloc[-1], w.close[prices.columns].iloc[-1], rtol=1e-5)
+    assert info["stocks"] == prices.shape[1]
+
+    hist = pd.read_csv(folder / "ranks.csv", parse_dates=["date"])
+    month_ends = u.index[-stocks.MONTHS :]
+    assert sorted(hist["date"].unique()) == list(month_ends)
+    row = hist[hist["symbol"] == ranking.iloc[0]].set_index("date").loc[month_ends[-1]]
+    assert row["momentum_rank"] == ranks.loc[month_ends[-1], ranking.iloc[0]]
+    assert row["momentum_held"] == int(targets["momentum"].loc[month_ends[-1], ranking.iloc[0]] > 0)
+
+    names = pd.read_csv(folder / "names.csv", keep_default_na=False).set_index("symbol")
+    assert (
+        names.loc["S09", "name"] == "Stock Nine Ltd."
+        and names.loc["S09", "industry"] == "Capital Goods"
+    )
+    assert names.loc["S01", "name"] == "Stock One Limited" and names.loc["S01", "industry"] == ""
+    assert set(names.index) == set(prices.columns)

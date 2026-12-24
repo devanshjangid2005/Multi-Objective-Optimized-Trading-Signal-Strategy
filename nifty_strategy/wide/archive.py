@@ -10,9 +10,14 @@ Three sources, all on the NSE archive host (nse.ARCHIVE):
   consolidation, rights and dividend behind each ex-date;
 * ``symbolchange.csv``, NSE's list of renamed symbols.
 
+Beside them, for the names on the dashboard's stock pages, two lists that
+are refreshed on each run when they can be: ``EQUITY_L.csv``, NSE's list of
+listed equities, and NSE Indices' NIFTY Total Market list (``NAME_LISTS``).
+
 Storage under ``<root>/data/nse_wide`` (git-ignored like the other data):
 ``bhav/YYYY-MM-DD.zip`` as downloaded, ``bc/YYYY-MM-DD.csv`` (the Bc text of
-the report picked for the week starting that Monday) and ``symbolchange.csv``.
+the report picked for the week starting that Monday), ``symbolchange.csv``
+and the two lists.
 A day or week NSE does not have gets a ``.missing`` file with the reason, so
 reruns skip it; days in the last ``RECENT_DAYS`` are never marked missing,
 because NSE publishes in the evening and a later run should find them.
@@ -57,6 +62,12 @@ def report_url(day: pd.Timestamp) -> str:
 
 
 SYMBOL_CHANGES_URL = f"{ARCHIVE}/content/equities/symbolchange.csv"
+NAME_LISTS = {
+    "EQUITY_L.csv": f"{ARCHIVE}/content/equities/EQUITY_L.csv",
+    "ind_niftytotalmarket_list.csv": (
+        "https://www.niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv"
+    ),
+}
 
 
 def weekdays(start, end) -> pd.DatetimeIndex:
@@ -142,7 +153,8 @@ def update_archive(
     give_up_after: int = 40,
 ) -> dict:
     """Fetch every bhavcopy and weekly Bc list from ``start`` to ``end`` that
-    is not cached yet, and refresh symbolchange.csv. Resumable.
+    is not cached yet, and refresh symbolchange.csv and the name lists.
+    Resumable.
 
     Stops early, keeping what it fetched, and raises RuntimeError when the
     first ``give_up_after`` downloads all fail (NSE refusing this machine) or
@@ -203,4 +215,10 @@ def update_archive(
         _write_atomic(base / "symbolchange.csv", body)
     elif not (base / "symbolchange.csv").exists():
         raise RuntimeError(f"could not download {SYMBOL_CHANGES_URL} (HTTP {status})")
+    for name, url in NAME_LISTS.items():  # names only: the copy from an earlier run will do
+        status, body = fetch(url)
+        if body is not None:
+            _write_atomic(base / name, body)
+        else:
+            log.warning("could not download %s (HTTP %s)", url, status)
     return {"fetched": counts, "errors": sorted(errors)}

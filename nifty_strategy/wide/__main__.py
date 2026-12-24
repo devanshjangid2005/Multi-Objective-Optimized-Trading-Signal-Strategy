@@ -1,5 +1,6 @@
-"""Momentum on the 200 most traded NSE stocks, and the machine-learned ranking
-beside it: python -m nifty_strategy.wide [--out live] [--offline] [--luck]
+"""Momentum on the 200 most traded NSE stocks, the machine-learned ranking
+beside it and the files for the dashboard's stock pages:
+python -m nifty_strategy.wide [--out live] [--offline] [--luck]
 [--size 300 --skip 200 --cost 0.005] [--capital 1000000]"""
 
 from __future__ import annotations
@@ -11,8 +12,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import ml
+from .archive import wide_dir
 from .paper import CAPITAL, momentum_ranks, run_paper
 from .report import describe, leaderboard, write_outputs
+from .stocks import write_stocks
 from .strategy import COST, PERIODS, SIZE, backtest, liquid_universe, load, luck_test, strategies
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,12 +70,13 @@ def main(argv: list[str] | None = None) -> None:
                 f"luck {k}: momentum {100 * v['cagr']:.1f}% beat {100 * v['beaten']:.2f}% "
                 f"of {len(v['twins'])} random twins"
             )
+    ranks = momentum_ranks(w, universe)
     paper = run_paper(
         w,
         targets["momentum"],
         capital=args.capital,
         cost=args.cost,
-        ranks=momentum_ranks(w, universe),
+        ranks=ranks,
         universe=describe(args.size, args.skip),
     )
     yardstick = run_paper(
@@ -102,29 +106,35 @@ def main(argv: list[str] | None = None) -> None:
         paper=paper,
         yardstick=yardstick,
     )
-    if args.skip:
-        return
+    histories = {"momentum": (ranks, targets["momentum"])}
+    if not args.skip:
+        try:
+            published = ml.read_decisions(args.out / "wide" / "ml" / "decisions.csv")
+            res = ml.run(
+                w,
+                universe,
+                runs,
+                args.capital,
+                args.cost,
+                describe(args.size, args.skip),
+                published=published,
+            )
+            ml.write_ml(args.out, w, res, args.cost, describe(args.size, args.skip))
+            histories["ml"] = (ml.ml_ranks(res["pred"], universe), res["book"])
+            board = ml.leaderboard(res["runs"], describe(args.size, args.skip))
+            row = board.loc["ml_ranking"]
+            print(
+                f"{'ml_ranking':15s} "
+                + "  ".join(f"{k} {100 * row[f'{k}_cagr']:5.1f}%" for k, _, _ in ml.ML_PERIODS[:3])
+            )
+        except Exception as e:  # the momentum files above are written either way
+            traceback.print_exc()
+            print(f"::warning::The machine-learned ranking was not updated: {e}")
     try:
-        published = ml.read_decisions(args.out / "wide" / "ml" / "decisions.csv")
-        res = ml.run(
-            w,
-            universe,
-            runs,
-            args.capital,
-            args.cost,
-            describe(args.size, args.skip),
-            published=published,
-        )
-        ml.write_ml(args.out, w, res, args.cost, describe(args.size, args.skip))
-        board = ml.leaderboard(res["runs"], describe(args.size, args.skip))
-        row = board.loc["ml_ranking"]
-        print(
-            f"{'ml_ranking':15s} "
-            + "  ".join(f"{k} {100 * row[f'{k}_cagr']:5.1f}%" for k, _, _ in ml.ML_PERIODS[:3])
-        )
-    except Exception as e:  # the momentum files above are written either way
+        write_stocks(args.out, w, histories, wide_dir(ROOT))
+    except Exception as e:  # so are the strategies' files
         traceback.print_exc()
-        print(f"::warning::The machine-learned ranking was not updated: {e}")
+        print(f"::warning::The files for the stock pages were not updated: {e}")
 
 
 if __name__ == "__main__":
