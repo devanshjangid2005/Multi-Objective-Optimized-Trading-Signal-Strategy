@@ -1,0 +1,125 @@
+{
+  "generated_utc": "2026-12-24T16:56:17Z",
+  "data_last_day": "2026-12-24",
+  "book_decided_on": "2026-11-30",
+  "go_live": "2026-12-28",
+  "periods": {
+    "since_2021": {
+      "from": "2021-01-01",
+      "title": "2021 to today"
+    },
+    "after_study": {
+      "from": "2024-07-01",
+      "title": "July 2024 to today"
+    },
+    "full": {
+      "from": "2014-02-01",
+      "title": "February 2014 to today"
+    },
+    "live": {
+      "from": "2026-12-28",
+      "title": "live, from 28 December 2026"
+    }
+  },
+  "cost_per_side": 0.003,
+  "universe": "the 200 most traded stocks",
+  "rule": "at each month end, rank the 200 most traded stocks by a gradient-boosted tree model's prediction of next month's return rank, from 14 technical measures; hold the best 30 at equal weight, keeping a holding while it ranks in the top 60; trade at the next open",
+  "book_stocks": 30,
+  "model": {
+    "kind": "XGBoost regressor",
+    "settings": {
+      "n_estimators": 300,
+      "max_depth": 3,
+      "learning_rate": 0.03,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "min_child_weight": 50
+    },
+    "seeds": 25,
+    "retrained": "every January, at that month's end",
+    "trained_on": "2026-01-30",
+    "rows": 34791,
+    "features": {
+      "r1": "Return over 1 month",
+      "r3": "Return over 3 months",
+      "r6": "Return over 6 months",
+      "r12_1": "Return from 12 to 1 month ago",
+      "below_high": "Distance below the 52-week high",
+      "vol20": "Volatility, 20 days",
+      "vol252": "Volatility, 252 days",
+      "rsi14": "RSI, 14 days",
+      "c_sma50": "Close over its 50-day average",
+      "c_sma200": "Close over its 200-day average",
+      "value_ratio": "Traded value, past month over past year",
+      "amihud": "Illiquidity (Amihud), 3 months",
+      "max21": "Largest daily return, past month",
+      "skew63": "Skewness of daily returns, 3 months"
+    },
+    "importance": {
+      "vol252": 0.1354,
+      "below_high": 0.0812,
+      "vol20": 0.0781,
+      "r12_1": 0.0775,
+      "max21": 0.0672,
+      "skew63": 0.065,
+      "rsi14": 0.0647,
+      "c_sma200": 0.0634,
+      "amihud": 0.0626,
+      "r6": 0.0625,
+      "r3": 0.0613,
+      "r1": 0.0607,
+      "value_ratio": 0.0607,
+      "c_sma50": 0.0596
+    }
+  },
+  "test": {
+    "tested_on": "2026-12-17",
+    "passed": false,
+    "bar": "beat equal weight after costs from its first year, from 2021 and from July 2024, with a higher Sharpe ratio; beat 99.72% of 2,000 random twins from 2021; hold up on the next 300 stocks",
+    "missed": "in the test (an average of five seeds) it made 18.1% a year from 2021 against equal weight's 18.2%, and beat 87.9% of its random twins"
+  },
+  "ranking": {
+    "date": "2026-12-24",
+    "stocks": 200,
+    "sells_if_month_ended_today": [
+      "BAJAJ-AUTO",
+      "BOSCHLTD",
+      "CUMMINSIND",
+      "CUPID",
+      "DIVISLAB",
+      "DRREDDY",
+      "GRASIM",
+      "RBLBANK",
+      "RRKABEL"
+    ]
+  },
+  "paper": {
+    "starts_on": "2026-12-28",
+    "first_day": null,
+    "last_day": null,
+    "capital": 1000000.0,
+    "cost_per_side": 0.003,
+    "cash_reserve": 0.01,
+    "value": 1000000.0,
+    "cash": 1000000.0,
+    "stocks": 0,
+    "return": 0.0,
+    "drawdown": 0.0,
+    "max_drawdown": 0.0,
+    "trades": 0,
+    "costs_paid": 0.0,
+    "paid_out_by_corporate_actions": 0.0,
+    "orders": {
+      "decided_on": "2026-12-24",
+      "count": 30,
+      "sells": 0,
+      "buys": 30,
+      "fill": "the first live day's open"
+    },
+    "equal_weight": {
+      "value": 1000000.0,
+      "return": 0.0,
+      "max_drawdown": 0.0
+    }
+  }
+}
