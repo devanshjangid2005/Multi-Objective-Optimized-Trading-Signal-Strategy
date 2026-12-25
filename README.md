@@ -7,55 +7,55 @@ This is a research tool. From July 2024 on, the model's picks did no better than
 | # | Symbol | Company | Model | Combined | Momentum | Trend | Low vol | Reversal | Daily signal |
 |---:|---|---|---:|---:|---:|---:|---:|---:|:---:|
 | 1 | MAXHEALTH | Max Healthcare Institute Ltd. | 0.726 | 17 | 33 | 15 | 42 | 10 | off |
-| 2 | LT | Larsen & Toubro Ltd. | 0.672 | 2 | 30 | 18 | 3 | 25 | off |
+| 2 | LT | Larsen & Toubro Ltd. | 0.674 | 2 | 30 | 18 | 3 | 25 | off |
 | 3 | TECHM | Tech Mahindra Ltd. | 0.646 | 8 | 11 | 5 | 45 | 5 | off |
 | 4 | JIOFIN | Jio Financial Services Ltd. | 0.636 | 35 | 49 | 47 | 15 | 7 | off |
-| 5 | TATASTEEL | Tata Steel Ltd. | 0.606 | 43 | 38 | 49 | 36 | 15 | off |
-| 6 | ADANIPORTS | Adani Ports and Special Economic Zone Ltd. | 0.605 | 4 | 3 | 25 | 24 | 20 | off |
+| 5 | ADANIPORTS | Adani Ports and Special Economic Zone Ltd. | 0.605 | 4 | 3 | 25 | 24 | 20 | off |
+| 6 | TATASTEEL | Tata Steel Ltd. | 0.604 | 43 | 38 | 49 | 36 | 15 | off |
 | 7 | EICHERMOT | Eicher Motors Ltd. | 0.602 | 1 | 10 | 9 | 20 | 37 | off |
 | 8 | POWERGRID | Power Grid Corporation of India Ltd. | 0.587 | 16 | 26 | 38 | 17 | 41 | off |
 | 9 | RELIANCE | Reliance Industries Ltd. | 0.582 | 44 | 41 | 42 | 38 | 30 | off |
-| 10 | NESTLEIND | Nestle India Ltd. | 0.555 | 29 | 21 | 40 | 37 | 26 | off |
+| 10 | NESTLEIND | Nestle India Ltd. | 0.555 | 28 | 21 | 40 | 37 | 26 | off |
 | 11 | CIPLA | Cipla Ltd. | 0.540 | 6 | 35 | 10 | 5 | 47 | off |
-| 12 | ITC | ITC Ltd. | 0.530 | 28 | 46 | 24 | 25 | 12 | off |
-| 13 | SUNPHARMA | Sun Pharmaceutical Industries Ltd. | 0.528 | 2 | 24 | 6 | 10 | 49 | off |
-| 14 | ETERNAL | Eternal Ltd. | 0.522 | 5 | 4 | 1 | 40 | 28 | off |
+| 12 | ETERNAL | Eternal Ltd. | 0.540 | 4 | 4 | 1 | 40 | 28 | off |
+| 13 | ITC | ITC Ltd. | 0.530 | 30 | 46 | 24 | 25 | 12 | off |
+| 14 | SUNPHARMA | Sun Pharmaceutical Industries Ltd. | 0.528 | 3 | 24 | 6 | 10 | 49 | off |
 | 15 | BAJFINANCE | Bajaj Finance Ltd. | 0.508 | 13 | 18 | 14 | 39 | 40 | off |
 | 16 | BEL | Bharat Electronics Ltd. | 0.508 | 12 | 27 | 33 | 6 | 14 | off |
-| 17 | MARUTI | Maruti Suzuki India Ltd. | 0.506 | 39 | 42 | 32 | 32 | 17 | off |
+| 17 | MARUTI | Maruti Suzuki India Ltd. | 0.506 | 38 | 42 | 32 | 32 | 17 | off |
 | 18 | APOLLOHOSP | Apollo Hospitals Enterprise Ltd. | 0.499 | 7 | 2 | 7 | 35 | 29 | off |
 | 19 | NTPC | NTPC Ltd. | 0.497 | 24 | 31 | 44 | 8 | 35 | off |
-| 20 | HINDUNILVR | Hindustan Unilever Ltd. | 0.496 | 29 | 37 | 29 | 22 | 19 | off |
-| 21 | TITAN | Titan Company Ltd. | 0.492 | 11 | 6 | 21 | 27 | 48 | off |
-| 22 | BAJAJFINSV | Bajaj Finserv Ltd. | 0.485 | 24 | 39 | 34 | 7 | 23 | off |
-| 23 | HDFCLIFE | HDFC Life Insurance Company Ltd. | 0.484 | 40 | 47 | 31 | 23 | 9 | off |
-| 24 | ADANIENT | Adani Enterprises Ltd. | 0.483 | 41 | 14 | 48 | 41 | 3 | off |
-| 25 | INFY | Infosys Ltd. | 0.477 | 49 | 50 | 37 | 44 | 32 | off |
+| 20 | HINDUNILVR | Hindustan Unilever Ltd. | 0.496 | 28 | 37 | 29 | 22 | 19 | off |
+| 21 | ADANIENT | Adani Enterprises Ltd. | 0.495 | 39 | 14 | 48 | 41 | 3 | off |
+| 22 | TITAN | Titan Company Ltd. | 0.492 | 11 | 6 | 21 | 27 | 48 | off |
+| 23 | BAJAJFINSV | Bajaj Finserv Ltd. | 0.485 | 26 | 39 | 34 | 7 | 23 | off |
+| 24 | HDFCLIFE | HDFC Life Insurance Company Ltd. | 0.484 | 41 | 47 | 31 | 23 | 9 | off |
+| 25 | INFY | Infosys Ltd. | 0.482 | 49 | 50 | 37 | 44 | 32 | off |
 | 26 | SBIN | State Bank of India | 0.475 | 10 | 9 | 20 | 18 | 46 | off |
 | 27 | DRREDDY | Dr. Reddy's Laboratories Ltd. | 0.472 | 21 | 22 | 23 | 26 | 4 | off |
-| 28 | INDIGO | InterGlobe Aviation Ltd. | 0.466 | 17 | 16 | 17 | 30 | 1 | off |
-| 29 | TATACONSUM | Tata Consumer Products Ltd. | 0.464 | 34 | 29 | 22 | 34 | 34 | off |
-| 30 | AXISBANK | Axis Bank Ltd. | 0.463 | 14 | 20 | 16 | 21 | 13 | off |
+| 28 | TATACONSUM | Tata Consumer Products Ltd. | 0.468 | 34 | 29 | 22 | 34 | 34 | off |
+| 29 | INDIGO | InterGlobe Aviation Ltd. | 0.466 | 18 | 16 | 17 | 30 | 1 | off |
+| 30 | AXISBANK | Axis Bank Ltd. | 0.463 | 15 | 20 | 16 | 21 | 13 | off |
 | 31 | M&M | Mahindra & Mahindra Ltd. | 0.450 | 33 | 34 | 13 | 33 | 27 | off |
-| 32 | BHARTIARTL | Bharti Airtel Ltd. | 0.442 | 26 | 28 | 30 | 13 | 2 | off |
+| 32 | BHARTIARTL | Bharti Airtel Ltd. | 0.442 | 25 | 28 | 30 | 13 | 2 | off |
 | 33 | HCLTECH | HCL Technologies Ltd. | 0.439 | 46 | 44 | 12 | 48 | 11 | off |
 | 34 | TRENT | Trent Ltd. | 0.427 | 22 | 7 | 11 | 47 | 36 | off |
 | 35 | ULTRACEMCO | UltraTech Cement Ltd. | 0.422 | 23 | 19 | 27 | 19 | 16 | off |
 | 36 | COALINDIA | Coal India Ltd. | 0.412 | 27 | 23 | 43 | 2 | 31 | off |
 | 37 | GRASIM | Grasim Industries Ltd. | 0.408 | 20 | 17 | 28 | 14 | 43 | off |
-| 38 | SBILIFE | SBI Life Insurance Company Ltd. | 0.402 | 37 | 40 | 39 | 4 | 6 | off |
-| 39 | TCS | Tata Consultancy Services Ltd. | 0.402 | 47 | 45 | 19 | 43 | 33 | off |
+| 38 | TCS | Tata Consultancy Services Ltd. | 0.402 | 47 | 45 | 19 | 43 | 33 | off |
+| 39 | SBILIFE | SBI Life Insurance Company Ltd. | 0.400 | 37 | 40 | 39 | 4 | 6 | off |
 | 40 | KOTAKBANK | Kotak Mahindra Bank Ltd. | 0.396 | 9 | 15 | 2 | 9 | 22 | off |
 | 41 | BSE | BSE Ltd. | 0.396 | 19 | 1 | 3 | 50 | 50 | off |
 | 42 | HDFCBANK | HDFC Bank Ltd. | 0.383 | 31 | 43 | 8 | 16 | 18 | off |
-| 43 | ONGC | Oil & Natural Gas Corporation Ltd. | 0.381 | 37 | 32 | 45 | 1 | 42 | off |
-| 44 | TMPV | Tata Motors Passenger Vehicles Ltd. | 0.374 | 50 | 48 | 50 | 46 | 24 | off |
-| 45 | JSWSTEEL | JSW Steel Ltd. | 0.363 | 32 | 12 | 26 | 28 | 38 | off |
-| 46 | ICICIBANK | ICICI Bank Ltd. | 0.360 | 15 | 8 | 4 | 29 | 21 | off |
-| 47 | SHRIRAMFIN | Shriram Finance Ltd. | 0.344 | 48 | 13 | 46 | 49 | 39 | off |
-| 48 | BAJAJ-AUTO | Bajaj Auto Ltd. | 0.297 | 36 | 5 | 35 | 31 | 45 | off |
-| 49 | HINDALCO | Hindalco Industries Ltd. | 0.296 | 41 | 25 | 41 | 12 | 44 | off |
-| 50 | ASIANPAINT | Asian Paints Ltd. | 0.237 | 45 | 36 | 36 | 11 | 8 | off |
+| 43 | TMPV | Tata Motors Passenger Vehicles Ltd. | 0.374 | 50 | 48 | 50 | 46 | 24 | off |
+| 44 | JSWSTEEL | JSW Steel Ltd. | 0.363 | 32 | 12 | 26 | 28 | 38 | off |
+| 45 | ICICIBANK | ICICI Bank Ltd. | 0.360 | 13 | 8 | 4 | 29 | 21 | off |
+| 46 | SHRIRAMFIN | Shriram Finance Ltd. | 0.344 | 48 | 13 | 46 | 49 | 39 | off |
+| 47 | ONGC | Oil & Natural Gas Corporation Ltd. | 0.335 | 40 | 32 | 45 | 1 | 42 | off |
+| 48 | BAJAJ-AUTO | Bajaj Auto Ltd. | 0.298 | 36 | 5 | 35 | 31 | 45 | off |
+| 49 | HINDALCO | Hindalco Industries Ltd. | 0.281 | 42 | 25 | 41 | 12 | 44 | off |
+| 50 | ASIANPAINT | Asian Paints Ltd. | 0.233 | 45 | 36 | 36 | 11 | 8 | off |
 
 ## What each strategy holds
 
@@ -101,8 +101,8 @@ _After the tuning period (the tuned settings were chosen on 2017-2020)._
 | 9 | All members while the NIFTY is above its 200-day average | 1.85x | 10.9% | -5.9% | 0.89 | -20.1% | 6.1x | 0.9% |
 | 10 | NIFTY 50 index (price index, no dividends, no costs) | 1.82x | 10.6% | -6.2% | 0.74 | -17.9% |  |  |
 | 11 | Combined score (model, momentum, trend, low volatility): weekly top 10, buffer 10 | 1.82x | 10.5% | -6.2% | 0.69 | -30.2% | 12.2x | 1.8% |
-| 12 | Model ranking, tuned: weekly top 6, buffer 12 | 1.80x | 10.3% | -6.4% | 0.62 | -27.7% | 53.3x | 8.0% |
-| 13 | Each member while it is above its 200-day average | 1.79x | 10.2% | -6.6% | 0.92 | -16.1% | 7.5x | 1.1% |
+| 12 | Each member while it is above its 200-day average | 1.80x | 10.3% | -6.4% | 0.92 | -16.2% | 7.4x | 1.1% |
+| 13 | Model ranking, tuned: weekly top 6, buffer 12 | 1.80x | 10.3% | -6.4% | 0.62 | -27.7% | 53.3x | 8.0% |
 | 14 | Daily model, tuned: each member while its signal is on | 1.70x | 9.3% | -7.4% | 0.95 | -15.2% | 1.5x | 0.2% |
 | 15 | Model ranking, tuned: weekly top 15, kept while in the top 25 | 1.59x | 8.1% | -8.7% | 0.56 | -27.0% | 43.3x | 6.5% |
 | 16 | 10 biggest losers of the past week, weekly | 1.56x | 7.8% | -9.0% | 0.51 | -29.6% | 82.2x | 12.3% |
@@ -121,7 +121,7 @@ _After the research period: nothing in the lab was chosen with these days._
 | 5 | NIFTY 50 index (price index, no dividends, no costs) | 1.06x | 2.5% | -3.2% | 0.24 | -17.1% |  |  |
 | 6 | Top 10 by volatility-adjusted 6- and 12-month momentum, monthly | 1.00x | -0.1% | -5.7% | 0.08 | -23.8% | 7.4x | 1.1% |
 | 7 | All members while the NIFTY is above its 200-day average | 0.99x | -0.4% | -6.1% | 0.01 | -19.9% | 6.5x | 1.0% |
-| 8 | Each member while it is above its 200-day average | 0.99x | -0.6% | -6.3% | -0.02 | -14.6% | 8.4x | 1.3% |
+| 8 | Each member while it is above its 200-day average | 0.98x | -0.6% | -6.3% | -0.03 | -14.9% | 8.3x | 1.3% |
 | 9 | Daily model, tuned: each member while its signal is on | 0.98x | -0.7% | -6.4% | -0.08 | -12.9% | 1.2x | 0.2% |
 | 10 | Top 10 by 12-1 month momentum, monthly | 0.96x | -1.7% | -7.4% | -0.00 | -26.4% | 6.7x | 1.0% |
 | 11 | Momentum top 10, only while the NIFTY is above its 200-day average | 0.92x | -3.1% | -8.8% | -0.17 | -24.8% | 9.9x | 1.5% |
