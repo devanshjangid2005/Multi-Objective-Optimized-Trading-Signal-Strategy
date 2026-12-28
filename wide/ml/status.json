@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-25T20:37:25Z",
-  "data_last_day": "2026-12-24",
+  "generated_utc": "2026-12-28T16:08:28Z",
+  "data_last_day": "2026-12-28",
   "book_decided_on": "2026-11-30",
   "go_live": "2026-12-28",
   "periods": {
@@ -79,47 +79,43 @@
     "missed": "in the test (an average of five seeds) it made 18.1% a year from 2021 against equal weight's 18.2%, and beat 87.9% of its random twins"
   },
   "ranking": {
-    "date": "2026-12-24",
+    "date": "2026-12-28",
     "stocks": 200,
     "sells_if_month_ended_today": [
+      "ABB",
       "BAJAJ-AUTO",
-      "BOSCHLTD",
       "CUMMINSIND",
       "CUPID",
       "DIVISLAB",
       "DRREDDY",
       "GRASIM",
       "RBLBANK",
-      "RRKABEL"
+      "RRKABEL",
+      "SONACOMS",
+      "TITAN"
     ]
   },
   "paper": {
     "starts_on": "2026-12-28",
-    "first_day": null,
-    "last_day": null,
+    "first_day": "2026-12-28",
+    "last_day": "2026-12-28",
     "capital": 1000000.0,
     "cost_per_side": 0.003,
     "cash_reserve": 0.01,
-    "value": 1000000.0,
-    "cash": 1000000.0,
-    "stocks": 0,
-    "return": 0.0,
-    "drawdown": 0.0,
-    "max_drawdown": 0.0,
-    "trades": 0,
-    "costs_paid": 0.0,
+    "value": 998767.6827799999,
+    "cash": 10173.662780000013,
+    "stocks": 30,
+    "return": -0.0012323172200000565,
+    "drawdown": -0.0012323172200000565,
+    "max_drawdown": -0.0012323172200000565,
+    "trades": 30,
+    "costs_paid": 2960.5972200000006,
     "paid_out_by_corporate_actions": 0.0,
-    "orders": {
-      "decided_on": "2026-12-24",
-      "count": 30,
-      "sells": 0,
-      "buys": 30,
-      "fill": "the first live day's open"
-    },
+    "orders": null,
     "equal_weight": {
-      "value": 1000000.0,
-      "return": 0.0,
-      "max_drawdown": 0.0
+      "value": 997807.9110509708,
+      "return": -0.002192088949029225,
+      "max_drawdown": -0.002192088949029225
     }
   }
 }

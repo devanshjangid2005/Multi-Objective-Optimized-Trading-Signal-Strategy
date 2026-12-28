@@ -1,14 +1,14 @@
 {
-  "ranking_date": "2026-12-24",
-  "generated_at_utc": "2026-12-25 20:34 UTC",
+  "ranking_date": "2026-12-28",
+  "generated_at_utc": "2026-12-28 16:04 UTC",
   "code_commit": "5ad7ff5",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "614229747400cfc294992463af334967d7e0dcab547fa3b3fc60dc025a29b989",
+    "sha256": "2af3c079548de1ffffd438ee72ad1f305a24a95d1f23131177abee62c5c451db",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-25 20:31:54",
+    "downloaded_at_utc": "2026-12-28 16:01:53",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
@@ -106,7 +106,7 @@
     {
       "strategy": "market_trend",
       "title": "All members while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-24",
+      "decided_on": "2026-12-28",
       "holdings": 50,
       "invested": 1.0,
       "symbols": [
@@ -165,7 +165,7 @@
     {
       "strategy": "stock_trend",
       "title": "Each member while it is above its 200-day average",
-      "decided_on": "2026-12-24",
+      "decided_on": "2026-12-28",
       "holdings": 33,
       "invested": 0.66,
       "symbols": [
@@ -226,7 +226,7 @@
     {
       "strategy": "momentum_market_trend",
       "title": "Momentum top 10, only while the NIFTY is above its 200-day average",
-      "decided_on": "2026-12-24",
+      "decided_on": "2026-12-28",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -264,41 +264,41 @@
     {
       "strategy": "reversal",
       "title": "10 biggest losers of the past week, weekly",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-24",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
         "ADANIENT",
         "ASIANPAINT",
-        "AXISBANK",
-        "HCLTECH",
+        "BHARTIARTL",
+        "DRREDDY",
+        "HDFCLIFE",
         "INDIGO",
-        "INFY",
-        "RELIANCE",
-        "TMPV",
-        "TCS",
-        "TITAN"
+        "JIOFIN",
+        "MAXHEALTH",
+        "SBILIFE",
+        "TECHM"
       ]
     },
     {
       "strategy": "model_ranking",
       "title": "Model ranking, tuned: weekly top 6, buffer 12",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-24",
       "holdings": 6,
       "invested": 0.9999999999999999,
       "symbols": [
-        "ADANIENT",
         "APOLLOHOSP",
         "BAJFINANCE",
         "BEL",
         "CIPLA",
-        "EICHERMOT"
+        "EICHERMOT",
+        "MAXHEALTH"
       ]
     },
     {
       "strategy": "daily_signal",
       "title": "Daily model, tuned: each member while its signal is on",
-      "decided_on": "2026-12-24",
+      "decided_on": "2026-12-28",
       "holdings": 0,
       "invested": 0.0,
       "symbols": []
@@ -306,7 +306,7 @@
     {
       "strategy": "combined",
       "title": "Combined score (model, momentum, trend, low volatility): weekly top 10, buffer 10",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-24",
       "holdings": 10,
       "invested": 1.0,
       "symbols": [
@@ -325,7 +325,7 @@
     {
       "strategy": "model_top15",
       "title": "Model ranking, tuned: weekly top 15, kept while in the top 25",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-24",
       "holdings": 15,
       "invested": 0.9999999999999999,
       "symbols": [
@@ -333,14 +333,14 @@
         "APOLLOHOSP",
         "BAJFINANCE",
         "BEL",
-        "BSE",
         "CIPLA",
         "EICHERMOT",
         "ETERNAL",
         "HDFCLIFE",
+        "JIOFIN",
         "LT",
+        "MAXHEALTH",
         "NESTLEIND",
-        "ONGC",
         "RELIANCE",
         "TECHM",
         "TITAN"
@@ -349,7 +349,7 @@
     {
       "strategy": "model_filter",
       "title": "Equal weight in the model's best 40, kept while in the top 45, weekly",
-      "decided_on": "2026-12-18",
+      "decided_on": "2026-12-24",
       "holdings": 40,
       "invested": 1.0,
       "symbols": [
@@ -369,22 +369,22 @@
         "GRASIM",
         "HDFCBANK",
         "HDFCLIFE",
-        "HINDALCO",
         "HINDUNILVR",
         "ICICIBANK",
         "INDIGO",
+        "INFY",
         "ITC",
         "JIOFIN",
         "KOTAKBANK",
         "LT",
+        "MARUTI",
         "MAXHEALTH",
         "NESTLEIND",
         "NTPC",
-        "ONGC",
+        "POWERGRID",
         "RELIANCE",
         "SBILIFE",
         "SBIN",
-        "SHRIRAMFIN",
         "SUNPHARMA",
         "TATACONSUM",
         "TMPV",

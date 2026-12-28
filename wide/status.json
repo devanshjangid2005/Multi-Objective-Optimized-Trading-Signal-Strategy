@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-25T20:36:20Z",
-  "data_last_day": "2026-12-24",
+  "generated_utc": "2026-12-28T16:07:06Z",
+  "data_last_day": "2026-12-28",
   "book_decided_on": "2026-11-30",
   "go_live": "2026-12-15",
   "periods": {
@@ -39,7 +39,7 @@
     "NAVINFLUOR"
   ],
   "universe_members": 200,
-  "stocks_in_data": 3927,
+  "stocks_in_data": 3932,
   "adjustments": {
     "share_events": {
       "applied": 1145
@@ -55,14 +55,14 @@
     "unlisted_gaps": {
       "count": 3449
     },
-    "rows": 7409173,
-    "stocks": 3927,
+    "rows": 7412209,
+    "stocks": 3932,
     "first_day": "2010-01-04",
-    "last_day": "2026-12-24"
+    "last_day": "2026-12-28"
   },
   "download": {
     "fetched": {
-      "ok": 3,
+      "ok": 5,
       "missing": 1,
       "error": 0
     },
@@ -71,23 +71,23 @@
   "paper": {
     "starts_on": "2026-12-15",
     "first_day": "2026-12-15",
-    "last_day": "2026-12-24",
+    "last_day": "2026-12-28",
     "capital": 1000000.0,
     "cost_per_side": 0.003,
     "cash_reserve": 0.01,
-    "value": 1003257.7053500001,
+    "value": 994525.67535,
     "cash": 16767.575350000057,
     "stocks": 30,
-    "return": 0.0032577053500000286,
-    "drawdown": -0.007893458432207234,
-    "max_drawdown": -0.013910574650000007,
+    "return": -0.005474324649999973,
+    "drawdown": -0.01652843231575596,
+    "max_drawdown": -0.01652843231575596,
     "trades": 30,
     "costs_paid": 2940.87465,
     "paid_out_by_corporate_actions": 0.0,
     "orders": null,
     "equal_weight": {
-      "value": 972927.2002142154,
-      "return": -0.027072799785784585,
+      "value": 972941.7781674641,
+      "return": -0.027058221832535923,
       "max_drawdown": -0.027072799785784585
     }
   }

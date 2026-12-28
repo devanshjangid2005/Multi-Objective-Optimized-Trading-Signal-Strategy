@@ -1,12 +1,12 @@
 # Machine-learned ranking of the 200 most traded stocks (paper trial)
 
-Data up to 2026-12-24. Book decided at the close of 2026-11-30. Rule: at each month end, rank the 200 most traded stocks by a gradient-boosted tree model's prediction of next month's return rank, from 14 technical measures; hold the best 30 at equal weight, keeping a holding while it ranks in the top 60; trade at the next open. Costs: 0.30% a side.
+Data up to 2026-12-28. Book decided at the close of 2026-11-30. Rule: at each month end, rank the 200 most traded stocks by a gradient-boosted tree model's prediction of next month's return rank, from 14 technical measures; hold the best 30 at equal weight, keeping a holding while it ranks in the top 60; trade at the next open. Costs: 0.30% a side.
 
 | Strategy | 2021 to today | July 2024 to today | February 2014 to today | live, from 28 December 2026 | Worst fall since 2014 |
 |---|---:|---:|---:|---:|---:|
-| Machine-learned ranking: 30 best predictions of the 200 most traded stocks | 17.5% | 3.6% | 17.8% | not started | -33.8% |
-| Momentum: 30 best of the 200 most traded stocks (12-1 months) | 23.9% | 6.0% | 21.6% | not started | -48.7% |
-| Equal weight of the 200 most traded stocks (yardstick) | 17.9% | 2.7% | 15.4% | not started | -53.0% |
+| Machine-learned ranking: 30 best predictions of the 200 most traded stocks | 17.3% | 3.2% | 17.7% | not started | -33.8% |
+| Momentum: 30 best of the 200 most traded stocks (12-1 months) | 23.7% | 5.7% | 21.5% | not started | -48.7% |
+| Equal weight of the 200 most traded stocks (yardstick) | 17.8% | 2.4% | 15.3% | not started | -53.0% |
 
 Yearly rates (CAGR) after costs; periods shorter than a year show the total return.
 
@@ -33,4 +33,4 @@ Latest model: trained on 2026-01-30 from 34,791 stock-months. What it draws on (
 
 ₹10,00,000 from 2026-12-28, in whole shares at real opening prices, 0.30% a side, 1% kept in cash. Files in `paper/`; `account.csv` has equal weight on the same terms beside it.
 
-Orders made at the close of 2026-12-24 for the first live day's open: 0 sells and 30 buys (`paper/orders.csv`).
+On 2026-12-28: ₹9,98,768 (-0.1%), worst fall -0.1%. Equal weight: -0.2%.
