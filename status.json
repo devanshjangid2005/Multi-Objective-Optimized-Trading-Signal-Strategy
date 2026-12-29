@@ -1,14 +1,14 @@
 {
   "ranking_date": "2026-12-28",
-  "generated_at_utc": "2026-12-28 16:04 UTC",
+  "generated_at_utc": "2026-12-29 21:01 UTC",
   "code_commit": "5ad7ff5",
   "index_list_check": {
     "status": "ok"
   },
   "prices": {
-    "sha256": "2af3c079548de1ffffd438ee72ad1f305a24a95d1f23131177abee62c5c451db",
+    "sha256": "1b7fb993dea9600c79dcc5c396272740f41a73fb7ccdeb25b648b1ec9f14c219",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-28 16:01:53",
+    "downloaded_at_utc": "2026-12-29 20:58:07",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",

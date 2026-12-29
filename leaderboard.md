@@ -18,7 +18,7 @@ _After the tuning period (the tuned settings were chosen on 2017-2020)._
 | 10 | Combined score (model, momentum, trend, low volatility): weekly top 10, buffer 10 | 1.81x | 10.4% | -6.1% | 0.69 | -30.2% | 12.2x | 1.8% |
 | 11 | NIFTY 50 index (price index, no dividends, no costs) | 1.81x | 10.4% | -6.2% | 0.73 | -17.9% |  |  |
 | 12 | Model ranking, tuned: weekly top 6, buffer 12 | 1.79x | 10.2% | -6.4% | 0.61 | -27.7% | 53.3x | 8.0% |
-| 13 | Each member while it is above its 200-day average | 1.77x | 10.0% | -6.5% | 0.90 | -16.1% | 7.5x | 1.1% |
+| 13 | Each member while it is above its 200-day average | 1.78x | 10.2% | -6.4% | 0.91 | -16.2% | 7.4x | 1.1% |
 | 14 | Daily model, tuned: each member while its signal is on | 1.70x | 9.3% | -7.3% | 0.95 | -15.2% | 1.5x | 0.2% |
 | 15 | Model ranking, tuned: weekly top 15, kept while in the top 25 | 1.58x | 7.9% | -8.7% | 0.55 | -27.0% | 43.3x | 6.5% |
 | 16 | 10 biggest losers of the past week, weekly | 1.54x | 7.5% | -9.0% | 0.49 | -29.6% | 82.2x | 12.3% |
@@ -38,7 +38,7 @@ _After the research period: nothing in the lab was chosen with these days._
 | 6 | Top 10 by volatility-adjusted 6- and 12-month momentum, monthly | 0.99x | -0.4% | -5.7% | 0.06 | -23.8% | 7.4x | 1.1% |
 | 7 | Daily model, tuned: each member while its signal is on | 0.98x | -0.7% | -6.0% | -0.08 | -12.9% | 1.2x | 0.2% |
 | 8 | All members while the NIFTY is above its 200-day average | 0.98x | -0.8% | -6.1% | -0.03 | -19.9% | 6.5x | 1.0% |
-| 9 | Each member while it is above its 200-day average | 0.98x | -0.9% | -6.2% | -0.06 | -14.6% | 8.4x | 1.3% |
+| 9 | Each member while it is above its 200-day average | 0.98x | -1.0% | -6.3% | -0.06 | -14.9% | 8.3x | 1.3% |
 | 10 | Top 10 by 12-1 month momentum, monthly | 0.95x | -2.0% | -7.3% | -0.02 | -26.4% | 6.7x | 1.0% |
 | 11 | Momentum top 10, only while the NIFTY is above its 200-day average | 0.92x | -3.4% | -8.7% | -0.20 | -24.8% | 9.9x | 1.5% |
 | 12 | Model ranking, tuned: weekly top 6, buffer 12 | 0.90x | -4.0% | -9.3% | -0.12 | -27.7% | 52.1x | 7.8% |
@@ -64,7 +64,7 @@ _The tuned strategies are in sample on 2017-2020._
 | 8 | Top 10 by volatility-adjusted 6- and 12-month momentum, monthly | 2.96x | 11.0% | -2.2% | 0.65 | -32.7% | 6.9x | 1.0% |
 | 9 | Model ranking, tuned: weekly top 6, buffer 12 | 2.78x | 10.2% | -3.0% | 0.58 | -35.4% | 52.2x | 7.8% |
 | 10 | Momentum top 10, only while the NIFTY is above its 200-day average | 2.40x | 8.7% | -4.5% | 0.62 | -26.1% | 11.5x | 1.7% |
-| 11 | Each member while it is above its 200-day average | 2.21x | 7.9% | -5.3% | 0.76 | -20.2% | 8.0x | 1.2% |
+| 11 | Each member while it is above its 200-day average | 2.23x | 7.9% | -5.3% | 0.76 | -20.2% | 8.0x | 1.2% |
 | 12 | Model ranking, tuned: weekly top 15, kept while in the top 25 | 2.17x | 7.7% | -5.5% | 0.50 | -40.4% | 43.0x | 6.4% |
 | 13 | Top 10 by residual momentum (the return the market does not explain), monthly | 2.15x | 7.6% | -5.6% | 0.50 | -36.0% | 6.9x | 1.0% |
 | 14 | All members while the NIFTY is above its 200-day average | 2.13x | 7.5% | -5.7% | 0.63 | -27.3% | 7.6x | 1.1% |

@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-28T16:07:06Z",
-  "data_last_day": "2026-12-28",
+  "generated_utc": "2026-12-29T21:03:32Z",
+  "data_last_day": "2026-12-29",
   "book_decided_on": "2026-11-30",
   "go_live": "2026-12-15",
   "periods": {
@@ -35,8 +35,8 @@
   "buys_if_month_ended_today": [
     "RATNAVEER",
     "APOLLO",
-    "MAHABANK",
-    "NAVINFLUOR"
+    "NAVINFLUOR",
+    "DATAPATTNS"
   ],
   "universe_members": 200,
   "stocks_in_data": 3932,
@@ -45,7 +45,7 @@
       "applied": 1145
     },
     "dividends": {
-      "applied": 19331,
+      "applied": 19332,
       "skipped": 9,
       "listed_without_amount": 1716
     },
@@ -53,17 +53,17 @@
       "applied": 207
     },
     "unlisted_gaps": {
-      "count": 3449
+      "count": 3450
     },
-    "rows": 7412209,
+    "rows": 7415234,
     "stocks": 3932,
     "first_day": "2010-01-04",
-    "last_day": "2026-12-28"
+    "last_day": "2026-12-29"
   },
   "download": {
     "fetched": {
-      "ok": 5,
-      "missing": 1,
+      "ok": 1,
+      "missing": 2,
       "error": 0
     },
     "not_downloaded": []
@@ -71,24 +71,24 @@
   "paper": {
     "starts_on": "2026-12-15",
     "first_day": "2026-12-15",
-    "last_day": "2026-12-28",
+    "last_day": "2026-12-29",
     "capital": 1000000.0,
     "cost_per_side": 0.003,
     "cash_reserve": 0.01,
-    "value": 994525.67535,
+    "value": 993192.2653500001,
     "cash": 16767.575350000057,
     "stocks": 30,
-    "return": -0.005474324649999973,
-    "drawdown": -0.01652843231575596,
-    "max_drawdown": -0.01652843231575596,
+    "return": -0.0068077346499998415,
+    "drawdown": -0.0178470215242289,
+    "max_drawdown": -0.0178470215242289,
     "trades": 30,
     "costs_paid": 2940.87465,
     "paid_out_by_corporate_actions": 0.0,
     "orders": null,
     "equal_weight": {
-      "value": 972941.7781674641,
-      "return": -0.027058221832535923,
-      "max_drawdown": -0.027072799785784585
+      "value": 969679.6696581362,
+      "return": -0.030320330341863766,
+      "max_drawdown": -0.030320330341863766
     }
   }
 }
