@@ -1,6 +1,6 @@
 {
   "ranking_date": "2026-12-28",
-  "generated_at_utc": "2026-12-29 21:01 UTC",
+  "generated_at_utc": "2026-12-29 21:52 UTC",
   "code_commit": "5ad7ff5",
   "index_list_check": {
     "status": "ok"
@@ -8,7 +8,7 @@
   "prices": {
     "sha256": "1b7fb993dea9600c79dcc5c396272740f41a73fb7ccdeb25b648b1ec9f14c219",
     "adjust": "local",
-    "downloaded_at_utc": "2026-12-29 20:58:07",
+    "downloaded_at_utc": "2026-12-29 21:49:47",
     "yfinance_version": "1.9.0",
     "failed": [
       "CAIRN.NS",
