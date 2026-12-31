@@ -310,7 +310,17 @@ NOT = {
         "Small Industries Development Bank of India",
         "Industrial Development Bank of India",
     ],
-    "BHARTIARTL": ["Airtel Africa", "Bharti Hexacom"],
+    "BHARTIARTL": [
+        "Airtel Africa",
+        "Bharti Hexacom",
+        *(  # Airtel Africa's own companies
+            f"Airtel {c}"
+            for c in (
+                "Nigeria Uganda Kenya Tanzania Zambia Malawi Rwanda Congo DRC Gabon Chad Niger "
+                "Madagascar Seychelles Money"
+            ).split()
+        ),
+    ],
     "GLENMARK": ["Glenmark Life Sciences"],
     "INDIANB": ["South Indian Bank"],
     "INDIGO": ["Indigo Paints"],
@@ -818,7 +828,7 @@ _UNIT_BEFORE = re.compile(
     re.I,
 )
 _UNIT_AFTER = re.compile(
-    r"^\W*(of|at)\s+(its|the|a|an)\s+([\w&.-]+\s+){0,2}?(units?|subsidiar(y|ies)|arms?|divisions?|"
+    r"^\W*(of|at)\s+([\w&.'-]+\s+){0,5}?(units?|subsidiar(y|ies)|arms?|divisions?|"
     r"step-?down|JVs?|joint ventures?)\b",
     re.I,
 )
@@ -1077,19 +1087,25 @@ _CALLS_IT_FRAUD = re.compile(
     r"^\s+(?:classif|declar|tag|label|report)\w*\b.{0,60}?\bas\s+(?:a\s+)?(?:wilful\s+)?fraud",
     re.I,
 )
+# The stock's goods stolen or copied: "Stolen Harley-Davidson, Royal Enfield bikes reappear
+# after fraud arrest", "Counterfeit Colgate toothpaste seized".
+_STOLEN_BEFORE = re.compile(
+    r"\b(?:stolen|counterfeit|spurious|pirated)\s+(?:[\w&.'-]+,?\s+){0,3}$", re.I
+)
 _AGAINST_THEM = re.compile(
     r"\b(?:attach\w*|arrest\w*|chargesheet\w*|book(?:s|ed)|convict\w*|sentenc\w*|seiz\w*|"
     r"freez\w*|auction\w*|recover\w*|question\w*|examin\w*|interrogat\w*|detain\w*|"
-    r"nab(?:s|bed)?)\b",
+    r"nab(?:s|bed)?|suspects?|accused|custody)\b",
     re.I,
 )
 
 
 def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str]:
     """The kinds of serious news (serious_kinds) in a headline that are
-    another's: the stock is the one going to court or sending the notice, or,
-    for a bank, the one defrauded. ``spans``: where the headline names the
-    stock. When it names the people at the top, nothing is set aside."""
+    another's: the stock is the one going to court or sending the notice, its
+    goods are the ones stolen or copied, or, for a bank, it is the one
+    defrauded. ``spans``: where the headline names the stock. When it names
+    the people at the top, nothing is set aside."""
     title = _quote_marks(title)
     if TOP.search(title):
         return set()
@@ -1098,6 +1114,8 @@ def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str
         before, after = title[:start], title[end:]
         if _ACTS_AFTER.search(after) or _ACTS_BEFORE.search(before):
             out |= {"default", "regulator"}
+        if _STOLEN_BEFORE.search(before):
+            out |= {"fraud", "probe", "regulator"}
         if bank and (
             _DEFRAUDED_BEFORE.search(before)
             or _CALLS_IT_FRAUD.search(after)

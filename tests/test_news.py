@@ -108,6 +108,10 @@ def test_matcher_keeps_other_companies_out():
     assert not m.names("M&M", "Hackettstown tests M&M’S Ball Drop for New Year’s Eve")
     assert m.names("M&M", "M&M's Q3 profit rises 20%")
     assert m.named("SBI, L&T and HAL lead the gains") == {"SBIN", "LT", "HAL"}
+    airtel = news.Matcher({"BHARTIARTL": "Bharti Airtel Ltd."})
+    assert not airtel.names("BHARTIARTL", "Airtel Uganda SIM Registration Suspended as Users "
+                            "Allege Fraud With Stolen IDs")  # fmt: skip
+    assert airtel.names("BHARTIARTL", "Airtel hikes tariffs; Airtel Africa shares rise")
 
 
 def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
@@ -295,6 +299,9 @@ def test_rule_tags(title, named, event, direction, serious):
         ("India's Vedanta group's aluminium and oil units' finance chiefs resign", False),
         ("HDFC Bank's subsidiary HDB Financial CEO resigns", False),
         ("Divi's Laboratories CEO of its subsidiary resigns", False),
+        ("Vedanta Group CFOs at Aluminum and Oil and Gas Units Resign", False),
+        ("CFO of Vedanta's aluminium unit quits", False),
+        ("Vedanta CFO resigns", True),
         (
             "Accused Arrested, Air Gun Seized in Shooting of Zomato Delivery Executive",
             False,
@@ -390,6 +397,7 @@ _BANKS = {
     "VEDL": "Vedanta Ltd.",
     "INFY": "Infosys Ltd",
     "GENSOL": "Gensol Engineering Ltd",
+    "EICHERMOT": "Eicher Motors Ltd.",
 }
 
 
@@ -411,6 +419,12 @@ _BANKS = {
         ("IDFCFIRSTB", "ED Attaches 184 Crore In Haryana's IDFC FIRST Bank Fraud Case", False),
         ("MAHABANK", "Rs 92-cr Bank Of Maharashtra fraud: Police examine nearly 60k accounts; "
          "question 30", False),
+        ("MAHABANK", "Bank of Maharashtra fraud suspect makes unusual custody requests", False),
+        # the stock's goods stolen or copied
+        ("EICHERMOT", "Stolen Harley-Davidson, Royal Enfield Linked to Ebix Dispute Reappear "
+         "Outside Noida Office After AI-Document Fraud Arrest", False),
+        ("EICHERMOT", "Counterfeit Royal Enfield parts worth Rs 5 crore seized in fraud case",
+         False),
         # the stock's own case, a fraud found inside a bank, or its people at the top
         ("VEDL", "Insolvency plea against Vedanta unit by lenders admitted", True),
         ("GENSOL", "Gensol Engineering files for insolvency", True),
