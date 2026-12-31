@@ -1,0 +1,59 @@
+name: News history (research)
+
+on:
+  push:
+    branches: [news-history]
+    paths: ["research/**", ".github/workflows/news-history.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Download daily news counts and tone from GDELT
+        run: python research/news_history.py ${{ matrix.part }} 3 part${{ matrix.part }}.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part${{ matrix.part }}
+          path: part${{ matrix.part }}.csv
+
+  publish:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Commit the combined file to this branch
+        run: |
+          python - <<'EOF'
+          import csv, glob, gzip
+          files = sorted(glob.glob("parts/*/*.csv"))
+          with gzip.open("research/gdelt_daily.csv.gz", "wt", newline="") as out:
+              w = csv.writer(out)
+              w.writerow(["symbol", "date", "articles", "all_articles", "tone"])
+              for f in files:
+                  with open(f, newline="") as fh:
+                      r = csv.reader(fh)
+                      next(r)
+                      w.writerows(r)
+          print(len(files), "parts")
+          EOF
+          git add research/gdelt_daily.csv.gz
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "GDELT daily news counts and tone"
+          git push origin HEAD:news-history
