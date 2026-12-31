@@ -572,6 +572,16 @@ class Matcher:
     def named(self, title: str) -> set[str]:
         return {s for s in self.patterns if self.names(s, title)}
 
+    def as_units(self, symbol: str, title: str) -> str:
+        """The headline with the other companies of the stock's name (``NOT``)
+        written as "its unit", so that their people at the top are not taken
+        for the stock's: "CFOs of Vedanta Oil & Gas and Vedanta Aluminium
+        resign"."""
+        text = _quote_marks(title)
+        for other in self.nots.get(symbol, []):
+            text = other.sub("its unit", text)
+        return text
+
     def spans(self, symbol: str, title: str) -> list[tuple[int, int]]:
         """Where the headline names the stock."""
         text = _quote_marks(title)  # the same length as the title
@@ -1099,6 +1109,12 @@ _CALLS_IT_FRAUD = re.compile(
 _STOLEN_BEFORE = re.compile(
     r"\b(?:stolen|counterfeit|spurious|pirated)\s+(?:[\w&.'-]+,?\s+){0,3}$", re.I
 )
+# A borrower's default on a bank's loan: "Has the Indian Bank interest default been resolved?",
+# "Jet Airways defaults on payments to SBI-led consortium".
+_LENT_AFTER = re.compile(
+    r"^(?:'s)?\s+(?:loan|interest|dues|debt|repayment|payment)s?\s+defaults?\b", re.I
+)
+_DEFAULTED_ON_BEFORE = re.compile(r"\bdefault\w*\s+(?:on|to)\s+(?:[\w-]+\s+){0,3}$", re.I)
 _AGAINST_THEM = re.compile(
     r"\b(?:attach\w*|arrest\w*|chargesheet\w*|book(?:s|ed)|convict\w*|sentenc\w*|seiz\w*|"
     r"freez\w*|auction\w*|recover\w*|question\w*|examin\w*|interrogat\w*|detain\w*|"
@@ -1111,8 +1127,9 @@ def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str
     """The kinds of serious news (serious_kinds) in a headline that are
     another's: the stock is the one going to court or sending the notice, its
     goods are the ones stolen or copied, or, for a bank, it is the one
-    defrauded. ``spans``: where the headline names the stock. When it names
-    the people at the top, nothing is set aside."""
+    defrauded or the lender a borrower did not repay. ``spans``: where the
+    headline names the stock. When it names the people at the top, nothing is
+    set aside."""
     title = _quote_marks(title)
     if TOP.search(title):
         return set()
@@ -1123,6 +1140,8 @@ def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str
             out |= {"default", "regulator"}
         if _STOLEN_BEFORE.search(before):
             out |= {"fraud", "probe", "regulator"}
+        if bank and (_LENT_AFTER.search(after) or _DEFAULTED_ON_BEFORE.search(before)):
+            out.add("default")
         if bank and (
             _DEFRAUDED_BEFORE.search(before)
             or _CALLS_IT_FRAUD.search(after)
@@ -1857,9 +1876,10 @@ def collect(
             if key in seen:
                 continue
             seen.add(key)
-            part = own_part(it["title"], symbol, match)
+            part = match.as_units(symbol, own_part(it["title"], symbol, match))
             others = others_case(it["title"], match.spans(symbol, it["title"]), symbol in banks)
-            tags = rule_tags(it["title"], len(match.named(it["title"])), part, others)
+            mine = match.as_units(symbol, it["title"])
+            tags = rule_tags(mine, len(match.named(it["title"])), part, others)
             new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
 
     def read(url: str) -> list[dict] | None:

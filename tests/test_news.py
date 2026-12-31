@@ -114,6 +114,12 @@ def test_matcher_keeps_other_companies_out():
     assert not m.names("M&M", "Hackettstown tests M&M’S Ball Drop for New Year’s Eve")
     assert m.names("M&M", "M&M's Q3 profit rises 20%")
     assert m.named("SBI, L&T and HAL lead the gains") == {"SBIN", "LT", "HAL"}
+    # the people at the top of a company of the same group are not the stock's
+    vedanta = news.Matcher({"VEDL": "Vedanta Ltd."})
+    title = "Double exit at Vedanta group: CFOs of Vedanta Oil & Gas and Vedanta Aluminium resign"
+    assert vedanta.names("VEDL", title) and news.rule_tags(title)["serious"]
+    assert not news.rule_tags(vedanta.as_units("VEDL", title))["serious"]
+    assert news.rule_tags(vedanta.as_units("VEDL", "Vedanta group CFO resigns"))["serious"]
     airtel = news.Matcher({"BHARTIARTL": "Bharti Airtel Ltd."})
     assert not airtel.names("BHARTIARTL", "Airtel Uganda SIM Registration Suspended as Users "
                             "Allege Fraud With Stolen IDs")  # fmt: skip
@@ -404,6 +410,7 @@ _BANKS = {
     "INFY": "Infosys Ltd",
     "GENSOL": "Gensol Engineering Ltd",
     "EICHERMOT": "Eicher Motors Ltd.",
+    "INDIANB": "Indian Bank",
 }
 
 
@@ -426,6 +433,10 @@ _BANKS = {
         ("MAHABANK", "Rs 92-cr Bank Of Maharashtra fraud: Police examine nearly 60k accounts; "
          "question 30", False),
         ("MAHABANK", "Bank of Maharashtra fraud suspect makes unusual custody requests", False),
+        # a borrower's default on a bank's loan
+        ("INDIANB", "SecureKloud Technologies (NSE:SECURKLOUD): Has the Indian Bank Interest "
+         "Default Been Fully Resolved?", False),
+        ("SBIN", "Jet Airways defaults on payments to SBI-led consortium", False),
         # the stock's goods stolen or copied
         ("EICHERMOT", "Stolen Harley-Davidson, Royal Enfield Linked to Ebix Dispute Reappear "
          "Outside Noida Office After AI-Document Fraud Arrest", False),
@@ -434,6 +445,7 @@ _BANKS = {
         # the stock's own case, a fraud found inside a bank, or its people at the top
         ("VEDL", "Insolvency plea against Vedanta unit by lenders admitted", True),
         ("GENSOL", "Gensol Engineering files for insolvency", True),
+        ("YESBANK", "Yes Bank defaults on its AT1 bonds", True),
         ("INFY", "SEBI show-cause notice to Infosys over insider trading", True),
         ("PNB", "PNB detects Rs 11,400 crore fraud at Mumbai branch", True),
         ("INDUSINDBK", "IndusInd Bank accounting fraud: SFIO begins probe", True),
