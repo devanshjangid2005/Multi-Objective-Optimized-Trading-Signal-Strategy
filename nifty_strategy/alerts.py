@@ -15,11 +15,15 @@ and the machine-learned ranking's paper account (wide/ml/paper):
 * week: on Fridays, the week against equal weight (and the machine-learned
   ranking's week), and in a month's last week what the review would trade if
   the month ended that day;
+* news: serious headlines about a stock a paper account holds, the first
+  time the daily news step finds them (wide/news; the accounts do not trade
+  on news);
 * failure: a part of the daily run failed, with a link to the run.
 
 Messages about a trading day go out only when the momentum results moved to
 a new day (``--previous-day`` is the day published before this run), so a
-rerun does not repeat them.
+rerun does not repeat them. A headline is new only once, so the news alert
+does not repeat either.
 
 Channels: Telegram when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set;
 email when ALERT_EMAIL_TO, SMTP_USER and SMTP_PASSWORD are set (SMTP_HOST,
@@ -45,10 +49,12 @@ from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-KINDS = ("orders", "fills", "fall", "week", "failure")
+KINDS = ("orders", "fills", "fall", "week", "news", "failure")
 IST = timezone(timedelta(hours=5, minutes=30))
 FALL_STEPS = 0.10, 0.05  # the first step, then every 5% further
 TELEGRAM_LIMIT = 4000  # characters per message (Telegram allows 4096)
+NEWS_FRESH_HOURS = 6  # the news step's file is this run's if it is younger than this
+NEWS_MAX = 10  # headlines in one news alert
 
 
 # --------------------------------------------------------------------------
@@ -112,7 +118,12 @@ def read_live(live: Path) -> dict:
     )
     board = {r["strategy"]: r for r in _csv(wide / "leaderboard.csv")}
     ml = wide / "ml"
+    try:  # the news step's file; without it, the other alerts still go out
+        news = json.loads((wide / "news" / "latest.json").read_text())
+    except (OSError, ValueError):
+        news = {}
     return {
+        "news": news,
         "status": status,
         "board": board,
         "account": _csv(wide / "paper" / "account.csv"),
@@ -441,8 +452,59 @@ def ml_week_line(data: dict) -> str | None:
     return line + "."
 
 
+def news_message(
+    data: dict, dashboard: str | None = None, now: datetime | None = None
+) -> str | None:
+    """Serious headlines about the paper accounts' holdings that this run's
+    news step found for the first time."""
+    news = data.get("news") or {}
+    now = now or datetime.now(timezone.utc)
+    try:
+        run_at = datetime.fromisoformat(str(news.get("run_at", "")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if now - run_at > timedelta(hours=NEWS_FRESH_HOURS):
+        return None  # the news step did not run this time: its headlines went out before
+    new = set(news.get("new") or [])
+    found = []
+    for symbol, entry in (news.get("stocks") or {}).items():
+        accounts = entry.get("held_by") or []
+        for item in entry.get("items") or []:
+            if accounts and item.get("serious") and item.get("id") in new:
+                found.append((symbol, accounts, item))
+    if not found:
+        return None
+    found.sort(key=lambda x: x[2].get("at", ""), reverse=True)
+    names = {"momentum": "momentum", "ml": "ML"}
+    lines = ["News: serious headlines on paper holdings", ""]
+    for symbol, accounts, item in found[:NEWS_MAX]:
+        who = " and ".join(names.get(a, a) for a in accounts)
+        when = day(item["at"][:10]) if item.get("at") else ""
+        src = ", ".join(x for x in (item.get("src"), when) if x)
+        lines.append(
+            f"• {symbol} ({who} paper account{'s' if len(accounts) > 1 else ''}): "
+            f"{item.get('t', '')}" + (f" ({src})" if src else "")
+        )
+        if item.get("url"):
+            lines.append(f"  {item['url']}")
+    if len(found) > NEWS_MAX:
+        lines.append(f"• and {len(found) - NEWS_MAX} more on the dashboard")
+    tagger = news.get("tagger") or "rules"
+    lines += [
+        "",
+        ("Tagged by word rules" if tagger == "rules" else f"Tagged by Claude ({tagger})")
+        + "; the paper accounts do not trade on news.",
+    ]
+    return "\n".join(lines + _footer(dashboard, f"#paper/{found[0][0]}"))
+
+
 def failure_message(
-    lab_code: str | None, wide: str | None, job: str | None, run_url: str | None, today: date
+    lab_code: str | None,
+    wide: str | None,
+    job: str | None,
+    run_url: str | None,
+    today: date,
+    news: str | None = None,
 ) -> str | None:
     """What failed in the daily run, if anything did."""
     notes = []
@@ -459,6 +521,8 @@ def failure_message(
             "The momentum run on NSE's files failed: its book, ranking and paper account "
             "were not updated."
         )
+    if news == "failure":
+        notes.append("The news step failed: the dashboard keeps the news it found last time.")
     if job == "cancelled":
         notes.append("The run was stopped before it finished (time limit or cancelled).")
     elif job == "failure" and not notes:
@@ -496,7 +560,9 @@ def build(args, data: dict, kinds: set[str]) -> list[tuple[str, str]]:
     out = []
     today = datetime.now(IST).date()
     if "failure" in kinds:
-        m = failure_message(args.lab_code, args.wide, args.job, args.run_url, today)
+        m = failure_message(
+            args.lab_code, args.wide, args.job, args.run_url, today, getattr(args, "news", None)
+        )
         if m:
             out.append(("failure", m))
     last = data["status"].get("data_last_day")
@@ -522,6 +588,14 @@ def build(args, data: dict, kinds: set[str]) -> list[tuple[str, str]]:
                     continue
                 if m:
                     out.append((kind, m))
+    if "news" in kinds:  # whether or not the momentum results moved
+        try:
+            m = news_message(data, args.dashboard)
+        except (KeyError, ValueError, TypeError, AttributeError) as e:
+            print(f"could not write the news message: {e!r}", file=sys.stderr)
+            m = None
+        if m:
+            out.append(("news", m))
     return out
 
 
@@ -639,6 +713,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lab-code", help="the NIFTY 50 lab's exit code")
     ap.add_argument("--wide", help="outcome of the momentum step (success, failure, skipped)")
     ap.add_argument("--job", help="status of the job so far (success, failure, cancelled)")
+    ap.add_argument("--news", help="outcome of the news step (success, failure, skipped)")
     ap.add_argument("--run-url", help="link to the run")
     ap.add_argument("--dashboard", help="link to the dashboard")
     ap.add_argument("--test", action="store_true", help="send a test message")
@@ -656,7 +731,15 @@ def main(argv: list[str] | None = None) -> int:
         data = read_live(args.live)
     except (OSError, ValueError) as e:  # a broken run may leave no files: still report it
         print(f"could not read {args.live}: {e!r}", file=sys.stderr)
-        data = {"status": {}, "board": {}, "account": [], "trades": [], "orders": [], "ml": {}}
+        data = {
+            "status": {},
+            "board": {},
+            "account": [],
+            "trades": [],
+            "orders": [],
+            "ml": {},
+            "news": {},
+        }
     channels = {} if args.dry_run else channels_from_env()
     if args.test:
         messages = [("test", test_message(data, list(channels), args.dashboard))]

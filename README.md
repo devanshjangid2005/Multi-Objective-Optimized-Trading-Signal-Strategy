@@ -654,6 +654,49 @@ another version of XGBoost, so the books and predictions behind the paper accoun
 kept once published (`decisions.csv`) and reused by every later run: a published decision never
 changes.
 
+## News on the stocks
+
+Every weekday evening the daily job also gathers the news on the stocks the dashboard shows
+([`nifty_strategy/wide/news.py`](nifty_strategy/wide/news.py)):
+
+* **Google News**, one search per stock for its name and the short names headlines use (L&T,
+  HUL, Zomato for Eternal), in Indian English news, keeping the headlines that name it. Other
+  companies with similar names are kept apart: L&T Finance's headlines are not L&T's, nor SBI
+  Life's the State Bank of India's. Quote pages and live blogs are left out;
+* **NSE's bulk and block deals** of the day in those stocks (`bulk.csv` and `block.csv`);
+* **NSE's list of stocks with futures and options** (`fo_mktlots.csv`), to catch a stock joining
+  or leaving it.
+
+Each headline is tagged with what happened (results, an order, a deal, a broker's or a rating
+agency's call, a regulator, a court, management, a pledge, a fund-raise, a dividend or split, F&O,
+a price move), which way it cuts (good, bad or neutral), and whether it is **serious**: bad news of
+the kinds that have hit stocks hard, such as fraud, a default, a raid or a regulator's order, a
+promoter's pledge, a top executive or the auditor leaving, a lower circuit or a fall of 10% or
+more. Headlines that list several stocks count as market roundups. Word rules do the tagging. With
+an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
+fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
+and the word rules stay for the rest and for any it cannot tag.
+
+The dashboard shows each stock's week of headlines, deals and F&O status on its page, and the
+paper tab lists the holdings in the news, serious and bad news first. A serious headline on a stock
+a paper account holds is sent as an [alert](#alerts) the first time it is found. On the daily
+branch, `wide/news/latest.json` holds the past week, and every headline also goes into a monthly
+file, `wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, never
+rewritten: a record a later test can use without hindsight. Bulk and block deals are kept the same
+way in `wide/news/deals/`.
+
+**The strategies do not trade on news.** Most of what headlines say is in the price within a day
+or two, and what research finds left after that is small and, for the broad sentiment of
+headlines, gone after trading costs. The rules a news filter would need are being tested on past
+years first, written down before each test, like every idea above.
+
+To run it on your own results (after `python -m nifty_strategy.wide`):
+
+```bash
+python -m nifty_strategy.wide.news --out live            # about 7 minutes for 200 stocks
+ANTHROPIC_API_KEY=... python -m nifty_strategy.wide.news  # with Claude's tags
+```
+
 ## Dashboard
 
 The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
@@ -673,8 +716,8 @@ device's own.
 * **Paper account:** its value, profit and lead over equal weight, a sparkline and where the money
   sits (stocks and cash); cards for equal weight on the same terms, cash, worst fall and costs paid;
   the orders waiting for the next open; its value at each close; a map of the holdings, sized by
-  value and colored by gain or loss, with the full table below; every trade, searchable; and the
-  corporate actions it received.
+  value and colored by gain or loss, with the full table below; the holdings in the news this week,
+  serious and bad news first; every trade, searchable; and the corporate actions it received.
 * **ML ranking:** the machine-learned ranking's return a year since 2014 as the headline, against
   equal weight, with cards for the live record, its worst fall against momentum's and the recent
   periods; the book and its month-end orders; today's ranking of the 200, with what the book would
@@ -695,11 +738,12 @@ holds of it; its price over the past month, three months, six months or year, wi
 month, which the 12-1 return leaves out, shaded and the price a paper account paid marked; the
 year's return, the 12-1 return, the fall from the year's high, the value traded a day, volatility
 and the best and worst day; its rank at each of the last twelve month ends against the top 30 the
-book buys from and the top 60 it keeps; and the paper accounts' orders and trades in it. The
-arrows, or the ← and → keys, step through the list it was opened from; each page has its own
-link, such as `#momentum/STLTECH`, and the browser's Back button closes it. Where there is room,
-the tables of the books, the rankings and the holdings also show each stock's past year as a small
-line, and sort by it.
+book buys from and the top 60 it keeps; its headlines of the past week, with each one's tags, its
+bulk and block deals and whether it has futures and options; and the paper accounts' orders and
+trades in it. The arrows, or the ← and → keys, step through the list it was opened from; each page
+has its own link, such as `#momentum/STLTECH`, and the browser's Back button closes it. Where there
+is room, the tables of the books, the rankings and the holdings also show each stock's past year as
+a small line, and sort by it.
 
 ![A stock's page on the dashboard](results/stock-page.png)
 
@@ -753,6 +797,7 @@ After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/
 | **Trades at today's open** | The day the paper account trades, with the prices it got |
 | **A fall** | The paper account is 10% below its high, then 15%, 20% and so on |
 | **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
+| **Serious news** | A serious headline on a stock a paper account holds, the first time the news step finds it (see [News on the stocks](#news-on-the-stocks)) |
 | **A failure** | Any step of the run failed, with a link to it |
 
 The machine-learned ranking's paper orders and trades come in messages of their own, and the
@@ -864,6 +909,7 @@ nifty_strategy/
         ml.py             the machine-learned ranking: features, yearly models, book, files
         report.py         the files in wide/ on the daily branch
         stocks.py         the files behind the dashboard's stock pages
+        news.py           the daily news: Google News, NSE's deals and F&O list, tags
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
@@ -917,3 +963,5 @@ LICENSE                   MIT
   interest; for the momentum section, the daily equity bhavcopy of every listed stock (2010 to
   today), the book-closure lists in NSE's daily reports and NSE's list of symbol changes.
 * NSE Indices factsheets (November 2026): NIFTY200 Momentum 30 and NIFTY 200 returns.
+* News: Google News search feeds (headlines, sources and links; the articles stay on their
+  publishers' sites), and NSE's daily bulk and block deals and F&O lot-size list.
