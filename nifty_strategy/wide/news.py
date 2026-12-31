@@ -773,7 +773,7 @@ SERIOUS = re.compile(
     re.I,
 )
 TOP = re.compile(
-    r"\b((?-i:CEOs?|CFOs?|COOs?|MDs?)|managing director|chairman|chairperson|chief executive|"
+    r"\b((?-i:CEOs?|CFOs?|COOs?|MDs?|CMDs?)|managing director|chairman|chairperson|chief executive|"
     r"chief financial officer|finance chiefs?|auditors?|founders?|co-founders?|promoters?|"
     r"whole-time director|executive director|independent directors?|board members?)\b",
     re.I,
@@ -784,6 +784,30 @@ EXIT = re.compile(
     re.I,
 )
 ARREST = re.compile(r"\barrest\w*", re.I)
+# a unit's or a subsidiary's people at the top are not the company's: "Vedanta group's
+# aluminium and oil units' finance chiefs resign", "CEO of its subsidiary quits"
+_UNIT_BEFORE = re.compile(
+    r"\b(units?|subsidiar(y|ies)|arms?|divisions?|step-?down|JVs?|joint ventures?)'?s?\s+"
+    r"([\w&.'-]+\s+){0,3}$",
+    re.I,
+)
+_UNIT_AFTER = re.compile(
+    r"^\W*(of|at)\s+(its|the|a|an)\s+([\w&.-]+\s+){0,2}?(units?|subsidiar(y|ies)|arms?|divisions?|"
+    r"step-?down|JVs?|joint ventures?)\b",
+    re.I,
+)
+
+
+def top_role(title: str) -> bool:
+    """The headline names someone at the top of the company (TOP), not of
+    one of its units or subsidiaries."""
+    for m in TOP.finditer(title):
+        before, after = title[max(0, m.start() - 60) : m.start()], title[m.end() :]
+        if not (_UNIT_BEFORE.search(before) or _UNIT_AFTER.search(after)):
+            return True
+    return False
+
+
 AUDITOR_FLAGS = re.compile(
     r"\bauditors?\b.{0,40}\b(flag\w*|qualifi\w*|concerns?|red flags?|adverse|disclaimer)",
     re.I,
@@ -966,7 +990,7 @@ def serious_kinds(title: str, moves: str | None = None) -> set[str]:
     tells of the stock's own share price, when the rest tells of another's."""
     if OLD_CASES.search(title):
         return set()
-    top = bool(TOP.search(title))
+    top = top_role(title)
     text = NOT_SERIOUS.sub(" ", title)
     if CYBER.search(title) or (STAFF.search(title) and not top):
         # the case is the hackers' or an employee's: its fraud, raid or arrest is not serious

@@ -289,6 +289,11 @@ def test_rule_tags(title, named, event, direction, serious):
         # a resignation or an arrest at the top, not below it
         ("Vedanta Aluminium shares fall 3% as CFO quits", True),
         ("Persistent Systems accepts resignation of senior admin executive", False),
+        ("BHEL CMD steps down ahead of term", True),
+        # at the top of a unit or a subsidiary, not of the company
+        ("India's Vedanta group's aluminium and oil units' finance chiefs resign", False),
+        ("HDFC Bank's subsidiary HDB Financial CEO resigns", False),
+        ("Divi's Laboratories CEO of its subsidiary resigns", False),
         (
             "Accused Arrested, Air Gun Seized in Shooting of Zomato Delivery Executive",
             False,

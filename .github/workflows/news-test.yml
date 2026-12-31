@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: news-test
+  cancel-in-progress: true  # one search at a time: Google News can refuse runs side by side
+
 jobs:
   news:
     runs-on: ubuntu-latest
