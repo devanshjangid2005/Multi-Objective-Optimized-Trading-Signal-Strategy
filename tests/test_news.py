@@ -493,17 +493,37 @@ def test_a_follow_up_of_serious_news_is_shown_but_not_sent_again():
         ]
     ]  # fmt: skip
     names = {"DRREDDY": "Dr. Reddy's Laboratories Ltd."}
+    then = datetime(2026, 12, 24, 18, 0, tzinfo=timezone.utc)
+    first = news.build_latest(rows[:1], [], names, {}, then, new={"a"})
+    assert first["stocks"]["DRREDDY"]["items"][0]["fresh"]
     now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
-    week = news.build_latest(rows, [], names, {}, now, new={"a", "b", "c", "d"})
+    week = news.build_latest(rows, [], names, {}, now, new={"b", "c", "d"})
     items = {x["id"]: x for x in week["stocks"]["DRREDDY"]["items"]}
     assert set(items) == {"a", "b", "c", "d"}
     # the CEO's exit told again: a follow-up; a new kind of news and a new fall go out
     assert {k: (x["fresh"], x.get("follow_up", False)) for k, x in items.items()} == {
-        "a": (True, False),
+        "a": (False, False),
         "b": (False, True),
         "c": (True, False),
         "d": (True, False),
     }
+
+
+def test_old_serious_news_seen_for_the_first_time_is_shown_but_not_sent():
+    rows = [
+        {"symbol": "CUPID", "id": k, "title": t, "source": "Mint", "link": "https://x/" + k,
+         "published": at, "first_seen": "2026-12-31T13:45:00Z", "event": "price",
+         "direction": "bad", "serious": "1", "about": "1", "tagger": "rules"}
+        for k, t, at in [
+            ("old", "Cupid shares hit 20% lower circuit after weak Q3", "2026-12-26T06:00:00Z"),
+            ("new", "Cupid promoter's pledged shares invoked by lender", "2026-12-30T06:00:00Z"),
+        ]
+    ]  # fmt: skip
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    week = news.build_latest(rows, [], {"CUPID": "Cupid Ltd."}, {}, now, new={"old", "new"})
+    items = {x["id"]: x for x in week["stocks"]["CUPID"]["items"]}
+    assert items["old"]["serious"] and not items["old"]["fresh"]  # five days old: not news now
+    assert items["new"]["fresh"] and week["stocks"]["CUPID"]["counts"]["serious"] == 2
 
 
 def _week_entry(keys, **extra):
@@ -651,6 +671,48 @@ def test_collect_stops_on_time_and_reports_what_failed(tmp_path):
     latest = news.collect(tmp_path, now=now, google=lambda u: _feed([]), nse=lambda u: None,
                           use_claude=False, max_minutes=1e-9)  # fmt: skip
     assert latest["sources"]["google_news"]["not_reached"]
+
+
+def test_collect_stops_asking_google_once_it_stops_answering(tmp_path):
+    wide = tmp_path / "wide"
+    symbols = [f"STOCK{i}" for i in range(8)]
+    _write(wide / "ranking.csv", [{"symbol": s} for s in symbols], ["symbol"])
+    named = [{"symbol": s, "name": f"Stock {s[-1]} Ltd."} for s in symbols]
+    _write(wide / "stocks" / "names.csv", named, ["symbol", "name"])
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    asked = []
+    answers = iter([_feed([])] + [None] * 20)  # one answer, then none
+    latest = news.collect(tmp_path, now=now, google=lambda u: asked.append(u) or next(answers),
+                          nse=lambda u: None, use_claude=False)  # fmt: skip
+    g = latest["sources"]["google_news"]
+    assert len(asked) == 1 + news.GIVE_UP and g["stopped"] and g["searched"] == 1
+    assert len(g["failed"]) == news.GIVE_UP and len(g["not_reached"]) == 2
+    assert news.problems(latest)[:2] == [
+        "Google News did not answer for 5 stocks: " + ", ".join(g["failed"]),
+        "Google News stopped answering; 2 stocks were left for the next run",
+    ]
+    assert "NSE's announcement files could not be read" in news.problems(latest)
+    assert news.status(latest) == 0  # one search answered: the step did its work
+    latest = news.collect(tmp_path, now=now, google=lambda u: None, nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    assert news.status(latest) == 1  # nothing answered at all
+    google, nse, _ = _sources({}, {"PR301226.zip": _pr_zip(AN_LINES)})
+    latest = news.collect(tmp_path, now=now, google=lambda u: None, nse=nse, use_claude=False)
+    assert news.status(latest) == 0  # Google down, NSE's files read
+    assert not list((wide / "news").rglob("*.tmp"))  # every file written whole
+
+
+def test_google_tries_less_once_a_search_went_unanswered(monkeypatch):
+    g = news.Google(gap=0)
+    calls = []
+    answer = SimpleNamespace(status_code=503, headers={}, content=b"<rss/>")
+    g.session = SimpleNamespace(get=lambda url, timeout: calls.append(url) or answer)
+    monkeypatch.setattr(news.time, "sleep", lambda seconds: None)
+    assert g.get("u1") is None and len(calls) == 5 and g.failing == 1
+    assert g.get("u2") is None and len(calls) == 7 and g.failing == 2  # twice only
+    answer.status_code = 200
+    assert g.get("u3") == b"<rss/>" and g.failing == 0
+    assert g.get("u4") == b"<rss/>" and len(calls) == 9
 
 
 class _Stream:

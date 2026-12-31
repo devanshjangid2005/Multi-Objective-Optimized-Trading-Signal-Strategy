@@ -87,6 +87,9 @@ WEEK = 7  # days of news in latest.json
 SHOWN_PER_STOCK = 10  # stories about a stock on its page (roundups are counted)
 TOP_FOR_HELD = 3  # a holding's first stories in latest.json (with every serious one)
 SEEN_DAYS = 14  # a headline seen this recently is not new
+FRESH_DAYS = 4  # serious news published longer ago than this is shown, not sent
+GIVE_UP = 5  # Google News failing for this many stocks in a row is a block: stop asking
+FILINGS_SECONDS = 240  # at most this long on NSE's announcement files
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
 CLAUDE_MAX = 800  # headlines per run
@@ -1190,13 +1193,18 @@ class Google:
         import requests
 
         self.base, self.gap, self.timeout, self.ok = gap, gap, timeout, 0
+        self.failing = 0  # searches in a row that got no answer
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": BROWSER, "Accept-Language": "en-IN,en;q=0.9"})
         self.last = 0.0
 
     def get(self, url: str, attempts: int = 5) -> bytes | None:
+        """The feed, or None. After a search without an answer, the next tries
+        twice only, so a run that Google has stopped answering ends soon."""
         import requests
 
+        if self.failing:
+            attempts = min(attempts, 2)
         for attempt in range(attempts):
             wait = self.last + self.gap - time.monotonic()
             if wait > 0:
@@ -1210,17 +1218,22 @@ class Google:
             else:
                 if r.status_code == 200:
                     self.ok += 1
+                    self.failing = 0
                     if self.gap > self.base and self.ok % 20 == 0:
                         self.gap = max(self.base, self.gap / 2)
                     return r.content
                 status, retry = r.status_code, r.headers.get("Retry-After")
                 if status not in (429, 500, 502, 503, 504):
                     log.warning("Google News answered HTTP %s", status)
+                    self.failing += 1
                     return None
             if status == 429:
                 self.gap = min(30.0, self.gap * 2)
+            if attempt == attempts - 1:
+                break
             pause = float(retry) if retry and retry.isdigit() else 15 * (attempt + 1)
             time.sleep(min(120.0, pause) * (1 + random.random() / 4))
+        self.failing += 1
         return None
 
 
@@ -1297,6 +1310,14 @@ def _write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
     os.replace(tmp, path)
 
 
+def write_text(path: Path, text: str) -> None:
+    """Write a file whole or not at all: a run stopped halfway leaves the
+    last complete one."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def stock_names(wide: Path) -> dict[str, str]:
     """The stocks in the dashboard's files and their names (names.csv of
     the stock pages, when written)."""
@@ -1363,26 +1384,33 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
         changes += [{"symbol": s, "event": "fo_in"} for s in sorted(now_fo - set(before))]
         changes += [{"symbol": s, "event": "fo_out"} for s in sorted(set(before) - now_fo)]
     since = {s: before.get(s, today if before else "") for s in sorted(now_fo)}
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["symbol", "since"])
-        w.writerows(since.items())
+    _write_csv(path, [{"symbol": k, "since": v} for k, v in since.items()], ["symbol", "since"])
     return changes, since
 
 
 def read_filings(
-    nse, names: dict[str, str], now: datetime, days: int, stamp: str
+    nse,
+    names: dict[str, str],
+    now: datetime,
+    days: int,
+    stamp: str,
+    seconds: float = FILINGS_SECONDS,
 ) -> tuple[list[dict], dict]:
     """The announcements of bad news (filings.kinds) by the stocks in
     ``names`` in NSE's files of the past ``days`` days (weekdays in India, up
     to today), and which files were read. A day without a file (a holiday, or
-    today before about 4:35 PM) is passed over; the next run reads it."""
+    today before about 4:35 PM) is passed over; the next run reads it. After
+    ``seconds`` the files not yet read are left for the next run."""
     today = (now + timedelta(hours=5, minutes=30)).date()
     wanted = set(names)
     read, missing, items = [], [], []
+    started = time.monotonic()
     for back in range(days - 1, -1, -1):
         day = today - timedelta(days=back)
         if day.weekday() >= 5:
+            continue
+        if time.monotonic() - started > seconds:
+            missing.append(day.isoformat())
             continue
         body = nse(filings.pr_url(day))
         try:
@@ -1437,6 +1465,7 @@ def collect(
     ``google`` and ``nse`` (url -> bytes or None) and ``claude_client`` stand
     in for the network in tests. Returns latest.json's contents."""
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
+    started = time.monotonic()  # max_minutes counts from here
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     wide = Path(out) / "wide"
     folder = wide / "news"
@@ -1478,9 +1507,9 @@ def collect(
             new.append(it)
 
     # Google News
-    started, searched, failed, skipped = time.monotonic(), [], [], []
+    searched, failed, skipped, in_a_row, stopped = [], [], [], 0, False
     for symbol in in_order(wide, list(names)):
-        if max_minutes and time.monotonic() - started > 60 * max_minutes:
+        if stopped or (max_minutes and time.monotonic() - started > 60 * max_minutes):
             skipped.append(symbol)
             continue
         body = google(search_url(match.terms[symbol], span))
@@ -1490,7 +1519,12 @@ def collect(
             feed = None
         if feed is None:
             failed.append(symbol)
+            in_a_row += 1
+            if in_a_row >= GIVE_UP:
+                stopped = True  # blocked, or down: the next run tries again
+                log.warning("Google News did not answer for %d stocks in a row: stopping", in_a_row)
             continue
+        in_a_row = 0
         searched.append(symbol)
         if len(searched) % 25 == 0:
             log.info("searched %d of %d stocks", len(searched), len(names))
@@ -1606,6 +1640,7 @@ def collect(
                     "searched": len(searched),
                     "failed": failed,
                     "not_reached": skipped,
+                    "stopped": stopped,
                 },
                 "filings": filings_status,
                 **nse_status,
@@ -1835,6 +1870,9 @@ def build_latest(
     for s, entry in stocks.items():
         groups = stories(entry["items"], own_words(match.terms[s], s))
         told = [story_entry(g, new) for g in groups]
+        for st in told:
+            if st.get("fresh") and _stamp(st["at"]) < now - timedelta(days=FRESH_DAYS):
+                st["fresh"] = False  # first seen now, but old news: shown, not sent
         earlier: list[set[str]] = []
         for st, g in zip(told, groups):
             if not st["serious"]:
@@ -1884,8 +1922,8 @@ def write_week(folder: Path, latest: dict) -> None:
             "week_from": latest.get("week_from"),
         }
         name = f"{symbol}.json"
-        (pages / name).write_text(
-            json.dumps({**page, **entry}, ensure_ascii=False, separators=(",", ":"))
+        write_text(
+            pages / name, json.dumps({**page, **entry}, ensure_ascii=False, separators=(",", ":"))
         )
         written.add(name)
         short = {k: v for k, v in entry.items() if k not in ("items", "deals")}
@@ -1896,8 +1934,8 @@ def write_week(folder: Path, latest: dict) -> None:
     for old in pages.glob("*.json"):
         if old.name not in written:
             old.unlink()  # a stock no longer shown
-    (folder / "latest.json").write_text(
-        json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
+    write_text(
+        folder / "latest.json", json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
     )
 
 
@@ -1947,15 +1985,44 @@ def main(argv: list[str] | None = None) -> int:
     )
     for s, it in serious[:20]:
         print(f"  serious: {s}: {it['t']} ({it['n']} report{'s' if it['n'] > 1 else ''})")
-    if g["failed"]:
+    for line in problems(latest):
+        print(f"::warning::{line}")
+    return status(latest)
+
+
+def problems(latest: dict) -> list[str]:
+    """What went wrong in a run, in a line each."""
+    src = latest.get("sources") or {}
+    g = src.get("google_news") or {}
+    out = []
+    if g.get("failed"):
         failed = ", ".join(g["failed"][:20])
-        print(f"::warning::Google News did not answer for {len(g['failed'])} stocks: {failed}")
-    if g["not_reached"]:
-        print(
-            f"::warning::Out of time before {len(g['not_reached'])} stocks; the next run has them."
-        )
-    # a run that found nothing at all failed
-    return 1 if g["searched"] == 0 else 0
+        more = f" and {len(g['failed']) - 20} more" if len(g["failed"]) > 20 else ""
+        out.append(f"Google News did not answer for {len(g['failed'])} stocks: {failed}{more}")
+    if g.get("stopped"):
+        out.append(f"Google News stopped answering; {len(g.get('not_reached') or [])} stocks were "
+                   "left for the next run")  # fmt: skip
+    elif g.get("not_reached"):
+        out.append(f"Out of time before {len(g['not_reached'])} stocks; the next run has them")
+    f = src.get("filings") or {}
+    if f.get("status") == "failed":
+        out.append("NSE's announcement files could not be read")
+    for key, what in (("bulk", "bulk deals"), ("block", "block deals"), ("fo", "F&O list")):
+        if src.get(key) == "failed":
+            out.append(f"NSE's {what} could not be read")
+    return out
+
+
+def status(latest: dict) -> int:
+    """0 when any source answered (the rest is kept from earlier runs and
+    reported), 1 when none did."""
+    src = latest.get("sources") or {}
+    worked = (
+        (src.get("google_news") or {}).get("searched", 0) > 0
+        or (src.get("filings") or {}).get("status") == "ok"
+        or any(src.get(k) == "ok" for k in ("bulk", "block", "fo"))
+    )
+    return 0 if worked else 1
 
 
 if __name__ == "__main__":

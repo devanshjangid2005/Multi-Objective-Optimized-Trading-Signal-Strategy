@@ -282,6 +282,7 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .news-meta .tag.quiet { padding: 0; }
 .news-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .news-more { margin-top: 10px; }
+.news-health { margin: 0 0 10px; }
 .news-cell { display: grid; gap: 3px; min-width: 0; }
 .news-cell .news-title { font-weight: 560; }
 .rank { display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 7px; border-radius: 8px; font-size: 12.5px; font-weight: 650; background: var(--wash); font-variant-numeric: tabular-nums; }
@@ -4273,11 +4274,20 @@ function dealWords(x) {
   return `${x.kind === "block" ? "Block" : "Bulk"} deal, ${fmtDate(x.date, "short")}: ${x.client} ${x.side === "buy" ? "bought" : "sold"} ` +
     `${inr0.format(x.shares)} shares at ${rs2(x.price)} (₹${crore >= 100 ? inr0.format(crore) : crore.toFixed(1)} crore)`;
 }
+// What the last search could not do for a stock: its headlines are then those found before.
+function newsHealth(news, sym) {
+  const g = (news.sources || {}).google_news || {};
+  if (!g.searched && (g.failed || []).length) return "Google News did not answer in the last search, so the headlines here are from the searches before.";
+  if ((g.failed || []).includes(sym)) return "Google News did not answer for it in the last search; the next one tries again.";
+  if ((g.not_reached || []).includes(sym)) return "The last search stopped before it; the next one has it.";
+  return "";
+}
 // The stock page's card: its stories, deals and F&O status.
 function newsCard(sym) {
   const news = stocks.news;
   if (!news) return null;
   const e = news.stocks[sym];
+  const health = newsHealth(news, sym);
   const facts = [];
   if (e) {
     const c = e.counts || {};
@@ -4297,7 +4307,7 @@ function newsCard(sym) {
       h("p", { class: "card-sub", text: `The past week's headlines that name it, from Google News, with the reports of one story shown once, ` +
         `its NSE filings that report bad news, and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. ` +
         `Shown for reading; the strategies do not trade on news.` }))),
-    facts.length ? h("div", { class: "news-facts" }, facts) : null, body);
+    facts.length ? h("div", { class: "news-facts" }, facts) : null, health ? h("p", { class: "note news-health", text: health }) : null, body);
 }
 function newsBody(page, e) {
   const items = page.items || [], out = [];
@@ -4332,8 +4342,10 @@ function drawNews() {
     .sort((a, b) => b.serious - a.serious || b.bad - a.bad || b.count - a.count || a.symbol.localeCompare(b.symbol));
   card.hidden = false;
   const serious = rows.reduce((t, r) => t + r.serious, 0);
+  const g = (news.sources || {}).google_news || {};
+  const down = !g.searched && (g.failed || []).length ? " Google News did not answer in the last search, so its headlines are from the searches before." : "";
   $("p-news-sub").textContent = `Each holding's most telling story of the past week from Google News and NSE filings, serious and bad news first` +
-    `${serious ? ` (${serious} serious)` : ""}. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. The account does not trade on news.`;
+    `${serious ? ` (${serious} serious)` : ""}. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}.${down} The account does not trade on news.`;
   const t = dataTable($("p-news"), [
     { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
     { key: "top", label: "Headline", cls: "wrapcell", sortable: false,
