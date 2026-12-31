@@ -196,7 +196,7 @@ TERMS = {
     "IDEA": ["Vodafone Idea"],
     "INDHOTEL": ["Indian Hotels", "IHCL"],
     "INDIANB": ["Indian Bank"],
-    "INDIGO": ["IndiGo", "InterGlobe Aviation", "InterGlobe"],
+    "INDIGO": ["IndiGo", "InterGlobe Aviation", "InterGlobe", "Indigo"],  # "Indigo": SHARED
     "IOC": ["Indian Oil", "IOCL"],
     "ITC": ["ITC"],
     "JIOFIN": ["Jio Financial"],
@@ -337,7 +337,7 @@ NOT = {
     "M&M": ["M&M Financial", "M&M Fin", "M&M'S"],  # M&M'S in capitals: the sweets
     "MOTHERSON": ["Motherson Sumi Wiring", "Motherson Wiring"],
     "NMDC": ["NMDC Steel"],
-    "NTPC": ["NTPC Green"],
+    "NTPC": ["NTPC Green", "NTPC Renewable"],
     "PNB": ["PNB Housing", "PNB Gilts", "PNB MetLife", "PNB banka"],
     "SBIN": [
         "SBI Life",
@@ -347,6 +347,9 @@ NOT = {
         "SBI Funds",
         "SBI General",
         "SBI Securities",
+        "SBI Pension Fund",
+        "SBI Foundation",
+        "SBI Research",  # its economists on the economy
     ],
     "SUNPHARMA": ["Sun Pharma Advanced"],
     "TMCV": ["Tata Motors Passenger", "Tata Motors PV"],
@@ -368,7 +371,10 @@ NOT = {
 # Headlines about another company or thing of the same name: skipped whole.
 ELSEWHERE = {
     "BDL": ["Fortinet", "FortiGate"],  # a product code
-    "HAL": ["HALO Technologies", "Halliburton"],
+    "BEL": ["BEL 20", "BEL20", "Belgium", "Belgian"],  # Brussels' index
+    "BHEL": ["bhel puri", "bhel-puri", "bhelpuri"],  # a snack
+    "HAL": ["HALO Technologies", "Halliburton", "HAL Holding"],
+    "HINDUNILVR": ["Hull"],  # Hull City: "HUL v LIV"
     # ITC in GST news is the input tax credit
     "ITC": [
         "input tax credit",
@@ -394,7 +400,15 @@ ELSEWHERE = {
         "eligible ITC",
         "ineligible ITC",
         "blocked ITC",
+        "unutilised ITC",
+        "unutilized ITC",
+        # GST news that does not name the company
+        re.compile(
+            r"^(?!.*\b(ITC('s|\s+(Ltd|Limited|shares?|stock))|cigarettes?|FMCG|Sanjiv\s+Puri)\b)"
+            r".*\bGST\b"
+        ),
     ],
+    "LUPIN": ["Lupin III", "Lupin the Third", "Lupin the 3rd", "Arsène Lupin", "Arsene Lupin"],
     "MARICO": ["Marico Bangladesh"],
     "NTPC": [
         "RRB NTPC",
@@ -405,15 +419,55 @@ ELSEWHERE = {
         "NTPC Answer Key",
         "NTPC Exam",
         "NTPC Result",
+        "RRB",  # the railways' exams for clerks ("NTPC" posts)
     ],
-    "PNB": ["Philippine National Bank", "Permodalan Nasional"],
+    "PNB": ["Philippine National Bank", "Permodalan Nasional", "PNB Holdings", "Malaysia"],
     "SAIL": ["SailPoint"],
+    # Japan's SBI Holdings and Ukraine's State Bureau of Investigation
+    "SBIN": ["SBI Holdings", "SBI Shinsei", "Evernorth", "XRP", "Ripple", "Zelensky", "Kyiv"],
+    # tax collected at source
+    "TCS": [
+        "TDS, TCS",
+        "TDS and TCS",
+        "TDS/TCS",
+        "TDS & TCS",
+        "TCS deposit",
+        "tax collected at source",
+    ],  # fmt: skip
     "TRENT": ["Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent"],
     "UNIONBANK": ["Union Bank of Nigeria", "EFCC", "Nigeria", "Naira", "Arik Air"],
 }
 
-# Terms that match only as written: "Indian Bank" but not "a major Indian bank".
-CASED = {"Indian Bank", "Union Bank"}
+# Terms that match only as written: "Indian Bank" but not "a major Indian bank", "IndiGo"
+# (written otherwise it is SHARED), "Lupin" but not the plant.
+CASED = {"Indian Bank", "Union Bank", "IndiGo", "Lupin"}
+
+# Names that other things share: SBI (the bureaus of investigation of Ukraine and of US
+# states, Japan's SBI Holdings), HAL (Halliburton, HAL 9000), BEL (Belgium's country code),
+# PFC, HUL and UPL (football clubs and leagues), ITC (the US International Trade
+# Commission), DLF (Dynasty League Football), BDL (Lebanon's central bank), CPCL (a school's
+# team), PNB (banks in the Philippines and Malaysia), M&M (the sweets), Britannia (British
+# hotels, ships and bridges), Redington (American towns and schools), Union Bank (banks in
+# Nigeria and Bangladesh) and Indigo (the colour, hotels, apps). A headline that names a
+# stock by these alone is taken as the stock's when it shows that it means the Indian
+# company (``confirmed``).
+SHARED = {
+    *("SBI", "HAL", "BEL", "PFC", "HUL", "UPL", "ITC", "DLF", "BDL", "CPCL", "PNB", "M&M"),
+    *("Britannia", "Redington", "Union Bank", "Indigo"),
+}
+# Words that place a headline in India: its money, fiscal years, markets, regulators, states
+# and cities.
+INDIA = re.compile(
+    r"₹|\bRs\.?\s?\d|\bINR\b|\b(crores?|lakhs?|rupees?)\b|\bIndia(n|ns|'s)?\b|"
+    r"\b(FY\s?'?\d\d|Q[1-4]\s?FY|Govt|UPI|PSBs?|NPAs?|MSMEs?)\b|"
+    r"\b(NSE|BSE|Sensex|Nifty|SEBI|RBI|PSUs?|Navratna|Maharatna|Miniratna|Dalal Street|D-Street|"
+    r"Lok Sabha|Rajya Sabha|Delhi|Mumbai|Bengaluru|Bangalore|Chennai|Kolkata|Hyderabad|Pune|"
+    r"Ahmedabad|Gurugram|Gurgaon|Noida|Kochi|Lucknow|Patna|Jaipur|Bhubaneswar|Visakhapatnam|"
+    r"Nagpur|Indore|Bhopal|Surat|Vadodara|Odisha|Gujarat|Maharashtra|Karnataka|Kerala|"
+    r"Tamil Nadu|Telangana|Andhra Pradesh|Bihar|Rajasthan|Punjab|Haryana|Uttar Pradesh|Assam|"
+    r"West Bengal|Jharkhand|Chhattisgarh|Madhya Pradesh|Goa|Uttarakhand|Himachal|Sikkim)\b",
+    re.I,
+)
 
 # A ticker on another exchange ("NASDAQ:SAIL", "ASX:HAL") is not the NSE stock.
 FOREIGN_TICKER = re.compile(
@@ -443,9 +497,20 @@ SKIP_SITES = {
     "equitymaster.com",
     "simplywall.st",
     "stockinvest.us",
+    "news.stocktradersdaily.com",
+    "newsbreak.com",
+    # sports, betting and flight pages
+    "football.com",
+    "maxpreps.com",
+    "transfermarkt.com",
+    "besoccer.com",
+    "judoinside.com",
+    "dynastyleaguefootball.com",
+    "flightradar24.com",
 }
 # Sites in these countries write about their own banks and firms of the same name
-# (Union Bank in Nigeria and Sri Lanka, PNB in the Philippines, Latvia and Malaysia).
+# (Union Bank in Nigeria and Sri Lanka, PNB in the Philippines, Latvia and Malaysia, SBI in
+# Ukraine, UPL in Uganda).
 FOREIGN_TLDS = {
     "pk",
     "ng",
@@ -462,6 +527,8 @@ FOREIGN_TLDS = {
     "ke",
     "gh",
     "nz",
+    "ua",
+    "ug",
 }
 
 
@@ -534,12 +601,24 @@ def _quote_marks(text: str) -> str:
     )
 
 
+def _short(term: str) -> bool:
+    """A short name in capitals ("SBI", "L&T"): it matches only as written."""
+    return term.isupper() and len(term) <= 6
+
+
 def _pattern(term: str) -> re.Pattern:
     """A term as a whole word or phrase; capitals only if written in capitals
     (or listed in CASED)."""
     body = r"\s+".join(re.escape(part) for part in term.split())
-    flags = 0 if (term.isupper() and len(term) <= 6) or term in CASED else re.I
+    flags = 0 if _short(term) or term in CASED else re.I
     return re.compile(rf"(?<![\w&]){body}(?![\w&])", flags)
+
+
+def in_capitals(title: str) -> bool:
+    """Written all in capitals ("GAIL BEVERLEY FAVORS"), so that capitals say
+    nothing of what a short name means."""
+    letters = _LETTERS.findall(title)
+    return len(letters) >= 10 and sum(c.isupper() for c in letters) >= 0.9 * len(letters)
 
 
 class Matcher:
@@ -557,18 +636,44 @@ class Matcher:
             if s in NOT
         }
         self.elsewhere = {
-            s: re.compile("|".join(re.escape(p) for p in ELSEWHERE[s]), re.I)
+            s: re.compile(
+                "|".join(
+                    p.pattern if isinstance(p, re.Pattern) else re.escape(p) for p in ELSEWHERE[s]
+                ),  # fmt: skip
+                re.I,
+            )
             for s in self.terms
             if s in ELSEWHERE
         }
 
-    def names(self, symbol: str, title: str) -> bool:
+    def _plain(self, symbol: str, title: str) -> str | None:
+        """The headline with other exchanges' tickers and the other companies
+        of the stock's name taken out; None if it is about another thing of
+        the same name (``ELSEWHERE``)."""
         text = FOREIGN_TICKER.sub(" ", _quote_marks(title))
         if symbol in self.elsewhere and self.elsewhere[symbol].search(text):
-            return False
+            return None
         for other in self.nots.get(symbol, []):
             text = other.sub(" ", text)
-        return any(p.search(text) for p in self.patterns.get(symbol, []))
+        return text
+
+    def names(self, symbol: str, title: str) -> bool:
+        text = self._plain(symbol, title)
+        return text is not None and any(p.search(text) for p in self.patterns.get(symbol, []))
+
+    def by_shared(self, symbol: str, title: str) -> bool:
+        """The headline names the stock only by short names that other things
+        share (``SHARED``), or, written all in capitals, only by short capital
+        names: whether it means the company is for ``confirmed`` to say."""
+        text = self._plain(symbol, title)
+        if text is None:
+            return False
+        caps = in_capitals(title)
+        found = [
+            t for t, p in zip(self.terms.get(symbol, []), self.patterns.get(symbol, []))
+            if p.search(text)
+        ]  # fmt: skip
+        return bool(found) and all(t in SHARED or (caps and _short(t)) for t in found)
 
     def named(self, title: str) -> set[str]:
         return {s for s in self.patterns if self.names(s, title)}
@@ -590,7 +695,9 @@ class Matcher:
 
 
 def _any_of(terms: list[str]) -> str:
-    quoted = [f'"{t}"' for t in terms]
+    """The terms for a search, each once: Google reads "IndiGo" and "Indigo" as one."""
+    once = [t for i, t in enumerate(terms) if t.lower() not in map(str.lower, terms[:i])]
+    quoted = [f'"{t}"' for t in once]
     return quoted[0] if len(quoted) == 1 else "(" + " OR ".join(quoted) + ")"
 
 
@@ -968,17 +1075,35 @@ LISTS = re.compile(
     r"\b(Sensex|Nifty|midcap|smallcap|Dalal Street|F&O ban|ban list|midday|mid-day)\b",
     re.I,
 )
+# The figures that a page written by machine lists ("Stock: Price Action, Debt and Cash Readings")
+_FIGURES = (
+    r"(price( action)?|valuation|balance sheet|market value|momentum( readings)?|debt|RSI|"
+    r"financials|cash( readings)?|liquidity)"
+)
 # a quote page or a live blog, not news: "Cupid Share Price", "... Share Price Today - NSE/BSE"
 QUOTE_PAGE = re.compile(
     r"\b(share|stock)\s+price(\s+(today|live|chart|history|nse|bse|target))*\s*(\||-|,|$)|"
     r"\b(share|stock) price (today )?live\b|\b(share|stock)( price)? (forecast|prediction)s?\b|"
     r"\bstock analysis\s*$|^compare\b|^\W*(\S+\s+){0,5}(ltd\.?|limited)\W*$|"
-    r"\b(live price quote|price quote|option chain|live NSE|interactive stock chart)\b",
+    r"\b(live price quote|price quote|option chain|live NSE|interactive stock chart)\b|"
+    # pages of figures written by machine: Yahoo's ("SYRMA SGS TECHNOLOGY LTD (SYRMA-BL.NS)
+    # balance sheet"), TradingView's ("DLF FUTURES Chart & Price — NSE:DLFH2027"), Kalkine's
+    # ("Infosys Shares: Valuation, Balance Sheet and Momentum") and the like
+    r"\(\s*[A-Z0-9][A-Z0-9&=-]*\.(NS|BO|SW|SA|SG|L|TO|AX|HK|KS|T|DE|PA|F|MX|KL|JK|BK|TW|SI)\s*\)|"
+    r"\bseasonal returns chart\b|\bhistorical (data|prices)\b|\bforum & discussion\b|"
+    r"\blatest stock news (&|and) headlines\b|\binsider ownership\b|\badvanced charts?\b|"
+    r"\banalyst ratings, estimates\b|\bcompany profile and facts\b|\bvaluation measures\b|"
+    r"\bchart & price\b|\bmarket cap\s*[–—-]\s*[A-Z]+:|\btrade ideas\s*[–—-]\s*[A-Z]+:|"
+    r"\btrader analysis\b|\bstock heatmap\b|\bP/E & financials\b|\bNSE/BSE charts?\b|"
+    rf"\b(stock|shares?)( analysis)?:\s*{_FIGURES}(\s*(,|and|&)\s*{_FIGURES})+\s*$|"
+    r"\bfinancials:\s*(income statement|balance sheet|cash flow)|"
+    r"^\s*(?-i:[A-Z][\w&.'-]*\s+){1,4}news\s*$",  # "Sun Pharma news", not "Cupid jumps on news"
     re.I,
 )
 # Not news about the company: a vehicle's price pages ("Bullet 350 price in Indore - December
-# 2026 on road price"), used cars for sale, job and exam notices, insiders' trading windows,
-# ESOP allotments and videos ("Video | IIFL Finance's Nirmal Jain On ...").
+# 2026 on road price"), used cars for sale, job and exam notices and results, insiders'
+# trading windows, ESOP allotments, videos ("Video | IIFL Finance's Nirmal Jain On ...") and
+# obituaries.
 NOT_NEWS = re.compile(
     r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\bimages \(\d{4}\)|"
     r"\bprice, (mileage|specs|features)\b|"
@@ -986,7 +1111,9 @@ NOT_NEWS = re.compile(
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
     r"\bapply online\b|\badmit card\b|\banswer key\b|\bsarkari\b|\btrading window\b|"
     r"^\W*videos?\s*[|:]|[|:]\s*videos?\W*$|\(video\)|"
-    r"\b(under|of) ESOPs?\b|\bESOP (allotment|scheme)s?\b",
+    r"\b(under|of) ESOPs?\b|\bESOP (allotment|scheme)s?\b|"
+    r"\bmerit list\b|\bselection list\b|\bdocument verification\b|\bobituar(y|ies)\b|"
+    r"\bexam (dates?|calendar|schedule)\b|\b(PO|apprentice|clerk|exam) (final )?results?\b",
     re.I,
 )
 _LETTERS = re.compile(r"[^\W\d_]")
@@ -1813,6 +1940,33 @@ def kept(it: dict, symbol: str, match: Matcher) -> bool:
     ) and match.names(symbol, title)
 
 
+def indian_sites(rows: list[dict]) -> set[str]:
+    """The sites with two or more headlines placed in India (``INDIA``)."""
+    counts: dict[str, int] = {}
+    for r in rows:
+        if INDIA.search(r.get("title") or ""):
+            site = (r.get("site") or "").lower().split(":")[0]
+            counts[site] = counts.get(site, 0) + 1
+    return {site for site, n in counts.items() if n >= 2}
+
+
+def confirmed(it: dict, symbol: str, match: Matcher, sites: set[str]) -> bool:
+    """A headline that names the stock only by a name other things share
+    (``Matcher.by_shared``) is the stock's when it shows that it means the
+    Indian company: it comes from an Indian site (an .in address, the Times
+    of India's, or one of ``sites``), has a word that places it in India, or
+    names another of the stocks ("SBI, Axis Bank among banks hit by
+    cyberattacks"). Not: "Buncombe County DA calls for SBI probe", "PFC
+    Levski Sofia: ticket information"."""
+    title = it["title"]
+    if not match.by_shared(symbol, title):
+        return True
+    site = (it.get("site") or "").lower().split(":")[0]
+    if site.endswith((".in", ".indiatimes.com")) or site in sites or INDIA.search(title):
+        return True
+    return any(not match.by_shared(s, title) for s in match.named(title) - {symbol})
+
+
 def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     """rule_tags for a headline about ``symbol``: its own part, the other
     side's case set aside and the companies of the same name read as units."""
@@ -1821,17 +1975,20 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     return rule_tags(match.as_units(symbol, title), len(match.named(title)), part, others)
 
 
-def retag(rows: list[dict], match: Matcher, banks: set[str], since: str) -> list[dict]:
-    """The week's headlines by today's rules: one they now leave out is left
-    out and the rest are tagged anew, so a rule made better shows at once.
-    The archive keeps each line as it was first seen and tagged."""
+def retag(
+    rows: list[dict], match: Matcher, banks: set[str], since: str, sites: set[str]
+) -> list[dict]:
+    """The week's headlines by today's rules: one they now leave out (``kept``,
+    ``confirmed`` with the Indian ``sites``) is left out and the rest are
+    tagged anew, so a rule made better shows at once. The archive keeps each
+    line as it was first seen and tagged."""
     out, names = [], match.terms
     for r in rows:
         symbol = r.get("symbol")
         if r.get("tagger") != "rules" or r.get("published", "") < since or symbol not in names:
             out.append(r)
             continue
-        if not kept(r, symbol, match):
+        if not (kept(r, symbol, match) and confirmed(r, symbol, match, sites)):
             continue
         tags = tags_for(r["title"], symbol, match, banks)
         out.append({**r, **tags, "serious": int(tags["serious"]), "about": int(tags["about"])})
@@ -2001,6 +2158,13 @@ def collect(
     if full:
         log.info("%d searches came back full, %d read a day at a time", len(full), len(by_day))
 
+    # A headline that names a stock only by a short name other things share
+    # is kept if it shows that it means the Indian company
+    sites = indian_sites(archive + new)
+    new[:] = [
+        it for it in new if it["tagger"] != "rules" or confirmed(it, it["symbol"], match, sites)
+    ]  # fmt: skip
+
     done = set(searched)
     failed = [s for s in order if s in tried and s not in done]  # it did not answer for them
     skipped = [s for s in order if s not in tried]  # stopped, or out of time, first
@@ -2029,7 +2193,7 @@ def collect(
 
     week = (now - timedelta(days=WEEK)).strftime("%Y-%m-%dT%H:%M:%SZ")
     latest = build_latest(
-        retag(archive, match, banks, week) + new,
+        retag(archive, match, banks, week, sites) + new,
         old_deals + fresh_deals,
         names,
         held(wide),

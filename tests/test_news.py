@@ -96,6 +96,8 @@ def test_clean_name_and_search_terms():
     assert not m.names("BDL", "Fortinet FortiGate 30G FG 30G BDL 809 12 DC Power Input")
     q = news.search_query(["Larsen & Toubro", "L&T"], 2)
     assert q == '("Larsen & Toubro" OR "L&T") when:2d'
+    q = news.search_query(["IndiGo", "InterGlobe", "Indigo"], 2)  # Google reads them as one
+    assert q == '("IndiGo" OR "InterGlobe") when:2d'
     assert "%26" in news.search_url(["L&T"], 3) and "when%3A3d" in news.search_url(["L&T"], 3)
 
 
@@ -154,6 +156,84 @@ def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
     assert m.names("LODHA", "Lodha Developers places Rs 2 billion debentures")
     assert not m.names("LODHA", "Maharashtra minister Lodha seeks inquiry into renovation work")
     assert not m.names("NTPC", "RRB NTPC UG Admit Card 2026 OUT: Get Direct Link")
+
+
+def test_other_things_of_a_stock_s_name_are_not_the_stock():
+    m = news.Matcher(
+        {
+            "SBIN": "State Bank of India",
+            "BEL": "Bharat Electronics Ltd.",
+            "BHEL": "Bharat Heavy Electricals Ltd.",
+            "HINDUNILVR": "Hindustan Unilever Ltd.",
+            "ITC": "ITC Ltd.",
+            "LUPIN": "Lupin Ltd.",
+            "TCS": "Tata Consultancy Services Ltd.",
+            "PNB": "Punjab National Bank",
+            "HAL": "Hindustan Aeronautics Ltd.",
+        }
+    )
+    assert not m.names("SBIN", "SBI Holdings shares rise as XRP rallies")
+    assert not m.names("SBIN", "Ukraine's SBI detains an official in Kyiv")
+    assert not m.names("SBIN", "SBI Research sees GDP growth at 7.5% in FY27")  # its economists
+    assert m.names("SBIN", "SBI raises Rs 7,500 crore via infra bonds")
+    assert not m.names("BEL", "BEL 20 closes higher as Belgian banks gain")
+    assert not m.names("BHEL", "WHY BHEL PURI IS MUMBAI'S FAVOURITE SNACK")
+    assert not m.names("HINDUNILVR", "Hull City vs Leeds (HUL v LEE): live score")
+    assert not m.names("ITC", "Refund of unutilised ITC on inverted duty structure")
+    assert not m.names("ITC", "GST: ITC cannot be denied for a supplier's default, HC rules")
+    assert m.names("ITC", "ITC shares fall as GST council raises cess on cigarettes")
+    assert not m.names("LUPIN", "Lupin III: The Castle of Cagliostro returns to cinemas")
+    assert not m.names("LUPIN", "Texas fields of lupin in bloom")
+    assert m.names("LUPIN", "Lupin gets USFDA nod for a generic drug")
+    assert not m.names("TCS", "New TDS and TCS rules from April 1")
+    assert m.names("TCS", "TCS bags a $1 billion deal")
+    assert not m.names("PNB", "PNB Holdings cuts ASB dividend")
+    assert not m.names("HAL", "HAL Holding posts a record profit")
+
+
+def test_a_name_other_things_share_is_the_stock_s_when_the_headline_shows_it():
+    m = news.Matcher(
+        {
+            "SBIN": "State Bank of India",
+            "AXISBANK": "Axis Bank Ltd.",
+            "HAL": "Hindustan Aeronautics Ltd.",
+            "INDIGO": "InterGlobe Aviation Ltd.",
+            "GAIL": "GAIL (India) Ltd.",
+            "PFC": "Power Finance Corporation Ltd.",
+        }
+    )
+    assert m.by_shared("SBIN", "Selma turns over homicide case to SBI")
+    assert not m.by_shared("SBIN", "State Bank of India (SBI) hikes lending rates")
+    assert m.by_shared("INDIGO", "Indigo Urgent Care to open in Enumclaw")
+    assert not m.by_shared("INDIGO", "IndiGo cancels 200 flights as fog hits Delhi")
+    # written all in capitals, a short name in capitals says nothing
+    assert news.in_capitals("GAIL BEVERLEY FAVORS") and not news.in_capitals("GAIL PO")
+    assert m.by_shared("GAIL", "GAIL BEVERLEY FAVORS")
+    assert not m.by_shared("GAIL", "GAIL to build a 1 GW solar plant")
+    sites = news.indian_sites(
+        [
+            {"title": "SBI raises Rs 7,500 crore via bonds", "site": "smallpaper.com"},
+            {"title": "Axis Bank Q3 profit rises to ₹7,000 crore", "site": "SmallPaper.com:443"},
+            {"title": "HAL bags a Rs 10,000 crore order", "site": "onlyonce.com"},
+            {"title": "HAL 9000 at 25", "site": "denofgeek.com"},
+            {"title": "HAL 9000 at 26", "site": "denofgeek.com"},
+        ]
+    )
+    assert sites == {"smallpaper.com"}
+
+    def ok(symbol, title, site):
+        return news.confirmed({"title": title, "site": site}, symbol, m, sites)
+
+    assert not ok("SBIN", "Buncombe County DA calls for SBI probe of city leaders", "wlos.com")
+    assert not ok("PFC", "PFC Levski Sofia (H): updated ticket dates", "safc.com")
+    assert not ok("INDIGO", "Indigo Urgent Care to open in Enumclaw", "courierherald.com")
+    assert not ok("GAIL", "GAIL BEVERLEY FAVORS", "miamitimesonline.com")
+    assert ok("SBIN", "SBI hikes lending rates by 10 bps", "smallpaper.com")  # a site of India
+    assert ok("INDIGO", "MEDICAL EMERGENCY ON INDIGO FLIGHT", "travelworldonline.in")
+    assert ok("SBIN", "SBI cuts FD rates", "timesofindia.indiatimes.com")
+    assert ok("HAL", "HAL shares fall 3% as Sensex slips", "example.com")  # a word of India
+    assert ok("SBIN", "SBI, Axis Bank among lenders hit by app outage", "example.com")
+    assert ok("SBIN", "State Bank of India hikes lending rates", "wlos.com")  # its own name
 
 
 def test_old_pages_and_foreign_sites_are_left_out():
@@ -499,6 +579,13 @@ def test_pages_that_are_not_news_and_other_languages():
     assert not news.NOT_NEWS.search("Videocon Industries shares crash 20%")
     assert not news.english("Cupid Share Price: F&O में एंट्री के दिन ही 26% टूटा मल्टीबैगर शेयर")
     assert news.english("Cupid shares crash 26% on F&O debut; ₹21,689 crore m-cap wiped out")
+    assert news.NOT_NEWS.search("SBI PO Final Result 2026 Out; 1,501 Candidates Selected")
+    assert news.NOT_NEWS.search("BHEL Exam Date 2026 Out (Tentative) for 415 ET & ST Posts")
+    assert news.NOT_NEWS.search("Coal India MT merit list 2026 released")
+    assert news.NOT_NEWS.search("Ronald Paul King Obituary (2026) - Benton, ME")
+    assert not news.NOT_NEWS.search("SBI Q3 results: net profit rises 20% to Rs 21,000 crore")
+    assert news.skip_site("newsbreak.com") and news.skip_site("transfermarkt.com")
+    assert news.skip_site("unian.ua") and news.skip_site("monitor.co.ug")
 
 
 def test_quote_pages_are_not_news():
@@ -507,6 +594,28 @@ def test_quote_pages_are_not_news():
     assert news.QUOTE_PAGE.search("HDFC Bank Share Price Live Updates: closes at 1,700")
     assert not news.QUOTE_PAGE.search("Cupid share price falls 20% after F&O debut")
     assert news.QUOTE_PAGE.search("DLF (NSEI:DLF) Stock Forecast & Analyst Predictions")
+    # pages of figures written by machine
+    for page in (
+        "SYRMA SGS TECHNOLOGY LTD (SYRMA-BL.NS) Seasonal returns chart",
+        "MAHINDRA & MAHINDRA LTD (M&M6.BO) Insider Ownership & Holdings - Yahoo Finance",
+        "SBI Dom Gov 3-7 T (SBIGT3.SW) Forum & Discussion - Yahoo Finance",
+        "Wipro Ltd Historical Data",
+        "Bosch Ltd. Advanced Charts | 500530",
+        "CUMMINS INDIA FUTURES Chart & Price — NSE:CUMMINSINDH2027",
+        "Divi's Laboratories Limited Market Cap – NSE:DIVISLAB",
+        "TMPV FUTURES (Mar 2027) Trade Ideas — NSE:TMPVH2027",
+        "Apar Industries Trader Analysis | StockIQ",
+        "Adani Power Stock Heatmap: Monthly & Yearly Returns",
+        "Titan Company Share Price Today (NSE: TITAN): P/E & Financials",
+        "SBI MSCI INDIA ETF Share Price Today NSE/BSE Charts",
+        "FSN E-Commerce Ventures Stock: Price Action, Debt and Cash Readings",
+        "Coforge Stock Analysis: Market Value, Balance Sheet and Liquidity",
+        "Polycab India Ltd (POLYCAB) Financials: Income Statement, Balance Sheet and Cash Flow",
+        "Sun Pharma news",
+    ):
+        assert news.QUOTE_PAGE.search(page), page
+    assert not news.QUOTE_PAGE.search("Cupid shares: Multibagger stock hits 20% lower circuit")
+    assert not news.QUOTE_PAGE.search("Cupid jumps on news of an export order")
 
 
 def test_parse_deals_and_the_fo_list():
@@ -1449,6 +1558,53 @@ def test_the_week_is_shown_by_today_s_rules_while_the_archive_is_kept(tmp_path):
     ]
     with open(wide / "news" / "archive" / "2026-12.csv", newline="") as f:
         assert [r["serious"] for r in csv.DictReader(f)] == ["1", "0"]  # kept as first tagged
+
+
+def test_a_headline_by_a_shared_name_is_kept_when_it_shows_the_indian_company(tmp_path):
+    wide = _wide(tmp_path)
+    _write(wide / "ranking.csv", [{"symbol": "SBIN"}, {"symbol": "AXISBANK"}], ["symbol"])
+    _write(wide / "stocks" / "names.csv",
+           [{"symbol": "SBIN", "name": "State Bank of India"},
+            {"symbol": "AXISBANK", "name": "Axis Bank Ltd."}], ["symbol", "name"])  # fmt: skip
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    old = {c: "" for c in news.ARCHIVE_COLS} | {
+        "first_seen": "2026-12-30T13:45:00Z", "published": "2026-12-30T09:00:00Z",
+        "symbol": "SBIN", "source": "WSFA", "site": "wsfa.com", "about": "1", "serious": "0",
+        "tagger": "rules", "id": "a1",
+        "title": "Selma turns over homicide case to SBI"}  # fmt: skip
+    _write(wide / "news" / "archive" / "2026-12.csv", [old], news.ARCHIVE_COLS)
+    day = "Wed, 30 Dec 2026 10:00:00 GMT"
+    google, nse, _ = _sources(
+        {
+            "State+Bank+of+India": _feed(
+                [
+                    (
+                        "Buncombe County DA calls for SBI probe of city leaders",
+                        "WLOS",
+                        "wlos.com",
+                        day,
+                    ),
+                    ("SBI raises Rs 7,500 crore via infra bonds", "Paper", "smallpaper.com", day),
+                    ("SBI, Axis Bank among lenders hit by app outage", "Ex", "example.com", day),
+                    ("SBI hikes lending rates by 10 bps", "Paper", "smallpaper.com", day),
+                ]
+            ),  # fmt: skip
+            "Axis+Bank": _feed(
+                [("Axis Bank Q3 profit rises to ₹7,000 crore", "Paper", "smallpaper.com", day)]
+            ),
+        },
+        {},
+    )
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    assert {i["t"] for i in latest["stocks"]["SBIN"]["items"]} == {
+        "SBI raises Rs 7,500 crore via infra bonds",
+        "SBI, Axis Bank among lenders hit by app outage",  # with another stock's own name
+        "SBI hikes lending rates by 10 bps",  # from a site of Indian news
+    }
+    with open(wide / "news" / "archive" / "2026-12.csv", newline="") as f:
+        titles = [r["title"] for r in csv.DictReader(f)]
+    assert "Selma turns over homicide case to SBI" in titles  # kept as first seen
+    assert not any("Buncombe" in t for t in titles)
 
 
 def test_an_archive_of_older_columns_is_rewritten_before_new_lines_go_in(tmp_path):
