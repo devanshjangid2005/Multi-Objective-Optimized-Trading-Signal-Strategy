@@ -675,9 +675,10 @@ agency's call, a regulator, a court, management, a pledge, a fund-raise, a divid
 a price move), which way it cuts (good, bad or neutral), and whether it is **serious**: bad news of
 the kinds that have hit stocks hard, such as fraud, a default, a raid or a regulator's order, a
 promoter's pledge, a top executive or the auditor leaving, a lower circuit or a fall of 10% or
-more in a day. A fraud on a bank's customers, a cyber attack or a case against an employee is bad
-news, not serious. Headlines that list several stocks count as market roundups. Word rules do the
-tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort,
+more in a day or two. A fraud on a bank's customers, a cyber attack or a case against an employee
+is bad news, not serious. Headlines that list several stocks count as market roundups, and in one
+that tells of two, each takes its tags from its own part: in "Groww hits new high; Cupid tanks
+10%" the fall is Cupid's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort,
 with Anthropic's fallback models if it declines; up to 800 headlines a day) reads each day's new
 headlines instead, and the word rules stay for the rest and for any it cannot tag.
 
@@ -689,7 +690,9 @@ count stories.
 
 The dashboard shows each stock's week of stories, deals and F&O status on its page, and the paper
 tab lists the holdings in the news, serious and bad news first. A story on a stock a paper account
-holds is sent as an [alert](#alerts) on the day it turns serious, once. On the daily branch,
+holds is sent as an [alert](#alerts) on the day it turns serious, once; a later story that tells
+the same kind of serious news again within the week (the chief executive's exit, with a broker's
+view of it) shows on the page but is not sent again, while a new fall is. On the daily branch,
 `wide/news/latest.json` has the past week in short (each stock's counts and F&O status, its
 serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
 week in full, which its page loads when it opens. Every headline also goes into a monthly file,
@@ -865,7 +868,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 218 tests, under a minute
+python -m pytest                    # 223 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -926,7 +929,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    218 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    223 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

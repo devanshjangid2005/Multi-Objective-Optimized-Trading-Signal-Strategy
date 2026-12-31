@@ -278,6 +278,8 @@ def test_rule_tags(title, named, event, direction, serious):
         ),
         ("Why Jewellery Stocks Fall Up To 10% In Today's Trade", False),
         ("ICICI Bank card machines drop 91% in RBI data", False),
+        ("Infosys H-1B approvals rise, but filings plunge 90%", False),
+        ("Bank of India shares fall 10% in 10 days after cyber attack disclosure", False),
         ("Godrej Properties Share Price: Why It Fell, Profit Down 62%", False),
         # a resignation or an arrest at the top, not below it
         ("Vedanta Aluminium shares fall 3% as CFO quits", True),
@@ -314,6 +316,52 @@ def test_rule_tags(title, named, event, direction, serious):
 )
 def test_serious_news_is_rare(title, serious):
     assert news.rule_tags(title, 1)["serious"] is serious
+
+
+def test_what_makes_news_serious():
+    assert news.serious_kinds("Dr Reddy's CEO Erez Israeli resigns") == {"exit"}
+    assert news.serious_kinds("Cupid shares hit 28% lower circuit on F&O debut") == {"fall"}
+    assert news.serious_kinds("ED attaches Rs 184 crore in IDFC First Bank fraud case") == {
+        "probe",
+        "fraud",
+    }
+    assert news.serious_kinds("SEBI order bars promoters of Gensol") == {"regulator"}
+    assert news.serious_kinds("Tata Steel net profit jumps 20%") == set()
+    # the fall told in another stock's part of the headline is not this one's
+    title = "Dixon Tech calls off HKC JV; Cupid tanks 10%"
+    assert news.serious_kinds(title) == {"fall"}
+    assert news.serious_kinds(title, moves="Dixon Tech calls off HKC JV") == set()
+
+
+def test_each_stock_takes_its_own_part_of_a_headline():
+    names = {
+        "GROWW": "Billionbrains Garage Ventures Ltd",
+        "SBIN": "State Bank of India",
+        "DIXON": "Dixon Technologies (India) Ltd",
+        "INFY": "Infosys Ltd",
+        "TCS": "Tata Consultancy Services Ltd",
+    }
+    match = news.Matcher(names)
+
+    def tags(title, symbol):
+        named = len(match.named(title))
+        t = news.rule_tags(title, named, news.own_part(title, symbol, match))
+        return t["direction"], t["serious"]
+
+    # the fall is Cupid's (a stock the matcher does not know here), not Groww's
+    assert tags("New F&O stocks: Groww hits new high; Cupid tanks 10%", "GROWW") == ("good", False)
+    title = "SBI shares fall 2%; Dixon Tech crashes 12% after JV ends"
+    assert tags(title, "SBIN") == ("bad", False)
+    assert tags(title, "DIXON") == ("bad", True)
+    # a part that names no stock still tells of the one named
+    assert tags("Dixon Technologies calls off JV with HKC; shares crash 10%", "DIXON") == (
+        "bad",
+        True,
+    )
+    assert tags("Dixon Tech shares crash 10% - here's why", "DIXON") == ("bad", True)
+    assert news.own_part("Infosys, TCS see H-1B approvals rise | FE", "TCS", match) == (
+        "Infosys, TCS see H-1B approvals rise"
+    )
 
 
 def test_pages_that_are_not_news_and_other_languages():
@@ -385,6 +433,10 @@ def test_the_reports_of_one_story_are_grouped():
     ]  # fmt: skip
     groups = news.stories(items[::-1], own)
     assert [[x["id"] for x in g] for g in groups] == [["a", "b", "c"], ["d"], ["e"]]
+    # every later report of a move the story told of joins it, whatever its words
+    late = _item("f", "Why did this midcap lose so much today?", "2026-12-29T12:00:00Z",
+                 serious=True, event="price")  # fmt: skip
+    assert [len(g) for g in news.stories(items + [late], own)] == [4, 1, 1]
     story = news.story_entry(groups[0], new={"b", "c"})
     assert story["id"] == "b" and story["n"] == 3 and story["last"] == "2026-12-30T05:00:00Z"
     assert (story["serious"], story["dir"], story["ev"], story["fresh"]) == (
@@ -424,6 +476,34 @@ def test_the_week_counts_stories_and_shows_each_once():
         ("c", 1, False),
         ("a", 2, False),
     ]
+
+
+def test_a_follow_up_of_serious_news_is_shown_but_not_sent_again():
+    rows = [
+        {"symbol": "DRREDDY", "id": k, "title": t, "source": "Mint", "link": "https://x/" + k,
+         "published": at, "first_seen": at, "event": ev, "direction": "bad", "serious": "1",
+         "about": "1", "tagger": "rules"}
+        for k, t, at, ev in [
+            ("a", "Dr Reddy's CEO Erez Israeli resigns", "2026-12-24T16:00:00Z", "management"),
+            ("b", "Dr Reddy's chief executive quits; Nomura sees 30% upside",
+             "2026-12-28T05:00:00Z", "rating"),
+            ("c", "Dr Reddy's shares crash 12% on USFDA warning letter",
+             "2026-12-29T05:00:00Z", "regulator"),
+            ("d", "Dr Reddy's shares hit lower circuit again", "2026-12-30T05:00:00Z", "price"),
+        ]
+    ]  # fmt: skip
+    names = {"DRREDDY": "Dr. Reddy's Laboratories Ltd."}
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    week = news.build_latest(rows, [], names, {}, now, new={"a", "b", "c", "d"})
+    items = {x["id"]: x for x in week["stocks"]["DRREDDY"]["items"]}
+    assert set(items) == {"a", "b", "c", "d"}
+    # the CEO's exit told again: a follow-up; a new kind of news and a new fall go out
+    assert {k: (x["fresh"], x.get("follow_up", False)) for k, x in items.items()} == {
+        "a": (True, False),
+        "b": (False, True),
+        "c": (True, False),
+        "d": (True, False),
+    }
 
 
 def _week_entry(keys, **extra):

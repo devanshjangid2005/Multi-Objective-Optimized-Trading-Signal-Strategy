@@ -716,7 +716,8 @@ _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|gained|rises?|rising|rose|"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
-    r"52-week highs?|record highs?|all-time highs?|upgrad\w*|beats?|strong|robust|wins?|won|"
+    r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
+    r"strong|robust|wins?|won|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*)\b",
     re.I,
@@ -724,7 +725,8 @@ GOOD = re.compile(
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
     r"declin\w*|dips?|dipped|slid(e|es|ing)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
-    r"lower circuit|52-week lows?|all-time lows?|downgrad\w*|miss(es|ed)?|weak\w*|loss(es)?|"
+    r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
+    r"miss(es|ed)?|weak\w*|loss(es)?|"
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|bans?|banned|suspend\w*|halt\w*|warning|"
@@ -801,7 +803,8 @@ NOT_PRICE = re.compile(
     r"orders?|deliveries|dispatches|loans?|deposits?|NII|AUM|machines|terminals|users|"
     r"subscribers|downloads|exports|imports|shipments|traffic|demand|bookings|registrations|"
     r"footfalls?|market share|NPAs?|GNPA|bad loans|arrivals|tariffs?|fares?|emissions|staff|"
-    r"jobs|headcount|(?<!share )(?<!stock )prices?|rates?|yields?)\b",
+    r"jobs|headcount|filings|applications|approvals|visas|H-1Bs?|enrolments|"
+    r"(?<!share )(?<!stock )prices?|rates?|yields?)\b",
     re.I,
 )
 # "crashes 20%", "down nearly 12.5 per cent", "sink another 20%": only filler words
@@ -814,10 +817,12 @@ _FALL = re.compile(
     r"\s+(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)",
     re.I,
 )
-# a fall over months, from a peak or this year is not the day's news
+# a fall over three days or more, months, from a peak or this year is not the day's news
 _OVER_TIME = re.compile(
     r"^\s*(in|over|since|from|this|so far|YTD|during)\b.{0,25}?\b(months?|years?|quarters?|"
-    r"YTD|peaks?|highs?|record|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)",
+    r"YTD|peaks?|highs?|record|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)|"
+    r"^\s*(in|over)( the past| the last| last)? ((\d{2,}|[3-9]|three|four|five|six|seven|eight|"
+    r"nine|ten) (days|sessions|trading sessions)|(\d+|a|one|two|three|four) weeks?)\b",
     re.I,
 )
 # headlines that list stocks, whatever they name
@@ -905,11 +910,28 @@ def big_fall(title: str) -> bool:
     return False
 
 
-def serious_news(title: str) -> bool:
-    """Words of serious news, once frauds on customers and cyber attacks are
-    taken out (bad for a bank, but not what sinks it)."""
+# the kind of serious news each of SERIOUS's words tells
+_KINDS = [
+    ("fall", re.compile(r"lower circuit", re.I)),
+    ("pledge", re.compile(r"pledg", re.I)),
+    ("default", re.compile(r"default|insolven|bankrupt|NCLT|winding up|going concern", re.I)),
+    ("probe", re.compile(r"raid|search operation|Enforcement|CBI|laundering|PMLA", re.I)),
+    ("fraud", re.compile(r"fraud|scam|forensic|irregularit|whistle", re.I)),
+    ("delisting", re.compile(r"delist", re.I)),
+    ("suspension", re.compile(r"suspen", re.I)),
+    ("regulator", re.compile(r"SEBI|show[- ]cause|import alert|warning letter|OAI", re.I)),
+]
+
+
+def serious_kinds(title: str, moves: str | None = None) -> set[str]:
+    """What makes a headline serious news: "fraud", "default", "probe",
+    "regulator", "exit" (of the people at the top), "arrest", "auditor",
+    "fall" (a lower circuit or a fall of 10%) and the like; none when it is
+    not. Frauds on customers and cyber attacks are taken out first (bad for a
+    bank, but not what sinks it). ``moves``: the part of the headline that
+    tells of the stock's own share price, when the rest tells of another's."""
     if OLD_CASES.search(title):
-        return False
+        return set()
     top = bool(TOP.search(title))
     text = NOT_SERIOUS.sub(" ", title)
     if CYBER.search(title) or (STAFF.search(title) and not top):
@@ -922,31 +944,77 @@ def serious_news(title: str) -> bool:
             flags=re.I,
         )
         text = ED.sub(" ", text)
-    return (
-        bool(SERIOUS.search(text))
-        or bool(ED.search(text))
-        or (top and bool(EXIT.search(text) or ARREST.search(text)))
-        or bool(AUDITOR_FLAGS.search(text))
-        or big_fall(text)
-    )
+    kinds = {
+        next((kind for kind, rx in _KINDS if rx.search(m.group(0))), "other")
+        for m in SERIOUS.finditer(text)
+    }
+    if ED.search(text):
+        kinds.add("probe")
+    if top and EXIT.search(text):
+        kinds.add("exit")
+    if top and ARREST.search(text):
+        kinds.add("arrest")
+    if AUDITOR_FLAGS.search(text):
+        kinds.add("auditor")
+    if big_fall(text):
+        kinds.add("fall")
+    if moves is not None:
+        kinds.discard("fall")
+        if re.search(r"\blower circuits?\b", moves, re.I) or big_fall(moves):
+            kinds.add("fall")
+    return kinds
 
 
-def rule_tags(title: str, named: int = 1) -> dict:
-    """Tags for a headline that names ``named`` of the stocks."""
+def serious_news(title: str, moves: str | None = None) -> bool:
+    return bool(serious_kinds(title, moves))
+
+
+# where a headline about several stocks turns from one to the next
+_CLAUSE = re.compile(r"\s*(?:;|\||\s[-\u2013\u2014]\s)\s*")
+# words of a share price's move
+_MOVE = re.compile(
+    r"\b(surg|soar|jump|rall|zoom|gain|rise|rising|rose|climb|spurt|rocket|plung|crash|tank|"
+    r"slump|fall|fell|drop|declin|dip|slid|sink|sank|tumbl|plummet|crack)\w*|"
+    r"\b(upper|lower) circuit|\bhits? (a )?(new|fresh|record|52-week|all-time) (high|low)",
+    re.I,
+)
+
+
+def own_part(title: str, symbol: str, match: Matcher) -> str:
+    """The part of a headline about several stocks that tells of this one:
+    its clauses (split at semicolons, bars and dashes) that name it. In "New
+    F&O stocks: Groww hits new high; Cupid tanks 10%", Cupid's fall is not
+    Groww's."""
+    parts = [p for p in _CLAUSE.split(title) if p.strip()]
+    mine = [p for p in parts if match.names(symbol, p)]
+    return "; ".join(mine) if len(parts) > 1 and mine else title
+
+
+def rule_tags(title: str, named: int = 1, part: str | None = None) -> dict:
+    """Tags for a headline that names ``named`` of the stocks. ``part``: the
+    part of it about the stock (own_part). When the headline names other
+    stocks of the 200 too, its tags come from that part; when that part tells
+    of the stock's own move ("Groww hits new high; Cupid tanks 10%"), that
+    part gives its direction and its falls."""
     title = _quote_marks(title)
     roundup = (
         named >= 3 or bool(ROUNDUP.search(title)) or (named >= 2 and bool(LISTS.search(title)))
     )
+    moves = None
+    if part is not None and named > 1:
+        title = _quote_marks(part)
+    elif part is not None and _MOVE.search(part):
+        moves = _quote_marks(part)
     event = next((name for name, rx in EVENTS if _event_search(rx, title)), "other")
     if event == "pledge" and PLEDGE_OFF.search(title):
         score = 1  # promoters releasing pledged shares
     else:
-        own = MARKET_MOVE.sub(" ", title)
+        own = MARKET_MOVE.sub(" ", title if moves is None else moves)
         score = len(GOOD.findall(own)) - len(BAD.findall(own))
         if big_fall(own) or re.search(r"\blower circuit", own, re.I):
             score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"
-    serious = not roundup and direction == "bad" and serious_news(title)
+    serious = not roundup and direction == "bad" and serious_news(title, moves)
     return {
         "event": "roundup" if roundup else event,
         "direction": direction,
@@ -1344,7 +1412,8 @@ def collect(
             if key in seen:
                 continue
             seen.add(key)
-            tags = rule_tags(it["title"], len(match.named(it["title"])))
+            part = own_part(it["title"], symbol, match)
+            tags = rule_tags(it["title"], len(match.named(it["title"])), part)
             new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
 
     # NSE: deals and the F&O list
@@ -1458,9 +1527,10 @@ _STORY_STOP = frozenset(
     must says said say report reports reported reporting news today now live update updates check
     here know details key all top big just still also another first second third one two three
     four five six seven eight nine ten share shares stock stocks price prices market markets rs inr
-    crore crores cr lakh lakhs bn mn billion million thousand per cent percent pc ltd limited company
-    companies co corp group india indian nse bse sensex nifty trade trades trading traded session
-    sessions day days week weeks month months year years quarter high low higher lower record
+    crore crores cr lakh lakhs bn mn billion million thousand per cent percent pc ltd limited
+    company companies co corp group india indian nse bse sensex nifty trade trades trading traded
+    session sessions day days week weeks month months year years quarter high low higher lower
+    record
     hits hit rises rise rising rose falls fall falling fell gains gain gained jumps jump jumped
     surges surge surged plunges plunge plunged crashes crash crashed tanks tank tanked drops drop
     dropped slips slip slipped declines decline declined rally rallies rallied soars soar soared
@@ -1530,27 +1600,37 @@ def stories(items: list[dict], own: set[str]) -> list[list[dict]]:
     firm terminates agreement with HKC" and "Dixon Tech shares crash 10% after
     JV termination with China's HKC"); else it starts a story. Reports of the
     share price's move on the same day and in the same direction count as two
-    shared words. A story's core words are those of a third of its headlines
-    or more (all of them while it has one or two), so a story does not drift
-    from one subject to the next. Each story's headlines in time order; the
-    stories in order of their first."""
+    shared words, and once a story has told of a move, every later report of
+    that move joins it. A story's core words are those of a third of its
+    headlines or more (all of them while it has one or two), so a story does
+    not drift from one subject to the next. Each story's headlines in time
+    order; the stories in order of their first."""
     window = timedelta(hours=STORY_HOURS)
     groups: list[dict] = []
+    moves: dict[str, dict] = {}  # move -> the story that told of it
     for it in sorted(items, key=lambda x: x["at"]):
         words, when, move = _story_words(it["t"], own), _stamp(it["at"]), _move(it)
         if move:
             words = words | {move}
         best, most = None, 1
-        for g in groups:
-            if when - g["last"] > window:
-                continue
-            shared = words & g["core"]
-            score = len(shared) + (move in shared)
-            if score > most or (score == most and best is not None and score > 1):
-                best, most = g, score
+        told = moves.get(move) if move else None
+        if told is not None and when - told["last"] <= window:
+            best = told
+        else:
+            for g in groups:
+                if when - g["last"] > window:
+                    continue
+                shared = words & g["core"]
+                score = len(shared) + (move in shared)
+                if score > most or (score == most and best is not None and score > 1):
+                    best, most = g, score
         if best is None:
             groups.append({"items": [it], "words": [words], "core": set(words), "last": when})
+            if move:
+                moves[move] = groups[-1]
             continue
+        if move:
+            moves.setdefault(move, best)
         best["items"].append(it)
         best["words"].append(words)
         best["last"] = when
@@ -1655,7 +1735,20 @@ def build_latest(
             )
     match = Matcher(names)
     for s, entry in stocks.items():
-        told = [story_entry(g, new) for g in stories(entry["items"], own_words(match.terms[s], s))]
+        groups = stories(entry["items"], own_words(match.terms[s], s))
+        told = [story_entry(g, new) for g in groups]
+        earlier: list[set[str]] = []
+        for st, g in zip(told, groups):
+            if not st["serious"]:
+                continue
+            # a later story of the same serious news (the CEO's exit told again with a
+            # broker's view) is a follow-up: shown, but not sent again; a new fall is news
+            kinds = set().union(*(serious_kinds(x["t"]) for x in g if x["serious"])) - {"fall"}
+            if kinds and any(kinds <= k for k in earlier):
+                st["follow_up"] = True
+                if "fresh" in st:
+                    st["fresh"] = False
+            earlier.append(kinds)
         for st in told:
             if st["dir"] in ("good", "bad"):
                 entry["counts"][st["dir"]] += 1
