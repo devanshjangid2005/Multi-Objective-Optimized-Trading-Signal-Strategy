@@ -1,1 +1,27 @@
 decided,symbol,side,shares,price,value,reason
+2026-12-31,STLTECH,sell,5,588.7,2943.5,back to an equal share
+2026-12-31,WELCORP,sell,1,2345.0,2345.0,back to an equal share
+2026-12-31,MTARTECH,sell,1,7188.0,7188.0,back to an equal share
+2026-12-31,ATHERENERG,sell,1,2097.7,2097.7,back to an equal share
+2026-12-31,ACUTAAS,sell,1,4255.0,4255.0,back to an equal share
+2026-12-31,PARAS,sell,1,1481.7,1481.7,back to an equal share
+2026-12-31,SYRMA,sell,1,1651.5,1651.5,back to an equal share
+2026-12-31,GLAND,sell,1,3377.0,3377.0,back to an equal share
+2026-12-31,SONACOMS,sell,3,1034.0,3102.0,back to an equal share
+2026-12-31,AEGISLOG,sell,5,1660.6,8303.0,back to an equal share
+2026-12-31,LENSKART,sell,2,721.0,1442.0,back to an equal share
+2026-12-31,CHENNPETRO,sell,1,1141.1,1141.1,back to an equal share
+2026-12-31,NYKAA,sell,7,385.6,2699.2,back to an equal share
+2026-12-31,VEDL,sell,141,229.0,32289.0,"left the book: rank 88, below the top 60"
+2026-12-31,NATIONALUM,sell,111,283.6,31479.6,"left the book: rank 94, below the top 60"
+2026-12-31,HINDCOPPER,sell,84,372.1,31256.4,"left the book: rank 110, below the top 60"
+2026-12-31,RRKABEL,sell,20,1573.5,31470.0,left the book: no longer among the 200 most traded stocks
+2026-12-31,CUPID,buy,85,198.15,16842.75,back to an equal share
+2026-12-31,RATNAVEER,buy,146,216.8,31652.8,joins the book (rank 6)
+2026-12-31,HFCL,buy,8,164.09,1312.72,back to an equal share
+2026-12-31,TFCILTD,buy,119,99.9,11888.1,back to an equal share
+2026-12-31,TDPOWERSYS,buy,3,575.15,1725.45,back to an equal share
+2026-12-31,APOLLO,buy,78,406.2,31683.6,joins the book (rank 18)
+2026-12-31,NAVINFLUOR,buy,3,11193.0,33579.0,joins the book (rank 19)
+2026-12-31,MAHABANK,buy,367,86.5,31745.5,joins the book (rank 20)
+2026-12-31,ADANIENSOL,buy,1,1231.3,1231.3,back to an equal share

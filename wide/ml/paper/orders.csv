@@ -1,1 +1,28 @@
 decided,symbol,side,shares,price,value,reason
+2026-12-31,ADANIPORTS,sell,1,1858.0,1858.0,back to an equal share
+2026-12-31,SONACOMS,sell,3,1034.0,3102.0,back to an equal share
+2026-12-31,MOTHERSON,sell,3,164.46,493.38,back to an equal share
+2026-12-31,COALINDIA,sell,2,387.0,774.0,back to an equal share
+2026-12-31,NYKAA,sell,4,385.6,1542.4,back to an equal share
+2026-12-31,RADICO,sell,1,4350.0,4350.0,back to an equal share
+2026-12-31,LENSKART,sell,1,721.0,721.0,back to an equal share
+2026-12-31,FEDERALBNK,sell,2,343.25,686.5,back to an equal share
+2026-12-31,DIVISLAB,sell,1,13080.0,13080.0,back to an equal share
+2026-12-31,GRASIM,sell,11,3120.2,34322.2,"left the book: rank 62, below the top 60"
+2026-12-31,RBLBANK,sell,79,408.4,32263.6,"left the book: rank 72, below the top 60"
+2026-12-31,ABB,sell,4,7599.0,30396.0,"left the book: rank 76, below the top 60"
+2026-12-31,TECHM,sell,37,918.0,33966.0,"left the book: rank 77, below the top 60"
+2026-12-31,BHEL,sell,73,443.25,32357.25,"left the book: rank 97, below the top 60"
+2026-12-31,CUMMINSIND,sell,8,4212.8,33702.4,"left the book: rank 106, below the top 60"
+2026-12-31,BAJAJ-AUTO,sell,3,10840.0,32520.0,"left the book: rank 124, below the top 60"
+2026-12-31,CUPID,sell,81,198.15,16050.15,"left the book: rank 200, below the top 60"
+2026-12-31,RRKABEL,sell,21,1573.5,33043.5,left the book: no longer among the 200 most traded stocks
+2026-12-31,GLENMARK,buy,10,3361.3,33613.0,joins the book (rank 1)
+2026-12-31,APLAPOLLO,buy,21,1570.0,32970.0,joins the book (rank 2)
+2026-12-31,BSE,buy,8,4149.9,33199.2,joins the book (rank 5)
+2026-12-31,TRENT,buy,10,3378.0,33780.0,joins the book (rank 6)
+2026-12-31,ICICIBANK,buy,20,1623.8,32476.0,joins the book (rank 8)
+2026-12-31,SBILIFE,buy,19,1725.0,32775.0,joins the book (rank 9)
+2026-12-31,SOLARINDS,buy,2,20250.0,40500.0,joins the book (rank 10)
+2026-12-31,INDUSTOWER,buy,91,358.1,32587.1,joins the book (rank 13)
+2026-12-31,BHARTIARTL,buy,17,1962.0,33354.0,joins the book (rank 14)
