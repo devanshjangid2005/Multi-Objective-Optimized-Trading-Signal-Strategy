@@ -1469,6 +1469,14 @@ def last_searched(previous: dict, symbols) -> dict[str, str | None]:
     return {s: behind[s] if s in behind else (run_at if s in known else None) for s in symbols}
 
 
+def cut_short(now_fo: set[str], before) -> bool:
+    """An F&O list that drops more than a fifth of the names at once (and
+    more than ten): a broken or cut-off file, for NSE adds and drops a few
+    stocks at a time."""
+    gone = len(set(before) - now_fo)
+    return gone > 10 and gone > len(before) / 5
+
+
 def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list[dict], dict]:
     """Stocks that joined or left the F&O list since the last run; keeps
     fo.csv (symbol, since) up to date."""
@@ -1750,6 +1758,9 @@ def collect(
 
     body = nse(NSE_FILES["fo"])
     fo_now = parse_fo(body) if body else None
+    if fo_now and cut_short(fo_now, _fo_entries(folder, None, "")[1]):
+        log.warning("NSE's F&O list has %d names, too few to be whole: not used", len(fo_now))
+        fo_now = None  # else every stock missing from it would leave F&O
     nse_status["fo"] = "ok" if fo_now else "failed"
     changes, _ = _fo_entries(folder, fo_now or None, now.date().isoformat())
     for c in changes:

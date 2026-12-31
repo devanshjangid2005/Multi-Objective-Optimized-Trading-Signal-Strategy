@@ -1159,6 +1159,25 @@ def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
     assert alerts.news_message(alerts.read_live(tmp_path), now=later) is None
 
 
+def test_an_f_and_o_list_cut_short_is_not_used(tmp_path):
+    wide = _wide(tmp_path)
+    rows = [{"symbol": f"S{i}", "since": "2026-01-01"} for i in range(60)] + [
+        {"symbol": "CUPID", "since": "2026-12-30"}
+    ]
+    _write(wide / "news" / "fo.csv", rows, ["symbol", "since"])
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    # a file that stops after its first lines: 59 of 61 names gone at once
+    google, nse, _ = _sources({}, {"fo_mktlots.csv": FO})
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    assert latest["sources"]["fo"] == "failed" and latest["new"] == []
+    with open(wide / "news" / "fo.csv", newline="") as f:
+        assert len(list(csv.DictReader(f))) == 61  # kept as it was
+    assert "NSE's F&O list could not be read" in news.problems(latest)
+    # a few names gone is NSE's own change
+    assert not news.cut_short({f"S{i}" for i in range(52)}, [f"S{i}" for i in range(60)])
+    assert news.cut_short({f"S{i}" for i in range(40)}, [f"S{i}" for i in range(60)])
+
+
 def test_a_fall_of_ten_percent_at_nse_s_close_is_serious_news(tmp_path):
     wide = _wide(tmp_path)
     days = ["2026-12-18", "2026-12-21", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30",
