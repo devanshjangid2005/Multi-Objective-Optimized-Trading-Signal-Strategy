@@ -10,7 +10,8 @@ Sources:
 * Google News: one search per stock for its name and usual short names in
   Indian English news (``TERMS``), keeping the headlines that name it (not
   another company of the same name, a quote or price page, a video, an old
-  page under a new date or a site abroad);
+  page under a new date or a site abroad); a busy stock's search, which
+  Google News cuts at 100 items, again a day at a time;
 * NSE's closing prices (wide/stocks/prices.csv, written by the step before):
   a stock's fall of 10% or more in a day, serious news even when no headline
   tells of it;
@@ -99,6 +100,8 @@ COOL_DOWN = 150  # seconds to wait, once a run, before trying Google News again
 BIG_FALL = 0.10  # a fall of this much in a day at NSE's close is serious news
 PRICES = "NSE prices"  # the source of the falls
 FILINGS_SECONDS = 240  # at most this long on NSE's announcement files
+FULL = 100  # Google News gives at most this many items a search
+BY_DAY_MAX = 90  # searches a run spends on reading full searches a day at a time
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
 CLAUDE_MAX = 800  # headlines per run
@@ -558,15 +561,35 @@ class Matcher:
         return sorted(m.span() for p in self.patterns.get(symbol, []) for m in p.finditer(text))
 
 
-def search_query(terms: list[str], days: int) -> str:
+def _any_of(terms: list[str]) -> str:
     quoted = [f'"{t}"' for t in terms]
-    body = quoted[0] if len(quoted) == 1 else "(" + " OR ".join(quoted) + ")"
-    return f"{body} when:{days}d"
+    return quoted[0] if len(quoted) == 1 else "(" + " OR ".join(quoted) + ")"
+
+
+def search_query(terms: list[str], days: int) -> str:
+    return f"{_any_of(terms)} when:{days}d"
+
+
+def _google_url(query: str) -> str:
+    return GOOGLE + "?" + urlencode({"q": query, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
 
 
 def search_url(terms: list[str], days: int) -> str:
-    q = {"q": search_query(terms, days), "hl": "en-IN", "gl": "IN", "ceid": "IN:en"}
-    return GOOGLE + "?" + urlencode(q)
+    return _google_url(search_query(terms, days))
+
+
+def day_urls(terms: list[str], days: int, now: datetime) -> list[str]:
+    """The same search a day at a time, newest first, for a stock whose
+    search came back full: Google News gives at most ``FULL`` items, the most
+    relevant first, so a busy stock's search leaves some out. Google's days
+    run from 8:00 UTC (midnight in California)."""
+    last = (now - timedelta(hours=8)).date()
+    day = (now - timedelta(days=days, hours=8)).date()
+    out = []
+    while day <= last:
+        out.append(_google_url(f"{_any_of(terms)} after:{day} before:{day + timedelta(days=1)}"))
+        day += timedelta(days=1)
+    return out[::-1]
 
 
 # --------------------------------------------------------------------------
@@ -1791,21 +1814,47 @@ def collect(
     # Google News: each stock back to a day before its last answered search, so
     # a run it did not answer leaves no gap. One that went unanswered is asked
     # again at the end; after GIVE_UP in a row, the run waits once, then stops.
+    def time_left() -> float | None:
+        return 60 * max_minutes - (time.monotonic() - started) if max_minutes else None
+
+    def take(symbol: str, feed: list[dict]) -> None:
+        for it in feed:
+            if (
+                QUOTE_PAGE.search(it["title"])
+                or NOT_NEWS.search(it["title"])
+                or not english(it["title"])
+                or skip_site(it["site"])
+                or stale(it["title"], it["published"])
+                or not match.names(symbol, it["title"])
+            ):
+                continue
+            key = item_id(symbol, it["title"], it["source"])
+            if key in seen:
+                continue
+            seen.add(key)
+            part = own_part(it["title"], symbol, match)
+            others = others_case(it["title"], match.spans(symbol, it["title"]), symbol in banks)
+            tags = rule_tags(it["title"], len(match.named(it["title"])), part, others)
+            new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
+
+    def read(url: str) -> list[dict] | None:
+        body = google(url)
+        try:
+            return parse_feed(body) if body else None
+        except ET.ParseError:
+            return None
+
     order = in_order(wide, list(names))
     since = last_searched(previous, order)
-    queue, tried, again, searched = list(order), set(), set(), []
+    queue, tried, again, searched, full = list(order), set(), set(), [], []
     in_a_row, paused, stopped = 0, 0, False
     for symbol in queue:  # grows as stocks are put back
-        left = 60 * max_minutes - (time.monotonic() - started) if max_minutes else None
+        left = time_left()
         if left is not None and left <= 0:
             break
         tried.add(symbol)
         reach = span if days else since_days(since[symbol], now)
-        body = google(search_url(match.terms[symbol], reach))
-        try:
-            feed = parse_feed(body) if body else None
-        except ET.ParseError:
-            feed = None
+        feed = read(search_url(match.terms[symbol], reach))
         if feed is None:
             in_a_row += 1
             if symbol not in again:
@@ -1826,24 +1875,32 @@ def collect(
         searched.append(symbol)
         if len(searched) % 25 == 0:
             log.info("searched %d of %d stocks", len(searched), len(names))
-        for it in feed:
-            if (
-                QUOTE_PAGE.search(it["title"])
-                or NOT_NEWS.search(it["title"])
-                or not english(it["title"])
-                or skip_site(it["site"])
-                or stale(it["title"], it["published"])
-                or not match.names(symbol, it["title"])
-            ):
-                continue
-            key = item_id(symbol, it["title"], it["source"])
-            if key in seen:
-                continue
-            seen.add(key)
-            part = own_part(it["title"], symbol, match)
-            others = others_case(it["title"], match.spans(symbol, it["title"]), symbol in banks)
-            tags = rule_tags(it["title"], len(match.named(it["title"])), part, others)
-            new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
+        if len(feed) >= FULL:
+            full.append((symbol, reach))
+        take(symbol, feed)
+
+    # A search that came back full is read again a day at a time, holdings
+    # first, in the time left; once Google News does not answer, no more.
+    by_day, budget = [], BY_DAY_MAX
+    for symbol, reach in full if not stopped else []:
+        urls = day_urls(match.terms[symbol], reach, now)
+        left = time_left()
+        if len(urls) > budget or (left is not None and left < 60 + 3 * len(urls)):
+            break
+        budget -= len(urls)
+        answered = 0
+        for url in urls:
+            feed = read(url)
+            if feed is None:
+                break
+            take(symbol, feed)
+            answered += 1
+        if answered < len(urls):
+            log.warning("Google News did not answer a search by day: no more of them this run")
+            break
+        by_day.append(symbol)
+    if full:
+        log.info("%d searches came back full, %d read a day at a time", len(full), len(by_day))
 
     done = set(searched)
     failed = [s for s in order if s in tried and s not in done]  # it did not answer for them
@@ -1894,6 +1951,8 @@ def collect(
                     "not_reached": skipped,
                     "stopped": stopped,
                     "paused": paused,
+                    "full": [s for s, _ in full],  # Google News gave all it gives
+                    "by_day": by_day,  # of those, read again a day at a time
                     # when it last answered for each stock it did not answer now
                     "behind": {s: since[s] for s in failed + skipped},
                 },

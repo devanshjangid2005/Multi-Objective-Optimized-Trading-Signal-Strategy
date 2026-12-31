@@ -6,6 +6,7 @@ import csv
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
 from xml.sax.saxutils import escape
 
 import pytest
@@ -837,6 +838,73 @@ def test_each_stock_is_searched_back_to_its_last_answered_search(tmp_path):
     path.write_text(json.dumps(latest))
     run(29)
     assert reach == {"STOCK0": 3, "STOCK1": 3, "STOCK2": 7}
+
+
+def test_a_full_search_is_read_again_a_day_at_a_time(tmp_path, monkeypatch):
+    _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    when = "Wed, 30 Dec 2026 09:00:00 GMT"
+    full = {
+        "Larsen": _feed([(f"L&T wins order {i}", "BS", "business-standard.com", when)
+                         for i in range(news.FULL)]),
+        "Trent": _feed([(f"Trent Ltd opens store {i}", "BS", "business-standard.com", when)
+                        for i in range(news.FULL)]),
+    }  # fmt: skip
+
+    def sources(answer_by_day=True):
+        asked = []
+
+        def google(url):
+            q = parse_qs(urlparse(url).query)["q"][0]
+            asked.append(q)
+            term = next((t for t in full if t in q), None)
+            if term is None:
+                return _feed([])
+            if "after:" not in q:
+                return full[term]
+            if not answer_by_day:
+                return None
+            day = q.split("after:")[1][:10]
+            name = {"Larsen": "L&T", "Trent": "Trent Ltd"}[term]
+            return _feed([(f"{name} news of the day {day[-2:]}", "Mint", "livemint.com", when)])
+
+        return google, asked
+
+    google, asked = sources()
+    latest = news.collect(tmp_path, now=now, days=2, google=google, nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    g = latest["sources"]["google_news"]
+    assert g["full"] == ["LT", "TRENT"] and g["by_day"] == ["LT", "TRENT"]
+    by_day = ["after:" + q.split("after:")[1] for q in asked if "after:" in q and "Larsen" in q]
+    assert by_day == [  # newest first; Google's days run from 8:00 UTC
+        "after:2026-12-31 before:2027-01-01",
+        "after:2026-12-30 before:2026-12-31",
+        "after:2026-12-29 before:2026-12-30",
+    ]
+    assert latest["stocks"]["LT"]["count"] >= 1
+    with open(tmp_path / "wide" / "news" / "archive" / "2026-12.csv", newline="") as f:
+        titles = {r["title"] for r in csv.DictReader(f)}
+    assert {"L&T news of the day 31", "L&T news of the day 29"} <= titles
+    assert len(titles) == 2 * news.FULL + 6
+
+    # once a search by day goes unanswered, no more of them
+    other = tmp_path / "again"
+    _wide(other)
+    google, asked = sources(answer_by_day=False)
+    latest = news.collect(other, now=now, days=2, google=google, nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    assert latest["sources"]["google_news"]["by_day"] == []
+    assert len([q for q in asked if "after:" in q]) == 1
+    assert latest["sources"]["google_news"]["searched"] == 4  # the stocks' own searches stand
+
+    # and a run spends at most BY_DAY_MAX searches on them
+    monkeypatch.setattr(news, "BY_DAY_MAX", 4)
+    other = tmp_path / "third"
+    _wide(other)
+    google, asked = sources()
+    latest = news.collect(other, now=now, days=2, google=google, nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    assert latest["sources"]["google_news"]["by_day"] == ["LT"]
 
 
 def test_google_tries_less_once_a_search_went_unanswered(monkeypatch):
