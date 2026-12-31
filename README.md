@@ -675,7 +675,11 @@ Every weekday evening the daily job also gathers the news on the stocks the dash
   ([`filings.py`](nifty_strategy/wide/filings.py)). They count as serious news, and a story told
   both in the headlines and in a filing is sent once. In the filings of 2012 to 2026, a stock
   whose top executive left lagged five similar stocks by about 2% over the next month; the other
-  kinds showed no clear difference;
+  kinds showed no clear difference. The notable others are shown beside the headlines but never
+  sent: an order, a deal, results, a fund-raise, a dividend, a rating, a new managing director or
+  chief executive, a press release. Routine filings (trading windows, debenture interest, the
+  machine-readable copy of a filing) are left out, and so is any that says no more than its
+  subject. So a stock's main events show even on a day Google News does not answer;
 * **NSE's bulk and block deals** of the day in those stocks (`bulk.csv` and `block.csv`);
 * **NSE's list of stocks with futures and options** (`fo_mktlots.csv`), to catch a stock joining
   or leaving it.
@@ -883,7 +887,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 239 tests, under a minute
+python -m pytest                    # 252 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -945,7 +949,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    239 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    252 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

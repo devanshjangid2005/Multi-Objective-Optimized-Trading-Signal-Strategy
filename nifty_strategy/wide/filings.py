@@ -14,6 +14,10 @@ invoked. They were fixed on 31 December 2026 and tested on the filings of
 2012 to 2026: after a top executive left, the stock lagged five similar
 stocks by about 2% over the next month; the other kinds did not differ
 clearly. They are shown and sent as alerts; no strategy trades on them.
+
+``notable`` picks, from the rest, the announcements worth reading beside the
+headlines: an order, a deal, results, a fund-raise, a rating, a change at the
+top, a press release. They are shown, not sent.
 """
 
 from __future__ import annotations
@@ -37,17 +41,17 @@ def pr_url(day: date) -> str:
 # Reading the file
 # --------------------------------------------------------------------------
 
-# A record starts at the left edge: "<company> <SYMBOL> : <subject and summary>".
-_HEAD = re.compile(r"^(\S.{1,139}?)\s+([A-Z0-9][A-Z0-9&\-]{0,19})\s*:\s*(.*)$")
-_COMPANY = re.compile(
-    r"\b(limited|ltd\.?|company|corporation|bank|trust|fund|industries|inc\.?|plc|reit|invit)$",
-    re.I,
-)
+# A record: "<company> <SYMBOL> : <subject and summary>", then the lines that go on with it.
+# (These are the rules the filings were tested with: a line starts a record when the name
+# before the symbol reads as an issuer's, or the symbol is one of the stocks, or the line is
+# indented four spaces or more.)
+_HEAD = re.compile(r"^\s*(.{2,140}?)\s+([A-Z0-9&\-\*\$]{1,14})\s*:\s*(.*)$")
+_ISSUER = re.compile(r"\b(Limited|Ltd|Fund|MF|Trust|Bank|Corporation|Company|Plan|ETF)\b", re.I)
 
 
-def announcement_file(content: bytes) -> tuple[str, datetime | None]:
-    """The announcement file's text in a PR zip, and when it was written (in
-    UTC; NSE writes it at about 4:35 PM in India)."""
+def announcement_file(content: bytes) -> tuple[bytes, datetime | None]:
+    """The announcement file in a PR zip, as written, and when it was
+    written (in UTC; NSE writes it at about 4:35 PM in India)."""
     with zipfile.ZipFile(io.BytesIO(content)) as z:
         names = [n for n in z.namelist() if re.match(r"an\d", n.rsplit("/", 1)[-1], re.I)]
         if not names:
@@ -55,35 +59,50 @@ def announcement_file(content: bytes) -> tuple[str, datetime | None]:
         info = z.getinfo(names[0])
         raw = z.read(info)
     try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        text = raw.decode("latin-1")
-    try:
         written = datetime(*info.date_time, tzinfo=IST).astimezone(timezone.utc)
     except ValueError:
         written = None
-    return text, written
+    return raw, written
 
 
-def records(text: str, symbols: set[str]) -> list[dict]:
-    """The announcements of ``symbols`` in the file: {symbol, company, text},
-    where text is the subject and summary with the lines that continue them.
-    A line starts a record when it begins with a company's name and symbol;
-    the records of other companies are passed over."""
+def _shown(line: bytes) -> str:
+    try:
+        return line.decode("utf-8")
+    except UnicodeDecodeError:
+        return line.decode("latin-1")
+
+
+def records(raw: bytes | str, symbols: set[str]) -> list[dict]:
+    """The announcements of ``symbols`` in the file: {symbol, company, text,
+    shown}. ``text`` is the subject and summary with the lines that go on
+    with them, read as the rules were tested (Latin-1); ``shown``, the same
+    for reading (UTF-8). The records of other issuers are passed over."""
+    if isinstance(raw, str):
+        raw = raw.encode("utf-8")
     out: list[dict] = []
     current: dict | None = None
-    for line in text.splitlines()[1:]:
-        line = line.rstrip()
-        head = _HEAD.match(line)
-        if head and (head[2] in symbols or _COMPANY.search(head[1].rstrip(" .,"))):
+    for line in raw.split(b"\n")[1:]:
+        tested, shown = line.decode("latin-1").rstrip("\r"), _shown(line).rstrip("\r")
+        head = _HEAD.match(tested)
+        indent = len(tested) - len(tested.lstrip())
+        if (
+            head
+            and (head[2] in symbols or _ISSUER.search(head[1]) or indent >= 4)
+            and not head[2].isdigit()
+        ):
             current = None
             if head[2] in symbols:
-                current = {"symbol": head[2], "company": head[1].strip(), "text": head[3].strip()}
+                rest = _HEAD.match(shown)
+                current = {
+                    "symbol": head[2],
+                    "company": head[1].strip(),
+                    "text": head[3].strip(),
+                    "shown": (rest[3] if rest else head[3]).strip(),
+                }
                 out.append(current)
-        elif current is not None and line.strip() and len(current["text"]) < TEXT_CAP:
-            current["text"] += " " + line.strip()
-    for r in out:
-        r["text"] = r["text"][:TEXT_CAP]
+        elif current is not None and tested.strip() and len(current["text"]) < TEXT_CAP:
+            current["text"] += " " + tested.strip()
+            current["shown"] += " " + shown.strip()
     return out
 
 
@@ -94,6 +113,21 @@ _INFORMED = re.compile(
 )
 
 
+# words that say only under which rule something is disclosed
+_BOILERPLATE = re.compile(
+    r"^(general updates?|updates?)\b\s*[-:,]?\s*|"
+    r"\b(disclosures?|intimations?)\s+(under|pursuant to|in terms of)\s+regulation\s+30\b"
+    r"(\s+(of|read with)\b.{0,170}?regulations?,?\s*(20\d\d)?(\s*,?\s*as amended[\w ]{0,25})?"
+    r"\s*(\(.{0,40}?\))?)?\s*[-:,.]?\s*|"
+    r"^outcome of (the )?[\w ]{0,40}?meeting held on [\w ,.-]{4,30}$",
+    re.I,
+)
+_PRESS = re.compile(
+    r"^(?:press release dated [^,]{4,30}, 20\d\d,? titled|"
+    r"(?:press|media) release (?:on the subject|titled|on|regarding)\b[\s:-]*)"
+    r"\s*[\"']?(.+?)[\"']?$",
+    re.I,
+)
 # subjects that say only that something was disclosed
 _PLAIN = re.compile(
     r"^(general updates?|updates?|disclosure|announcement|intimation|press release)\b|"
@@ -102,11 +136,9 @@ _PLAIN = re.compile(
 )
 
 
-def title(record: dict) -> str:
-    """A readable line for an announcement: its summary without the
-    company's name and "has informed the Exchange regarding", else its
-    subject; at most 220 characters."""
-    rest, symbol, company = record["text"], record["symbol"], record["company"]
+def _parts(record: dict) -> tuple[str, str]:
+    """An announcement's subject and summary, without the boilerplate."""
+    rest, symbol, company = record.get("shown", record["text"]), record["symbol"], record["company"]
     subject, summary = rest, ""
     split = re.split(rf"\s{re.escape(symbol)}\s*:\s*", rest, maxsplit=1)
     if len(split) == 2:
@@ -115,15 +147,31 @@ def title(record: dict) -> str:
         at = rest.lower().find(company.lower())
         if at > 0:
             subject, summary = rest[:at], rest[at:]
-    summary = _INFORMED.sub("", summary).strip(" .-:'\"")
+    summary = _BOILERPLATE.sub("", _INFORMED.sub("", summary)).strip(" .-:'\"")
+    press = _PRESS.match(summary)
+    if press:
+        summary = press[1]
     subject = re.sub(r"\s*-\s*XBRL\s*$", "", subject.strip(" .-:'\""), flags=re.I)
+    return subject, summary
+
+
+def title(record: dict, with_subject: bool = True) -> str:
+    """A readable line for an announcement: its summary without the
+    company's name, "has informed the Exchange regarding" and the rule it is
+    disclosed under (a press release's title), else its subject; at most 220
+    characters. The subject goes first when the summary leaves it out, unless
+    ``with_subject`` is False (the event's tag tells it)."""
+    subject, summary = _parts(record)
+    if not with_subject:
+        subject = ""
     if len(summary) < 15:
-        line = subject
+        line = subject or summary
     elif subject and not _PLAIN.search(subject) and subject.lower()[:12] not in summary.lower():
         line = f"{subject}: {summary}"  # "Fraud/Default/Arrest: Disclosure in relation to Default"
     else:
         line = summary
     line = re.sub(r"\s+", " ", line)
+    line = re.sub(r"(?<=[A-Za-z&]) s(?= )", "'s", line)  # NSE's files drop curly apostrophes
     if len(line) > 220:
         line = line[:220].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
     return line[:1].upper() + line[1:]
@@ -254,6 +302,79 @@ def kinds(text: str) -> list[str]:
     if "us drug regulator" in out and not _FDA.search(t):
         out.remove("us drug regulator")
     return out if out and not SKIP.search(t) else []
+
+
+# --------------------------------------------------------------------------
+# Notable announcements: not bad news, but worth reading beside the headlines
+# --------------------------------------------------------------------------
+
+# the event an announcement's subject tells, in the headlines' words (news.EVENTS)
+NOTABLE = [
+    ("order", r"bagging|receiving of orders|receipt of orders?|award of (orders?|contracts?)|"
+              r"letter of award"),
+    ("deal", r"acquisition|amalgamation|merger|demerger|scheme of arrangement|sale or disposal|"
+             r"joint venture|arrangements for strategic|agreements|capacity addition|"
+             r"commencement of (commercial )?(production|operation)"),
+    ("fundraise", r"qualified institutional|rights issue|preferential issue|issue of securities|"
+                  r"fund raising|allotment"),
+    ("dividend", r"dividend|bonus|buy-?back|sub-?division|split"),
+    ("rating", r"credit rating"),
+    ("results", r"financial results|outcome of board meeting"),
+    ("management", r"change in management|appointment|change in directors"),
+    ("other", r"press release|rumou?r verification|licen[cs]es?\b"),
+]  # fmt: skip
+NOTABLE = [(k, re.compile(v, re.I)) for k, v in NOTABLE]
+_TOP_ROLE = re.compile(
+    r"managing director|\bM\.?D\b|chief executive|\bC\.?E\.?O\b|chief financial|\bC\.?F\.?O\b|"
+    r"chairman|chairperson|whole[- ]time director",
+    re.I,
+)
+_BOARD = re.compile(
+    r"financial results|dividend|bonus|split|sub-?division|buy-?back|fund raising|rights issue|"
+    r"qualified institutional|preferential|acquisition|merger|amalgamation|demerger",
+    re.I,
+)
+# what a lender or a big employer files every week
+_ROUTINE = re.compile(
+    r"non[- ]convertible|\bNCDs?\b|commercial paper|debentures?|\bbonds?\b|\bESOP|\bESOS|\bESPS|"
+    r"employee stock|stock options?|interest payment|payment of interest|newspaper|"
+    r"reply to clarification",
+    re.I,
+)
+_WORD = re.compile(r"[a-z0-9][a-z0-9&'-]*")
+_MERGER = re.compile(r"\bscheme of (arrangement|amalgamation)|\bamalgamation\b|\bmerger\b", re.I)
+# the machine-readable copy of a filing, which says only what kind of filing it is
+_COPY = re.compile(r"XBRL|\(Sub-para", re.I)
+
+
+def notable(record: dict) -> str | None:
+    """The event a notable announcement tells (an order, a deal, a
+    fund-raise, a dividend, a rating, results, a change at the top, or
+    "other" for a press release or a licence), or None for routine filings
+    and for those that only name their subject. Not bad news: that is
+    ``kinds``."""
+    subject, summary = _parts(record)
+    event = next((k for k, rx in NOTABLE if rx.search(subject)), None)
+    text = record.get("shown", record["text"])
+    if event is None or _ROUTINE.search(text) or _COPY.search(text[: len(subject) + 12]):
+        return None
+    if event == "management" and not _TOP_ROLE.search(text):
+        return None
+    if event == "fundraise" and _MERGER.search(text):
+        event = "deal"  # shares given in a merger raise nothing
+    if event == "results":
+        board = _BOARD.search(text)
+        if not board:
+            return None
+        said = board.group(0)
+        event = next((k for k, rx in NOTABLE if rx.search(said)), "results")
+        if re.search("financial results", said, re.I):
+            event = "results"
+    # it must say more than its subject: six words of its own
+    own = set(_WORD.findall(subject.lower()))
+    if len([w for w in _WORD.findall(summary.lower()) if w not in own]) < 6:
+        return None
+    return event
 
 
 def quote_page(symbol: str) -> str:

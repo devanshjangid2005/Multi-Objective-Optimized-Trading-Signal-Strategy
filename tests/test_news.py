@@ -855,12 +855,19 @@ AN_LINES = [
     "Some Other Company Limited OTHERCO : Defaults on Payment of Interest/Principal OTHERCO : "
     "Some Other Company Limited has informed the Exchange about a default on payment of "
     "interest on NCDs",
-    "  details of the default TRENT : are enclosed",
+    "  details of the default are enclosed",
     "Trent Limited TRENT : Disclosure under Regulation 30 TRENT : Trent Limited has informed the "
     "Exchange that the Income Tax Department has conducted a search",
     " at the offices of the company on December 29, 2026.",
+    "SBI Gold ETF SBIGOLD : Declaration of NAV SBIGOLD : SBI Funds Management Limited has "
+    "informed the Exchange that the Net Asset Value (per unit) of SBI-ETF Gold is Rs 120.5",
     "Divi's Laboratories Limited DIVISLAB : Resignation DIVISLAB : Divi's Laboratories Limited has "
     "informed the Exchange regarding resignation of the Chief Executive Officer of its subsidiary",
+    "Larsen & Toubro Limited LT : Bagging/Receiving of orders/contracts LT : Larsen & Toubro "
+    "Limited has informed the Exchange about receipt of a significant order from NHAI for a "
+    "highway project of Rs 2,500 crore",
+    "LARSEN & TOUBRO LIMITED LT : Bagging/Receiving of orders/contracts  (Sub-para 4-Para B) "
+    "LARSEN & TOUBRO LIMITED has informed the Exchange about Bagging/Receiving of orders/contracts",
 ]
 
 
@@ -883,13 +890,16 @@ def test_nse_announcements_are_read_for_the_stocks_shown():
     text, written = filings.announcement_file(_pr_zip(AN_LINES))
     assert written == datetime(2026, 12, 30, 11, 8, 12, tzinfo=timezone.utc)
     recs = filings.records(text, {"CUPID", "LT", "TRENT", "DIVISLAB"})
-    assert [r["symbol"] for r in recs] == ["CUPID", "CUPID", "LT", "TRENT", "DIVISLAB"]
-    # a line that goes on with the one before is part of it, even one that names a stock
+    assert [r["symbol"] for r in recs] == ["CUPID", "CUPID", "LT", "TRENT", "DIVISLAB", "LT", "LT"]
+    # a line that goes on with the one before is part of it; a fund's line starts its own
     assert recs[3]["text"].endswith("conducted a search at the offices of the company on "
                                     "December 29, 2026.")  # fmt: skip
+    # not an independent director, nor the head of a subsidiary
     assert [filings.kinds(r["text"]) for r in recs] == [
-        ["top executive leaves"], [], [], ["raid"], []  # an independent director, a subsidiary
+        ["top executive leaves"], [], [], ["raid"], [], [], []
     ]  # fmt: skip
+    # of the rest, an order is worth reading; a trading window, or a copy of a filing, is not
+    assert [filings.notable(r) for r in recs] == [None, None, None, None, None, "order", None]
     assert filings.title(recs[0]) == (
         "Resignation of Mr A B as Chief Financial Officer of the company w.e.f. December 30, 2026"
     )
@@ -898,6 +908,15 @@ def test_nse_announcements_are_read_for_the_stocks_shown():
     rec = {"symbol": "X", "company": "X LIMITED", "text": "Fraud/Default/Arrest-XBRL X LIMITED has "
            "informed the Exchange regarding Disclosure in relation to Default"}  # fmt: skip
     assert filings.title(rec) == "Fraud/Default/Arrest: Disclosure in relation to Default"
+    # NSE's files drop curly apostrophes, leaving "L&T s"
+    text = (
+        "Press Release LT : Larsen & Toubro Limited has informed the Exchange regarding a press "
+        'release dated December 26, 2026, titled "L&T s Vyoma.AI unveils LTN Compute with NVIDIA"'
+    )
+    rec = {"symbol": "LT", "company": "Larsen & Toubro Limited", "text": text}
+    assert filings.title(rec) == "L&T's Vyoma.AI unveils LTN Compute with NVIDIA"
+    rec["text"] = "Press Release LT : Media Release on the subject L&T wins a metro order"
+    assert filings.title(rec, with_subject=False) == "L&T wins a metro order"
     assert filings.pr_url(datetime(2026, 12, 30).date()).endswith("/pr/PR301226.zip")
 
 
@@ -924,6 +943,45 @@ def test_which_announcements_report_bad_news(text, kinds):
     assert filings.kinds(text) == kinds
 
 
+@pytest.mark.parametrize(
+    "text, event",
+    [
+        ('Press Release X : X Limited has informed the Exchange regarding a press release dated '
+         'December 25, 2026, titled "X-Led Consortium Selected for AMCA, India\'s First Fighter"',
+         "other"),
+        ("Bagging/Receiving of orders/contracts X : X Limited has informed the Exchange about "
+         "receipt of export order for Supply of Defence Products of INR 3400 Crores.", "order"),
+        ("Bagging/Receiving of orders/contracts  (Sub-para 4-Para B) X LIMITED has informed the "
+         "Exchange about Bagging/Receiving of orders/contracts  (Sub-para 4-Para B)", None),
+        ("Bagging/Receiving of orders/contracts X : X Limited has informed the Exchange about "
+         "Bagging/Receiving of orders/contracts", None),
+        ("Sale or disposal-XBRL X LIMITED has informed the Exchange regarding Sale or disposal of "
+         "unit(s)/division(s)/subsidiary", None),
+        ("Allotment of Securities X : X Limited has informed the Exchange regarding Allotment of "
+         "17341040 Equity Shares pursuant to Qualified Institution Placement", "fundraise"),
+        ("Allotment of Securities X : X Limited has informed the Exchange regarding Allotment of "
+         "5000 Non-Convertible Debentures of Rs 1 lakh each on private placement basis", None),
+        ("Allotment of Securities X : X Limited has informed the Exchange regarding Allotment of "
+         "65384615 securities pursuant to Scheme of Arrangement/Amalgamation", "deal"),
+        ("Change in Management X : X Limited has informed the Exchange regarding appointment of Mr "
+         "Y as Chief Executive Officer and Managing Director w.e.f. January 1, 2027", "management"),
+        ("Appointment X : X Limited has informed the Exchange regarding Appointment of Mr Z as "
+         "Company Secretary & Compliance Officer of the company w.e.f. December 28, 2026", None),
+        ("Outcome of Board Meeting X : X Limited has informed the Exchange regarding Board meeting "
+         "held on January 20, 2027 that approved the Financial Results for the quarter ended "
+         "December 31, 2026", "results"),
+        ("Issue of Securities X : Outcome of the Finance Committee Meeting held on 25th December "
+         "2026", None),
+        ("Trading Window X : X Limited has informed the Exchange regarding the Trading Window "
+         "closure pursuant to SEBI (Prohibition of Insider Trading) Regulations, 2015", None),
+    ],
+)  # fmt: skip
+def test_which_other_announcements_are_shown(text, event):
+    from nifty_strategy.wide import filings
+
+    assert filings.notable({"symbol": "X", "company": "X Limited", "text": text}) == event
+
+
 def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
     wide = _wide(tmp_path)
     now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
@@ -942,13 +1000,20 @@ def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
     assert cupid["kinds"] == "top executive leaves" and cupid["at"] == "2026-12-30T11:08:12Z"
     assert cupid["url"] == "https://www.nseindia.com/get-quotes/equity?symbol=CUPID"
     assert latest["stocks"]["TRENT"]["items"][0]["kinds"] == "raid"
-    assert latest["stocks"]["LT"]["count"] == 0 and latest["stocks"]["DIVISLAB"]["count"] == 0
+    lt = latest["stocks"]["LT"]["items"]
+    assert [(x["ev"], x["serious"], x["src"]) for x in lt] == [("order", False, "NSE filing")]
+    assert (
+        lt[0]["t"]
+        == "Receipt of a significant order from NHAI for a highway project of Rs 2,500 crore"
+    )
+    assert latest["stocks"]["DIVISLAB"]["count"] == 0
     m = alerts.news_message(alerts.read_live(tmp_path), now=now)
     assert "CUPID (momentum and ML paper accounts): Resignation of Mr A B as Chief Financial " in m
     assert "(NSE filing, 30 Dec 2026)" in m and "TRENT" not in m  # not held
+    assert "LT (" not in m  # an order is shown, not sent
     with open(wide / "news" / "archive" / "2026-12.csv", newline="") as fh:
         rows = list(csv.DictReader(fh))
-    assert {r["kinds"] for r in rows} == {"top executive leaves", "raid"}
+    assert {r["kinds"] for r in rows} == {"top executive leaves", "raid", ""}
 
     # the next day the filing is not new, and the headlines on the same exit are a follow-up
     later = now + timedelta(days=1)

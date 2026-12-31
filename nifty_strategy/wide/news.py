@@ -14,7 +14,10 @@ Sources:
 * NSE's company announcements of each day searched (the an*.txt file in
   NSE's daily PR zip): the few that report bad news of the kinds tested in
   ``filings`` (a default, insolvency, a raid, fraud, a regulator's order, a
-  top executive or the auditor leaving and the like), shown as serious;
+  top executive or the auditor leaving and the like), shown as serious, and
+  the notable others (an order, a deal, results, a fund-raise, a rating, a
+  change at the top, a press release), shown beside the headlines, so the
+  main events of a company show even on a day Google News does not answer;
 * NSE's bulk and block deals of the last trading day (content/equities/
   bulk.csv and block.csv on nsearchives.nseindia.com);
 * NSE's list of stocks with futures and options (content/fo/fo_mktlots.csv):
@@ -1396,9 +1399,11 @@ def read_filings(
     stamp: str,
     seconds: float = FILINGS_SECONDS,
 ) -> tuple[list[dict], dict]:
-    """The announcements of bad news (filings.kinds) by the stocks in
-    ``names`` in NSE's files of the past ``days`` days (weekdays in India, up
-    to today), and which files were read. A day without a file (a holiday, or
+    """The announcements by the stocks in ``names`` in NSE's files of the
+    past ``days`` days (weekdays in India, up to today) that report bad news
+    (filings.kinds: serious) or something else worth reading
+    (filings.notable: an order, a deal, results, a fund-raise...), and which
+    files were read. A day without a file (a holiday, or
     today before about 4:35 PM) is passed over; the next run reads it. After
     ``seconds`` the files not yet read are left for the next run."""
     today = (now + timedelta(hours=5, minutes=30)).date()
@@ -1414,21 +1419,33 @@ def read_filings(
             continue
         body = nse(filings.pr_url(day))
         try:
-            text, written = filings.announcement_file(body) if body else (None, None)
+            raw, written = filings.announcement_file(body) if body else (None, None)
         except (ValueError, zipfile.BadZipFile, KeyError) as e:
             log.warning("NSE's announcements of %s: %s", day, e)
-            text, written = None, None
-        if text is None:
+            raw, written = None, None
+        if raw is None:
             missing.append(day.isoformat())
             continue
         read.append(day.isoformat())
         at = written or datetime(day.year, day.month, day.day, 11, 5, tzinfo=timezone.utc)
         published = at.strftime("%Y-%m-%dT%H:%M:%SZ")
-        for r in filings.records(text, wanted):
+        for r in filings.records(raw, wanted):
             kinds = filings.kinds(r["text"])
-            if not kinds:
-                continue
-            line = filings.title(r)
+            if kinds:  # bad news, by the tested rules
+                line = filings.title(r)
+                tags = {"event": "filing", "direction": "bad", "serious": True}
+            else:  # an order, a deal, results and the like: shown, never sent
+                event = filings.notable(r)
+                if event is None:
+                    continue
+                line = filings.title(r, with_subject=False)
+                tags = {
+                    "event": "filing"
+                    if event == "other"
+                    else event,  # a press release and the like
+                    "direction": rule_tags(line)["direction"],
+                    "serious": False,
+                }
             items.append(
                 {
                     "first_seen": stamp,
@@ -1438,9 +1455,7 @@ def read_filings(
                     "site": "nseindia.com",
                     "title": line,
                     "link": filings.quote_page(r["symbol"]),
-                    "event": "filing",
-                    "direction": "bad",
-                    "serious": True,
+                    **tags,
                     "about": True,
                     "tagger": "nse",
                     "kinds": "; ".join(kinds),
