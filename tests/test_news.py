@@ -781,6 +781,137 @@ def test_news_alert_names_new_serious_headlines_on_holdings_once(tmp_path):
     assert alerts.read_live(tmp_path)["news"] == {}
 
 
+AN_LINES = [
+    "Cupid Limited CUPID : Resignation CUPID : Cupid Limited has informed the Exchange "
+    "regarding Resignation of Mr A B as Chief Financial Officer of the company w.e.f. "
+    "December 30, 2026.",
+    "Cupid Limited CUPID : Trading Window CUPID : Cupid Limited has informed the Exchange "
+    "regarding the Trading Window closure pursuant to SEBI (Prohibition of Insider Trading) "
+    "Regulations, 2015",
+    "Larsen & Toubro Limited LT : Resignation of Independent director Larsen & Toubro Limited has "
+    "informed the Exchange about Resignation of Mr X as Independent Director",
+    "Some Other Company Limited OTHERCO : Defaults on Payment of Interest/Principal OTHERCO : "
+    "Some Other Company Limited has informed the Exchange about a default on payment of "
+    "interest on NCDs",
+    "  details of the default TRENT : are enclosed",
+    "Trent Limited TRENT : Disclosure under Regulation 30 TRENT : Trent Limited has informed the "
+    "Exchange that the Income Tax Department has conducted a search",
+    " at the offices of the company on December 29, 2026.",
+    "Divi's Laboratories Limited DIVISLAB : Resignation DIVISLAB : Divi's Laboratories Limited has "
+    "informed the Exchange regarding resignation of the Chief Executive Officer of its subsidiary",
+]
+
+
+def _pr_zip(lines, day="30122026", when=(2026, 12, 30, 16, 38, 12)):
+    """NSE's PR zip of a day, with its announcement file."""
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(zipfile.ZipInfo(f"pr{day}.csv", date_time=when), "MKT,SERIES\n")
+        text = "COMPANY NAME    SYMBOL    : ANNOUNCEMENTS\n" + "\n".join(lines) + "\n"
+        z.writestr(zipfile.ZipInfo(f"an{day}.txt", date_time=when), text.replace("\n", "\r\n"))
+    return buf.getvalue()
+
+
+def test_nse_announcements_are_read_for_the_stocks_shown():
+    from nifty_strategy.wide import filings
+
+    text, written = filings.announcement_file(_pr_zip(AN_LINES))
+    assert written == datetime(2026, 12, 30, 11, 8, 12, tzinfo=timezone.utc)
+    recs = filings.records(text, {"CUPID", "LT", "TRENT", "DIVISLAB"})
+    assert [r["symbol"] for r in recs] == ["CUPID", "CUPID", "LT", "TRENT", "DIVISLAB"]
+    # a line that goes on with the one before is part of it, even one that names a stock
+    assert recs[3]["text"].endswith("conducted a search at the offices of the company on "
+                                    "December 29, 2026.")  # fmt: skip
+    assert [filings.kinds(r["text"]) for r in recs] == [
+        ["top executive leaves"], [], [], ["raid"], []  # an independent director, a subsidiary
+    ]  # fmt: skip
+    assert filings.title(recs[0]) == (
+        "Resignation of Mr A B as Chief Financial Officer of the company w.e.f. December 30, 2026"
+    )
+    assert filings.title(recs[3]).startswith("Income Tax Department has conducted a search at")
+    # the subject comes first when the summary leaves it out
+    rec = {"symbol": "X", "company": "X LIMITED", "text": "Fraud/Default/Arrest-XBRL X LIMITED has "
+           "informed the Exchange regarding Disclosure in relation to Default"}  # fmt: skip
+    assert filings.title(rec) == "Fraud/Default/Arrest: Disclosure in relation to Default"
+    assert filings.pr_url(datetime(2026, 12, 30).date()).endswith("/pr/PR301226.zip")
+
+
+@pytest.mark.parametrize(
+    "text, kinds",
+    [
+        ("Resignation of Mr P as Managing Director and Chief Executive Officer",
+         ["top executive leaves"]),
+        ("Resignation of Mr P as Chief Executive Officer due to superannuation", []),
+        ("Resignation of M/s ABC & Co. as Statutory Auditors of the Company", ["auditor leaves"]),
+        ("Resignation of the Secretarial Auditor of the Company", []),
+        ("Intimation of delay in payment of interest on Non-Convertible Debentures", ["default"]),
+        ("Credit rating downgraded by CRISIL from AA to A+", ["rating cut"]),
+        ("Credit rating upgraded by CARE", []),
+        ("Receipt of Warning Letter from the US FDA for its Unit-II facility",
+         ["us drug regulator"]),
+        ("US FDA has closed the warning letter issued to the facility", []),
+        ("SEBI passed an interim order against the company and its promoters", ["regulator"]),
+    ],
+)  # fmt: skip
+def test_which_announcements_report_bad_news(text, kinds):
+    from nifty_strategy.wide import filings
+
+    assert filings.kinds(text) == kinds
+
+
+def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
+    wide = _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    google, nse, _ = _sources({}, {"PR301226.zip": _pr_zip(AN_LINES), "fo_mktlots.csv": FO})
+    asked = []
+    latest = news.collect(tmp_path, now=now, google=google, use_claude=False,
+                          nse=lambda u: asked.append(u) or nse(u))  # fmt: skip
+    # the weekdays of the week searched, holidays too; a day without a file is passed over
+    assert [u.rsplit("/", 1)[-1] for u in asked if "/pr/" in u] == [
+        "PR251226.zip", "PR281226.zip", "PR291226.zip", "PR301226.zip", "PR311226.zip"
+    ]  # fmt: skip
+    f = latest["sources"]["filings"]
+    assert f["status"] == "ok" and f["read"] == ["2026-12-30"] and len(f["missing"]) == 4
+    cupid = latest["stocks"]["CUPID"]["items"][0]
+    assert cupid["src"] == "NSE filing" and cupid["ev"] == "filing" and cupid["serious"]
+    assert cupid["kinds"] == "top executive leaves" and cupid["at"] == "2026-12-30T11:08:12Z"
+    assert cupid["url"] == "https://www.nseindia.com/get-quotes/equity?symbol=CUPID"
+    assert latest["stocks"]["TRENT"]["items"][0]["kinds"] == "raid"
+    assert latest["stocks"]["LT"]["count"] == 0 and latest["stocks"]["DIVISLAB"]["count"] == 0
+    m = alerts.news_message(alerts.read_live(tmp_path), now=now)
+    assert "CUPID (momentum and ML paper accounts): Resignation of Mr A B as Chief Financial " in m
+    assert "(NSE filing, 30 Dec 2026)" in m and "TRENT" not in m  # not held
+    with open(wide / "news" / "archive" / "2026-12.csv", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert {r["kinds"] for r in rows} == {"top executive leaves", "raid"}
+
+    # the next day the filing is not new, and the headlines on the same exit are a follow-up
+    later = now + timedelta(days=1)
+    feeds = {"Cupid+Ltd": _feed([("Cupid Ltd CFO A B resigns", "Mint", "livemint.com",
+                                  "Fri, 01 Jan 2027 05:00:00 GMT")])}  # fmt: skip
+    google, nse, _ = _sources(feeds, {"PR301226.zip": _pr_zip(AN_LINES), "fo_mktlots.csv": FO})
+    latest = news.collect(tmp_path, now=later, google=google, nse=nse, use_claude=False)
+    items = latest["stocks"]["CUPID"]["items"]
+    assert [it["src"] for it in items] == ["Mint", "NSE filing"]
+    assert items[0]["serious"] and items[0].get("follow_up") and not items[0]["fresh"]
+    assert alerts.news_message(alerts.read_live(tmp_path), now=later) is None
+
+
+def test_an_archive_of_older_columns_is_rewritten_before_new_lines_go_in(tmp_path):
+    folder = tmp_path / "archive"
+    old = [c for c in news.ARCHIVE_COLS if c != "kinds"]
+    _write(folder / "2026-12.csv", [{c: "a" for c in old}], old)
+    news.append_csv(folder, [{"id": "b", "kinds": "raid", "first_seen": "2026-12-31"}],
+                    news.ARCHIVE_COLS, lambda r: "2026-12")  # fmt: skip
+    with open(folder / "2026-12.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert list(rows[0]) == news.ARCHIVE_COLS
+    assert rows[0]["kinds"] == "" and rows[0]["id"] == "a" and rows[1]["kinds"] == "raid"
+
+
 def test_a_failed_news_step_is_reported():
     m = alerts.failure_message("0", "success", "success", None, datetime(2026, 12, 31).date(),
                                news="failure")  # fmt: skip

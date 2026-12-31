@@ -666,6 +666,16 @@ Every weekday evening the daily job also gathers the news on the stocks the dash
   quote and price pages, live blogs, videos, job notices, pages written by machine from the
   day's prices, old pages under new dates, sites abroad (where Union Bank or PNB is another
   bank) and headlines not in English;
+* **NSE's company announcements** of each day (the `an` file in NSE's daily PR zip), read for
+  the few that report bad news: a default on debt, insolvency proceedings against the company, a
+  raid or search, a fraud or forensic audit, an order or show-cause notice from SEBI, the RBI or
+  the NFRA, a US drug regulator's warning letter or import alert, a rating downgrade, late
+  results, a promoter's pledge being invoked, or the managing director, chief executive, chief
+  financial officer or statutory auditor leaving
+  ([`filings.py`](nifty_strategy/wide/filings.py)). They count as serious news, and a story told
+  both in the headlines and in a filing is sent once. In the filings of 2012 to 2026, a stock
+  whose top executive left lagged five similar stocks by about 2% over the next month; the other
+  kinds showed no clear difference;
 * **NSE's bulk and block deals** of the day in those stocks (`bulk.csv` and `block.csv`);
 * **NSE's list of stocks with futures and options** (`fo_mktlots.csv`), to catch a stock joining
   or leaving it.
@@ -696,8 +706,8 @@ view of it) shows on the page but is not sent again, while a new fall is. On the
 `wide/news/latest.json` has the past week in short (each stock's counts and F&O status, its
 serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
 week in full, which its page loads when it opens. Every headline also goes into a monthly file,
-`wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, never rewritten: a
-record a later test can use without hindsight. Bulk and block deals are kept the same way in
+`wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, and a line once
+written never changes: a record a later test can use without hindsight. Bulk and block deals are kept the same way in
 `wide/news/deals/`.
 
 **The strategies do not trade on news.** Most of what headlines say is in the price within a day
@@ -868,7 +878,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 223 tests, under a minute
+python -m pytest                    # 236 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -925,11 +935,12 @@ nifty_strategy/
         ml.py             the machine-learned ranking: features, yearly models, book, files
         report.py         the files in wide/ on the daily branch
         stocks.py         the files behind the dashboard's stock pages
-        news.py           the daily news: Google News, NSE's deals and F&O list, tags
+        news.py           the daily news: Google News, NSE's filings, deals and F&O list, tags
+        filings.py        NSE's company announcements and the rules for bad news in them
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    223 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    236 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
@@ -980,4 +991,5 @@ LICENSE                   MIT
   today), the book-closure lists in NSE's daily reports and NSE's list of symbol changes.
 * NSE Indices factsheets (November 2026): NIFTY200 Momentum 30 and NIFTY 200 returns.
 * News: Google News search feeds (headlines, sources and links; the articles stay on their
-  publishers' sites), and NSE's daily bulk and block deals and F&O lot-size list.
+  publishers' sites), the company announcements in NSE's daily PR zips, and NSE's daily bulk and
+  block deals and F&O lot-size list.

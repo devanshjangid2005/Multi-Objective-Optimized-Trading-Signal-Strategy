@@ -4224,7 +4224,8 @@ const yearColumn = () => ({
 
 // ---------------------------------------------------------------- news
 // The past week's headlines that name each stock, written by the daily job's news step: Google
-// News searches, NSE's bulk and block deals and changes to NSE's F&O list, each headline tagged
+// News searches, NSE filings that report bad news, NSE's bulk and block deals and changes to
+// NSE's F&O list, each headline tagged
 // with what happened, which way it cuts and whether it is serious, and the reports of one story
 // grouped. wide/news/latest.json (loaded with the page) has each stock's counts and the
 // holdings' first stories; wide/news/stocks/SYMBOL.json (loaded when its page opens) has all
@@ -4232,7 +4233,7 @@ const yearColumn = () => ({
 const NEWS_EVENTS = {
   results: "Results", order: "Order", deal: "Deal", rating: "Rating", regulator: "Regulator", court: "Court",
   management: "Management", pledge: "Pledge", fundraise: "Fund-raise", dividend: "Dividend or split", fo: "F&O",
-  deals: "Bulk or block deal", price: "Price move", roundup: "Roundup", other: "News",
+  deals: "Bulk or block deal", price: "Price move", roundup: "Roundup", filing: "NSE filing", other: "News",
 };
 const newsDayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
 function newsDay(at) {
@@ -4294,7 +4295,8 @@ function newsCard(sym) {
   return h("article", { class: "card" },
     h("div", { class: "card-head" }, h("div", null, h("h3", { class: "card-title", text: "In the news" }),
       h("p", { class: "card-sub", text: `The past week's headlines that name it, from Google News, with the reports of one story shown once, ` +
-        `and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. Shown for reading; the strategies do not trade on news.` }))),
+        `its NSE filings that report bad news, and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. ` +
+        `Shown for reading; the strategies do not trade on news.` }))),
     facts.length ? h("div", { class: "news-facts" }, facts) : null, body);
 }
 function newsBody(page, e) {
@@ -4330,7 +4332,7 @@ function drawNews() {
     .sort((a, b) => b.serious - a.serious || b.bad - a.bad || b.count - a.count || a.symbol.localeCompare(b.symbol));
   card.hidden = false;
   const serious = rows.reduce((t, r) => t + r.serious, 0);
-  $("p-news-sub").textContent = `Each holding's most telling story of the past week from Google News, serious and bad news first` +
+  $("p-news-sub").textContent = `Each holding's most telling story of the past week from Google News and NSE filings, serious and bad news first` +
     `${serious ? ` (${serious} serious)` : ""}. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. The account does not trade on news.`;
   const t = dataTable($("p-news"), [
     { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },

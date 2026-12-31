@@ -11,6 +11,10 @@ Sources:
   Indian English news (``TERMS``), keeping the headlines that name it (not
   another company of the same name, a quote or price page, a video, an old
   page under a new date or a site abroad);
+* NSE's company announcements of each day searched (the an*.txt file in
+  NSE's daily PR zip): the few that report bad news of the kinds tested in
+  ``filings`` (a default, insolvency, a raid, fraud, a regulator's order, a
+  top executive or the auditor leaving and the like), shown as serious;
 * NSE's bulk and block deals of the last trading day (content/equities/
   bulk.csv and block.csv on nsearchives.nseindia.com);
 * NSE's list of stocks with futures and options (content/fo/fo_mktlots.csv):
@@ -56,11 +60,13 @@ import re
 import sys
 import time
 import xml.etree.ElementTree as ET
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
+from . import filings
 from .stocks import shown
 
 log = logging.getLogger(__name__)
@@ -99,6 +105,7 @@ ARCHIVE_COLS = [
     "about",
     "tagger",
     "id",
+    "kinds",
 ]
 DEAL_COLS = ["date", "kind", "symbol", "client", "side", "shares", "price", "value"]
 
@@ -969,6 +976,14 @@ def serious_news(title: str, moves: str | None = None) -> bool:
     return bool(serious_kinds(title, moves))
 
 
+def item_kinds(item: dict) -> set[str]:
+    """serious_kinds of a headline; for an NSE filing, the kinds its rules
+    found, in the headlines' words ("top executive leaves" is "exit")."""
+    if item.get("kinds"):
+        return {filings.HEADLINE_KIND.get(k, k) for k in item["kinds"].split("; ")}
+    return serious_kinds(item["t"])
+
+
 # where a headline about several stocks turns from one to the next
 _CLAUSE = re.compile(r"\s*(?:;|\||\s[-\u2013\u2014]\s)\s*")
 # words of a share price's move
@@ -1249,19 +1264,37 @@ def read_csvs(folder: Path, months: list[str]) -> list[dict]:
 
 def append_csv(folder: Path, rows: list[dict], columns: list[str], month_of) -> None:
     """Add ``rows`` to the month files in ``folder`` (``month_of(row)`` names
-    the month), writing the header in a new file."""
+    the month), writing the header in a new file. A file written with other
+    columns (an older version's) is first rewritten with these, so every
+    line keeps to its header."""
     folder.mkdir(parents=True, exist_ok=True)
     by_month: dict[str, list[dict]] = {}
     for r in rows:
         by_month.setdefault(month_of(r), []).append(r)
     for month, part in sorted(by_month.items()):
         path = folder / f"{month}.csv"
+        if path.exists():
+            with open(path, newline="", encoding="utf-8") as f:
+                header = next(csv.reader(f), [])
+            if header != columns:
+                with open(path, newline="", encoding="utf-8") as f:
+                    old = list(csv.DictReader(f))
+                _write_csv(path, old, columns)
         new = not path.exists()
         with open(path, "a", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
             if new:
                 w.writeheader()
             w.writerows(part)
+
+
+def _write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore", restval="")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, path)
 
 
 def stock_names(wide: Path) -> dict[str, str]:
@@ -1337,6 +1370,58 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
     return changes, since
 
 
+def read_filings(
+    nse, names: dict[str, str], now: datetime, days: int, stamp: str
+) -> tuple[list[dict], dict]:
+    """The announcements of bad news (filings.kinds) by the stocks in
+    ``names`` in NSE's files of the past ``days`` days (weekdays in India, up
+    to today), and which files were read. A day without a file (a holiday, or
+    today before about 4:35 PM) is passed over; the next run reads it."""
+    today = (now + timedelta(hours=5, minutes=30)).date()
+    wanted = set(names)
+    read, missing, items = [], [], []
+    for back in range(days - 1, -1, -1):
+        day = today - timedelta(days=back)
+        if day.weekday() >= 5:
+            continue
+        body = nse(filings.pr_url(day))
+        try:
+            text, written = filings.announcement_file(body) if body else (None, None)
+        except (ValueError, zipfile.BadZipFile, KeyError) as e:
+            log.warning("NSE's announcements of %s: %s", day, e)
+            text, written = None, None
+        if text is None:
+            missing.append(day.isoformat())
+            continue
+        read.append(day.isoformat())
+        at = written or datetime(day.year, day.month, day.day, 11, 5, tzinfo=timezone.utc)
+        published = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for r in filings.records(text, wanted):
+            kinds = filings.kinds(r["text"])
+            if not kinds:
+                continue
+            line = filings.title(r)
+            items.append(
+                {
+                    "first_seen": stamp,
+                    "published": published,
+                    "symbol": r["symbol"],
+                    "source": filings.SOURCE,
+                    "site": "nseindia.com",
+                    "title": line,
+                    "link": filings.quote_page(r["symbol"]),
+                    "event": "filing",
+                    "direction": "bad",
+                    "serious": True,
+                    "about": True,
+                    "tagger": "nse",
+                    "kinds": "; ".join(kinds),
+                    "id": item_id(r["symbol"], line, filings.SOURCE),
+                }
+            )
+    return items, {"read": read, "missing": missing, "status": "ok" if read else "failed"}
+
+
 def collect(
     out: Path,
     now: datetime | None = None,
@@ -1380,9 +1465,20 @@ def collect(
     cutoff = (now - timedelta(days=SEEN_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen = {r["id"] for r in archive if r.get("first_seen", "") >= cutoff}
 
+    # NSE's company announcements: the bad news among them
+    new: list[dict] = []
+    try:
+        found, filings_status = read_filings(nse, names, now, span, stamp)
+    except Exception as e:  # one source's trouble does not stop the others
+        log.warning("NSE's announcements could not be read: %r", e)
+        found, filings_status = [], {"read": [], "missing": [], "status": "failed"}
+    for it in found:
+        if it["id"] not in seen:
+            seen.add(it["id"])
+            new.append(it)
+
     # Google News
     started, searched, failed, skipped = time.monotonic(), [], [], []
-    new: list[dict] = []
     for symbol in in_order(wide, list(names)):
         if max_minutes and time.monotonic() - started > 60 * max_minutes:
             skipped.append(symbol)
@@ -1511,6 +1607,7 @@ def collect(
                     "failed": failed,
                     "not_reached": skipped,
                 },
+                "filings": filings_status,
                 **nse_status,
             },
         }
@@ -1717,6 +1814,7 @@ def build_latest(
                 "dir": r.get("direction", "neutral"),
                 "serious": str(r.get("serious", "0")) in ("1", "True", "true"),
                 "by": r.get("tagger", "rules"),
+                **({"kinds": r["kinds"]} if r.get("kinds") else {}),
             }
         )
     for d in deals:
@@ -1743,7 +1841,7 @@ def build_latest(
                 continue
             # a later story of the same serious news (the CEO's exit told again with a
             # broker's view) is a follow-up: shown, but not sent again; a new fall is news
-            kinds = set().union(*(serious_kinds(x["t"]) for x in g if x["serious"])) - {"fall"}
+            kinds = set().union(*(item_kinds(x) for x in g if x["serious"])) - {"fall"}
             if kinds and any(kinds <= k for k in earlier):
                 st["follow_up"] = True
                 if "fresh" in st:
@@ -1844,6 +1942,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{len(latest['new'])} new headlines, {sum(e['count'] for e in stocks.values())} about a "
         f"stock this week in {sum(e['stories'] for e in stocks.values())} stories, "
         f"{len(serious)} newly serious; tags by {latest['tagger']}; "
+        f"NSE announcements of {len(src['filings']['read'])} days, "
         f"bulk deals {src['bulk']}, block deals {src['block']}, F&O list {src['fo']}"
     )
     for s, it in serious[:20]:
