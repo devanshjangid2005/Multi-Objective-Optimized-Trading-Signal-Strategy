@@ -455,8 +455,9 @@ def ml_week_line(data: dict) -> str | None:
 def news_message(
     data: dict, dashboard: str | None = None, now: datetime | None = None
 ) -> str | None:
-    """Serious headlines about the paper accounts' holdings that this run's
-    news step found for the first time."""
+    """Serious news about the paper accounts' holdings that this run's news
+    step found for the first time: one line a story, with how many reports
+    told it."""
     news = data.get("news") or {}
     now = now or datetime.now(timezone.utc)
     try:
@@ -470,7 +471,9 @@ def news_message(
     for symbol, entry in (news.get("stocks") or {}).items():
         accounts = entry.get("held_by") or []
         for item in entry.get("items") or []:
-            if accounts and item.get("serious") and item.get("id") in new:
+            # a story's serious news goes out once: on the day it first turns serious
+            fresh = item["fresh"] if "fresh" in item else item.get("id") in new
+            if accounts and item.get("serious") and fresh:
                 found.append((symbol, accounts, item))
     if not found:
         return None
@@ -481,6 +484,9 @@ def news_message(
         who = " and ".join(names.get(a, a) for a in accounts)
         when = day(item["at"][:10]) if item.get("at") else ""
         src = ", ".join(x for x in (item.get("src"), when) if x)
+        n = int(item.get("n") or 1)
+        if n > 1:
+            src = ", ".join(x for x in (src, f"{n} reports") if x)
         lines.append(
             f"• {symbol} ({who} paper account{'s' if len(accounts) > 1 else ''}): "
             f"{item.get('t', '')}" + (f" ({src})" if src else "")

@@ -104,6 +104,50 @@ def test_matcher_keeps_other_companies_out():
     assert m.named("SBI, L&T and HAL lead the gains") == {"SBIN", "LT", "HAL"}
 
 
+def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
+    m = news.Matcher(
+        {
+            "UNIONBANK": "Union Bank of India",
+            "VEDL": "Vedanta Ltd.",
+            "TRENT": "Trent Ltd.",
+            "SAIL": "Steel Authority of India Ltd.",
+            "ITC": "ITC Ltd.",
+            "INDIANB": "Indian Bank",
+            "LODHA": "Lodha Developers Ltd.",
+            "NTPC": "NTPC Ltd.",
+        }
+    )
+    assert m.names("UNIONBANK", "Union Bank of India plans Rs 10,000-crore bond issue")
+    assert not m.names("UNIONBANK", "City Union Bank expects 20-22% credit growth")
+    assert not m.names("UNIONBANK", "Arik Air: EFCC Witness Admits Union Bank Did Not Lend")
+    assert m.names("VEDL", "Vedanta posts 50% profit growth, bets on AI")
+    assert not m.names("VEDL", "Vedanta Aluminium appoints Rahul Arora as interim CFO")
+    assert not m.names("TRENT", "Severn Trent stock: GBP 1.3m river funding reported")
+    assert m.names("SAIL", "SAIL shareholders approve all AGM resolutions")
+    assert not m.names("SAIL", "Q3 Results: SailPoint (NASDAQ:SAIL) Stock Sees Unusual Volume")
+    assert m.names("ITC", "ITC shares fall after cigarette tax hike")
+    assert not m.names("ITC", "GST Supplier Default: Why Bona Fide Buyers Risk Losing ITC?")
+    assert m.names("INDIANB", "Indian Bank raises $300 million")
+    assert not m.names("INDIANB", "Sumitomo Mitsui Financial intends to buy major Indian bank")
+    assert m.names("LODHA", "Lodha Developers places Rs 2 billion debentures")
+    assert not m.names("LODHA", "Maharashtra minister Lodha seeks inquiry into renovation work")
+    assert not m.names("NTPC", "RRB NTPC UG Admit Card 2026 OUT: Get Direct Link")
+
+
+def test_old_pages_and_foreign_sites_are_left_out():
+    assert news.skip_site("scanx.trade") and news.skip_site("youtu.be")
+    assert news.skip_site("leadership.ng") and news.skip_site("kalkine.com.au")
+    assert not news.skip_site("livemint.com") and not news.skip_site("hospitalitynet.org:8443")
+    day = "2026-12-30T10:00:00Z"
+    assert news.stale("Vedanta Power posts Rs 423 cr Q1FY27 loss", day)
+    assert news.stale("BHEL Shares Tank 13% On Weak March Quarter Earnings", day)
+    assert news.stale("Chennai Petroleum FY26: Rs 3,062 Cr Net Profit, Files Audited Results", day)
+    assert not news.stale("Angel One Q3FY27 results: board meeting on January 14", day)
+    assert not news.stale("Vedanta Aluminium shares down nearly 20% in Dec quarter", day)
+    assert not news.stale("Infosys Q2FY27 results: net profit up 12%", "2026-10-20T10:00:00Z")
+    assert not news.stale("Syrma SGS revises FY27 growth guidance to 40-45%", day)
+
+
 def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
     items = news.parse_feed(
         _feed(
@@ -131,19 +175,84 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
 @pytest.mark.parametrize(
     "title, named, event, direction, serious",
     [
-        ("Cupid Ltd Drops 37.83% Over Two Sessions After F&O Debut", 1, "fo", "bad", True),
+        (
+            "Cupid Ltd Drops 37.83% Over Two Sessions After F&O Debut",
+            1,
+            "fo",
+            "bad",
+            True,
+        ),
         ("Cupid shares hit 20% lower circuit for second day", 1, "price", "bad", True),
-        ("HAL bags Rs 10,000 crore order from defence ministry", 1, "order", "good", False),
-        ("Infosys Q3 results: net profit rises 12%, beats estimates", 1, "results", "good", False),
-        ("Vedanta Q3 profit falls 30%", 1, "results", "bad", False),  # profit, not the price
+        (
+            "HAL bags Rs 10,000 crore order from defence ministry",
+            1,
+            "order",
+            "good",
+            False,
+        ),
+        (
+            "Infosys Q3 results: net profit rises 12%, beats estimates",
+            1,
+            "results",
+            "good",
+            False,
+        ),
+        (
+            "Vedanta Q3 profit falls 30%",
+            1,
+            "results",
+            "bad",
+            False,
+        ),  # profit, not the price
         ("ED raids premises of Cupid promoters", 1, "regulator", "bad", True),
         ("Ed Sheeran concert boosts Cupid sales", 1, "other", "neutral", False),
-        ("Glenmark gets USFDA warning letter for Goa plant", 1, "regulator", "bad", True),
+        (
+            "Glenmark gets USFDA warning letter for Goa plant",
+            1,
+            "regulator",
+            "bad",
+            True,
+        ),
         ("Dr Reddy's CFO resigns", 1, "management", "bad", True),
         ("Promoter releases pledge on 5% stake in Cupid", 1, "pledge", "good", False),
-        ("Jefferies upgrades Trent to buy; target price Rs 6,500", 1, "rating", "good", False),
-        ("Stocks to watch today: Cupid, TFCI, HAL, BEL", 4, "roundup", "neutral", False),
+        (
+            "Jefferies upgrades Trent to buy; target price Rs 6,500",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        (
+            "Stocks to watch today: Cupid, TFCI, HAL, BEL",
+            4,
+            "roundup",
+            "neutral",
+            False,
+        ),
         ("Sensex, Nifty fall; HDFC Bank, ICICI Bank drag", 2, "roundup", "bad", False),
+        (
+            "Sona BLW, Aegis Logistics among 7 NIFTY500 stocks to hit record highs despite market fall",
+            2,
+            "roundup",
+            "good",
+            False,
+        ),
+        # the market's fall is not the stock's; a crash is bad news whatever else the headline says
+        (
+            "Trent shares gain over 1 percent bucking broader market decline",
+            1,
+            "price",
+            "good",
+            False,
+        ),
+        (
+            "Cupid Share Price Crashes Around 20% After Rebound Despite Over 250% Gains in 2026",
+            1,
+            "price",
+            "bad",
+            True,
+        ),
+        ("Cupid shares see profit booking at year end", 1, "other", "bad", False),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):
@@ -152,11 +261,81 @@ def test_rule_tags(title, named, event, direction, serious):
     assert t["about"] == (event != "roundup")
 
 
+@pytest.mark.parametrize(
+    "title, serious",
+    [
+        # a fall in the share price counts from 10%, on the day
+        (
+            "Laurus Labs shares plunge 9%, Ather Energy falls 3% after NSE ASM action",
+            False,
+        ),
+        ("Laurus Labs Shares Crash 10% Amid NSE's ASM Action", True),
+        ("Cupid shares sink another 20%, a day after derivatives debut", True),
+        ("Bajaj Auto Share Price Falling? Sales Up 60%, Margin Down", False),
+        (
+            "RR Kabel shares fall 38% in 3 months - Is cable stock a value buy now?",
+            False,
+        ),
+        ("Why Jewellery Stocks Fall Up To 10% In Today's Trade", False),
+        ("ICICI Bank card machines drop 91% in RBI data", False),
+        ("Godrej Properties Share Price: Why It Fell, Profit Down 62%", False),
+        # a resignation or an arrest at the top, not below it
+        ("Vedanta Aluminium shares fall 3% as CFO quits", True),
+        ("Persistent Systems accepts resignation of senior admin executive", False),
+        (
+            "Accused Arrested, Air Gun Seized in Shooting of Zomato Delivery Executive",
+            False,
+        ),
+        # frauds on customers, by hackers or by employees
+        (
+            "A 76-year-old man reported a Rs 2.91 lakh credit card fraud at Axis Bank",
+            False,
+        ),
+        (
+            "Bank of India reports Rs 5.22 crore fraud as hackers bypass security checks",
+            False,
+        ),
+        (
+            "Bank of India suspends digital banking services amid cyberattack attempts",
+            False,
+        ),
+        ("CBI raids Nalco general manager's home in Angul", False),
+        ("CBI probes two ex-BPCL officials for Rs 46L fraud", False),
+        ("ED Attaches 184 Crore In Haryana's IDFC FIRST Bank Fraud Case", True),
+        # words that only look serious
+        ("Bank of Baroda declares city BJP youth wing chief wilful defaulter", False),
+        ("Probe by Coal India team underway into blast at Moonidih mine", False),
+        ("ED analysing 120 shell companies in PNB fraud case: Govt", False),
+        (
+            "IIFL Finance Reports Tax Show-Cause Notice Over Rs 9,292 Crore Penalty",
+            True,
+        ),
+    ],
+)
+def test_serious_news_is_rare(title, serious):
+    assert news.rule_tags(title, 1)["serious"] is serious
+
+
+def test_pages_that_are_not_news_and_other_languages():
+    for title in [
+        "Royal Enfield Bullet 350 price in Indore - December 2026 on road price of Bullet",
+        "Second Hand 2026 Maruti Suzuki Baleno for sale at Rs. 5,99,000 in Delhi.",
+        "NALCO Recruitment 2026: 51 Executive Posts, Apply From Dec 30",
+        "Azad Engineering Trading Window to Close From January 1, 2027",
+        "Federal Bank Allots 34,896 Equity Shares under ESOP Schemes",
+    ]:
+        assert news.NOT_NEWS.search(title), title
+    assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
+    assert not news.english("Cupid Share Price: F&O में एंट्री के दिन ही 26% टूटा मल्टीबैगर शेयर")
+    assert news.english("Cupid shares crash 26% on F&O debut; ₹21,689 crore m-cap wiped out")
+
+
 def test_quote_pages_are_not_news():
     assert news.QUOTE_PAGE.search("Cupid Share Price")
     assert news.QUOTE_PAGE.search("Cupid Ltd Share Price Today, Stock Price, Live NSE News")
     assert news.QUOTE_PAGE.search("HDFC Bank Share Price Live Updates: closes at 1,700")
     assert not news.QUOTE_PAGE.search("Cupid share price falls 20% after F&O debut")
+    assert news.QUOTE_PAGE.search("DLF (NSEI:DLF) Stock Forecast & Analyst Predictions")
 
 
 def test_parse_deals_and_the_fo_list():
@@ -186,6 +365,90 @@ def test_window_runs_from_a_day_before_the_last_run():
     assert news.window({}, now, 3) == 3
 
 
+def _item(key, title, at, serious=False, direction="bad", event="other"):
+    return {"id": key, "t": title, "src": "Mint", "url": f"https://x/{key}", "at": at,
+            "ev": event, "dir": direction, "serious": serious, "by": "rules"}  # fmt: skip
+
+
+def test_the_reports_of_one_story_are_grouped():
+    own = news.own_words(["Dixon Technologies", "Dixon Tech"], "DIXON")
+    items = [
+        _item("a", "Dixon Technologies shares fall 5% after firm terminates agreement with HKC",
+              "2026-12-29T04:00:00Z", event="deal"),
+        _item("b", "Dixon Tech shares crash 14% after JV termination with China's HKC",
+              "2026-12-29T09:00:00Z", serious=True, event="price"),
+        _item("c", "Dixon Technologies shares hit 10% lower circuit after HKC JV termination",
+              "2026-12-30T05:00:00Z", serious=True, event="deal"),
+        _item("d", "Dixon Technologies wins Rs 500 crore order from Motorola",
+              "2026-12-30T06:00:00Z", direction="good", event="order"),
+        _item("e", "Dixon Tech: HKC JV termination weighs again", "2027-01-03T06:00:00Z"),
+    ]  # fmt: skip
+    groups = news.stories(items[::-1], own)
+    assert [[x["id"] for x in g] for g in groups] == [["a", "b", "c"], ["d"], ["e"]]
+    story = news.story_entry(groups[0], new={"b", "c"})
+    assert story["id"] == "b" and story["n"] == 3 and story["last"] == "2026-12-30T05:00:00Z"
+    assert (story["serious"], story["dir"], story["ev"], story["fresh"]) == (
+        True,
+        "bad",
+        "deal",
+        True,
+    )
+    # its serious news went out the day before: not again
+    assert news.story_entry(groups[0], new={"c"})["fresh"] is False
+    order = news.story_entry(groups[1], new=set())
+    assert (order["n"], order["dir"], order["serious"], order["fresh"]) == (
+        1,
+        "good",
+        False,
+        False,
+    )
+
+
+def test_the_week_counts_stories_and_shows_each_once():
+    rows = [
+        {"symbol": "DIXON", "id": k, "title": t, "source": "Mint", "link": "https://x/" + k,
+         "published": at, "first_seen": at, "event": "price", "direction": "bad",
+         "serious": "1" if serious else "0", "about": "1", "tagger": "rules"}
+        for k, t, at, serious in [
+            ("a", "Dixon Tech shares crash 14% after JV termination with HKC", "2026-12-29T09:00:00Z", True),
+            ("b", "Dixon Technologies shares hit lower circuit after HKC JV termination", "2026-12-29T10:00:00Z", True),
+            ("c", "Dixon Technologies shares slip 2% as market falls", "2026-12-30T10:00:00Z", False),
+        ]
+    ]  # fmt: skip
+    week = news.build_latest(rows, [], {"DIXON": "Dixon Technologies (India) Ltd."}, {},
+                             datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc), new={"b"})  # fmt: skip
+    dixon = week["stocks"]["DIXON"]
+    assert dixon["count"] == 3 and dixon["stories"] == 2
+    assert dixon["counts"] == {"good": 0, "bad": 2, "serious": 1}
+    assert [(x["id"], x["n"], x["fresh"]) for x in dixon["items"]] == [
+        ("c", 1, False),
+        ("a", 2, False),
+    ]
+
+
+def _week_entry(keys, **extra):
+    items = [{"id": k, "t": k, "serious": k.endswith("bad"), "n": 1} for k in keys]
+    return {"items": items, "deals": [{"date": "2026-12-30"}], "count": len(items),
+            "stories": len(items), "roundups": 0, "counts": {}, **extra}  # fmt: skip
+
+
+def test_the_short_week_keeps_holdings_and_serious_news(tmp_path):
+    week = {
+        "run_at": "2026-12-31T13:45:00Z",
+        "week_from": "2026-12-24",
+        "stocks": {
+            "HELD": _week_entry(["h0", "h1", "h2", "h3", "h4", "h-bad"], held_by=["ml"]),
+            "OTHER": _week_entry(["o1", "o-bad", "o2"]),
+        },
+    }
+    news.write_week(tmp_path, week)
+    short = json.loads((tmp_path / "latest.json").read_text())["stocks"]
+    assert [x["id"] for x in short["HELD"]["items"]] == ["h0", "h1", "h2", "h-bad"]
+    assert [x["id"] for x in short["OTHER"]["items"]] == ["o-bad"] and short["OTHER"]["deals"] == 1
+    page = json.loads((tmp_path / "stocks" / "OTHER.json").read_text())
+    assert len(page["items"]) == 3 and page["deals"] == [{"date": "2026-12-30"}]
+
+
 def _sources(feeds, nse_files):
     """Stand-ins for Google (by the stock's first term) and NSE (by file)."""
     calls = []
@@ -209,8 +472,12 @@ def test_collect_writes_the_week_and_never_repeats_a_headline(tmp_path):
     feeds = {
         "Cupid+Ltd": _feed(
             [
-                ("Cupid Ltd Drops 37.83% Over Two Sessions After F&O Debut", "Multibagg AI",
-                 "multibagg.ai", "Thu, 31 Dec 2026 06:01:15 GMT"),
+                ("Cupid Ltd Drops 37.83% Over Two Sessions After F&O Debut", "Mint",
+                 "livemint.com", "Thu, 31 Dec 2026 06:01:15 GMT"),
+                ("Cupid Ltd climbs Wednesday, outperforms competitors", "MarketWatch",
+                 "marketwatch.com", "Wed, 30 Dec 2026 11:00:00 GMT"),
+                ("Cupid Ltd Share Price: F&O में एंट्री के दिन ही 26% टूटा मल्टीबैगर शेयर", "Asianet",
+                 "asianetnews.com", "Wed, 30 Dec 2026 12:00:00 GMT"),
                 ("Cupid Share Price", "Upstox", "upstox.com", "Wed, 30 Dec 2026 16:09:48 GMT"),
                 ("Valentine's Day gifts: cupid's arrows", "Blog", "blog.example",
                  "Wed, 30 Dec 2026 10:00:00 GMT"),
@@ -235,7 +502,11 @@ def test_collect_writes_the_week_and_never_repeats_a_headline(tmp_path):
     assert [it["t"] for it in cupid["items"]] == [
         "Cupid Ltd Drops 37.83% Over Two Sessions After F&O Debut"
     ]
-    assert cupid["items"][0]["serious"] and cupid["counts"] == {"good": 0, "bad": 1, "serious": 1}
+    assert cupid["items"][0]["serious"] and cupid["counts"] == {
+        "good": 0,
+        "bad": 1,
+        "serious": 1,
+    }
     assert cupid["roundups"] == 1 and cupid["held_by"] == ["momentum", "ml"]
     assert cupid["deals"][0]["client"] == "SOME FUND LTD" and cupid["fo"] is True
     assert latest["stocks"]["LT"]["items"][0]["ev"] == "order"
@@ -243,8 +514,19 @@ def test_collect_writes_the_week_and_never_repeats_a_headline(tmp_path):
     assert latest["stocks"]["DIVISLAB"]["deals"][0]["kind"] == "block"
     assert len(latest["new"]) == 3  # the Cupid headline, its roundup and the L&T order
     assert latest["sources"]["bulk"] == "ok" and latest["tagger"] == "rules"
+    # the file every page loads is short: counts for all, stories only for holdings and serious news
     on_disk = json.loads((wide / "news" / "latest.json").read_text())
     assert on_disk["stocks"]["CUPID"]["items"][0]["id"] == cupid["items"][0]["id"]
+    assert on_disk["stocks"]["CUPID"]["deals"] == 1 and on_disk["stocks"]["LT"]["count"] == 1
+    assert on_disk["run_at"] == "2026-12-31T13:45:00Z" and on_disk["added"] == 3
+    page = json.loads((wide / "news" / "stocks" / "LT.json").read_text())
+    assert page["symbol"] == "LT" and page["items"][0]["ev"] == "order"
+    assert page["items"][0]["n"] == 1 and page["run_at"] == "2026-12-31T13:45:00Z"
+    assert (
+        json.loads((wide / "news" / "stocks" / "CUPID.json").read_text())["deals"][0]["side"]
+        == "sell"
+    )
+    (wide / "news" / "stocks" / "GONE.json").write_text("{}")  # a stock no longer shown
     with open(wide / "news" / "archive" / "2026-12.csv", newline="") as f:
         archive = list(csv.DictReader(f))
     assert len(archive) == 3 and {r["first_seen"] for r in archive} == {"2026-12-31T13:45:00Z"}
@@ -261,6 +543,7 @@ def test_collect_writes_the_week_and_never_repeats_a_headline(tmp_path):
     assert len(latest["stocks"]["CUPID"]["deals"]) == 1  # the same deal is kept once
     with open(wide / "news" / "archive" / "2027-01.csv", newline="") as f:
         assert [r["symbol"] for r in csv.DictReader(f)] == ["TRENT"]
+    assert not (wide / "news" / "stocks" / "GONE.json").exists()
     with open(wide / "news" / "archive" / "2026-12.csv", newline="") as f:
         assert len(list(csv.DictReader(f))) == 3  # never rewritten
 
@@ -279,7 +562,12 @@ def test_collect_stops_on_time_and_reports_what_failed(tmp_path):
         tmp_path, now=now, google=lambda u: None, nse=lambda u: None, use_claude=False
     )
     g = latest["sources"]["google_news"]
-    assert g["searched"] == 0 and sorted(g["failed"]) == ["CUPID", "DIVISLAB", "LT", "TRENT"]
+    assert g["searched"] == 0 and sorted(g["failed"]) == [
+        "CUPID",
+        "DIVISLAB",
+        "LT",
+        "TRENT",
+    ]
     latest = news.collect(tmp_path, now=now, google=lambda u: _feed([]), nse=lambda u: None,
                           use_claude=False, max_minutes=1e-9)  # fmt: skip
     assert latest["sources"]["google_news"]["not_reached"]
@@ -327,7 +615,13 @@ def test_claude_tags_replace_the_rules_and_a_refusal_keeps_them(tmp_path):
 
     def answer(lines):
         return [
-            {"id": i, "about": True, "event": "price", "direction": "neutral", "serious": False}
+            {
+                "id": i,
+                "about": True,
+                "event": "price",
+                "direction": "neutral",
+                "serious": False,
+            }
             for i, _ in enumerate(lines)
         ]
 
@@ -355,7 +649,7 @@ def test_claude_tags_replace_the_rules_and_a_refusal_keeps_them(tmp_path):
     assert latest["tagger"] == "rules" and "refusal" in latest["claude"]["problems"][0]
 
 
-def _news_file(wide, run_at, serious=True, new=True, held=("momentum",)):
+def _news_file(wide, run_at, serious=True, new=True, held=("momentum",), story=True):
     item = {
         "id": "abc123",
         "t": "Cupid shares hit 20% lower circuit",
@@ -367,7 +661,9 @@ def _news_file(wide, run_at, serious=True, new=True, held=("momentum",)):
         "serious": serious,
         "by": "rules",
     }
-    entry = {"items": [item], "counts": {}, "roundups": 0, "deals": [], "count": 1}
+    if story:
+        item.update({"n": 3, "last": "2026-12-31T09:00:00Z", "fresh": serious and new})
+    entry = {"items": [item], "counts": {}, "roundups": 0, "deals": [], "count": 3}
     if held:
         entry["held_by"] = list(held)
     body = {
@@ -389,12 +685,17 @@ def test_news_alert_names_new_serious_headlines_on_holdings_once(tmp_path):
     m = alerts.news_message(data, "https://x.github.io/r/", now=now)
     assert m.startswith("News: serious headlines on paper holdings")
     assert "CUPID (momentum and ML paper accounts): Cupid shares hit 20% lower circuit" in m
-    assert "(Mint, 31 Dec 2026)" in m and m.endswith("https://x.github.io/r/#paper/CUPID")
+    assert "(Mint, 31 Dec 2026, 3 reports)" in m and m.endswith(
+        "https://x.github.io/r/#paper/CUPID"
+    )
     # not again from an old file, nor for a headline seen before, a mild one or a stock not held
     assert alerts.news_message(data, now=now + timedelta(hours=7)) is None
     for kw in ({"new": False}, {"serious": False}, {"held": ()}):
         _news_file(wide, "2026-12-31T13:45:00Z", **kw)
         assert alerts.news_message(alerts.read_live(tmp_path), now=now) is None
+    # a file of single headlines (no stories) still works
+    _news_file(wide, "2026-12-31T13:45:00Z", story=False)
+    assert "(Mint, 31 Dec 2026)" in alerts.news_message(alerts.read_live(tmp_path), now=now)
     # a broken news file does not stop the other alerts
     (wide / "news" / "latest.json").write_text("{not json")
     assert alerts.read_live(tmp_path)["news"] == {}

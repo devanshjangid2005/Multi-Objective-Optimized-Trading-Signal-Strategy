@@ -26,6 +26,10 @@ jobs:
           git worktree add --detach live FETCH_HEAD
       - name: News on the stocks
         run: python -m nifty_strategy.wide.news --out live --max-minutes 18
+      - name: Sizes
+        run: |
+          du -sh live/wide/news/* && ls live/wide/news/stocks | wc -l
+          python -c "import json; d=json.load(open('live/wide/news/latest.json')); print({k: d[k] for k in ('added', 'searched_days', 'sources')})"
       - name: Alerts, printed only
         run: python -m nifty_strategy.alerts --live live --dry-run --news success
       - uses: actions/upload-artifact@v4

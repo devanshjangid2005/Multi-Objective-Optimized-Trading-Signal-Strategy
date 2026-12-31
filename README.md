@@ -662,7 +662,10 @@ Every weekday evening the daily job also gathers the news on the stocks the dash
 * **Google News**, one search per stock for its name and the short names headlines use (L&T,
   HUL, Zomato for Eternal), in Indian English news, keeping the headlines that name it. Other
   companies with similar names are kept apart: L&T Finance's headlines are not L&T's, nor SBI
-  Life's the State Bank of India's. Quote pages and live blogs are left out;
+  Life's the State Bank of India's, nor City Union Bank's Union Bank of India's. Left out too:
+  quote and price pages, live blogs, videos, job notices, pages written by machine from the
+  day's prices, old pages under new dates, sites abroad (where Union Bank or PNB is another
+  bank) and headlines not in English;
 * **NSE's bulk and block deals** of the day in those stocks (`bulk.csv` and `block.csv`);
 * **NSE's list of stocks with futures and options** (`fo_mktlots.csv`), to catch a stock joining
   or leaving it.
@@ -672,18 +675,27 @@ agency's call, a regulator, a court, management, a pledge, a fund-raise, a divid
 a price move), which way it cuts (good, bad or neutral), and whether it is **serious**: bad news of
 the kinds that have hit stocks hard, such as fraud, a default, a raid or a regulator's order, a
 promoter's pledge, a top executive or the auditor leaving, a lower circuit or a fall of 10% or
-more. Headlines that list several stocks count as market roundups. Word rules do the tagging. With
-an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
-fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
-and the word rules stay for the rest and for any it cannot tag.
+more in a day. A fraud on a bank's customers, a cyber attack or a case against an employee is bad
+news, not serious. Headlines that list several stocks count as market roundups. Word rules do the
+tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort,
+with Anthropic's fallback models if it declines; up to 800 headlines a day) reads each day's new
+headlines instead, and the word rules stay for the rest and for any it cannot tag.
 
-The dashboard shows each stock's week of headlines, deals and F&O status on its page, and the
-paper tab lists the holdings in the news, serious and bad news first. A serious headline on a stock
-a paper account holds is sent as an [alert](#alerts) the first time it is found. On the daily
-branch, `wide/news/latest.json` holds the past week, and every headline also goes into a monthly
-file, `wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, never
-rewritten: a record a later test can use without hindsight. Bulk and block deals are kept the same
-way in `wide/news/deals/`.
+A story is often told many times over: Cupid's fall on its first day of futures and options drew
+31 reports in a day. The headlines that tell one story are grouped (they came within two days of
+each other and share its telling words, or report the stock's move on the same day), so each
+story shows once, with how many reports told it, and the counts of good, bad and serious news
+count stories.
+
+The dashboard shows each stock's week of stories, deals and F&O status on its page, and the paper
+tab lists the holdings in the news, serious and bad news first. A story on a stock a paper account
+holds is sent as an [alert](#alerts) on the day it turns serious, once. On the daily branch,
+`wide/news/latest.json` has the past week in short (each stock's counts and F&O status, its
+serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
+week in full, which its page loads when it opens. Every headline also goes into a monthly file,
+`wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, never rewritten: a
+record a later test can use without hindsight. Bulk and block deals are kept the same way in
+`wide/news/deals/`.
 
 **The strategies do not trade on news.** Most of what headlines say is in the price within a day
 or two, and what research finds left after that is small and, for the broad sentiment of
@@ -693,8 +705,9 @@ years first, written down before each test, like every idea above.
 To run it on your own results (after `python -m nifty_strategy.wide`):
 
 ```bash
-python -m nifty_strategy.wide.news --out live            # about 7 minutes for 200 stocks
-ANTHROPIC_API_KEY=... python -m nifty_strategy.wide.news  # with Claude's tags
+python -m nifty_strategy.wide.news --out live            # about 10 minutes for 200 stocks
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+python -m nifty_strategy.wide.news --out live --claude   # with Claude's tags
 ```
 
 ## Dashboard
@@ -797,7 +810,7 @@ After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/
 | **Trades at today's open** | The day the paper account trades, with the prices it got |
 | **A fall** | The paper account is 10% below its high, then 15%, 20% and so on |
 | **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
-| **Serious news** | A serious headline on a stock a paper account holds, the first time the news step finds it (see [News on the stocks](#news-on-the-stocks)) |
+| **Serious news** | A story on a stock a paper account holds, on the day it turns serious, once (see [News on the stocks](#news-on-the-stocks)) |
 | **A failure** | Any step of the run failed, with a link to it |
 
 The machine-learned ranking's paper orders and trades come in messages of their own, and the
@@ -852,7 +865,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 163 tests, under a minute
+python -m pytest                    # 218 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -913,7 +926,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    163 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    218 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

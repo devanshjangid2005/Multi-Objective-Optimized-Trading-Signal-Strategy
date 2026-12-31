@@ -8,7 +8,9 @@ ranking and the paper accounts do not trade on it.
 Sources:
 
 * Google News: one search per stock for its name and usual short names in
-  Indian English news (``TERMS``), keeping the headlines that name it;
+  Indian English news (``TERMS``), keeping the headlines that name it (not
+  another company of the same name, a quote or price page, a video, an old
+  page under a new date or a site abroad);
 * NSE's bulk and block deals of the last trading day (content/equities/
   bulk.csv and block.csv on nsearchives.nseindia.com);
 * NSE's list of stocks with futures and options (content/fo/fo_mktlots.csv):
@@ -19,16 +21,21 @@ regulator, a court, management, a pledge, a fund-raise, a dividend or split,
 F&O, a price move, or other), a direction (good, bad or neutral), and a
 "serious" mark for bad news of the kinds that have hit stocks hard: fraud, a
 default or insolvency, a raid or a regulator's order, a pledge, a top
-executive or auditor leaving, a lower circuit or a fall of 10% or more.
-Headlines that list many stocks (market roundups) are kept, as mentions.
-Word rules tag every headline; with ANTHROPIC_API_KEY set, Claude reads the
-new ones instead (``CLAUDE_MODEL``), and the rules stay for the rest.
+executive or auditor leaving, a lower circuit or a fall of 10% or more in a
+day (a fraud on a bank's customers, a cyber attack or a case against an
+employee is bad news, not serious). Headlines that list many stocks (market
+roundups) are kept, as mentions. Word rules tag every headline; with
+ANTHROPIC_API_KEY set, Claude reads the new ones instead (``CLAUDE_MODEL``),
+and the rules stay for the rest. The headlines that tell one story are
+grouped (``stories``), so a story shows once with how many reports told it.
 
 Writes OUT/wide/news/:
 
-* ``latest.json``: the past week for each stock (its latest headlines,
-  deals and F&O changes, and how many roundups named it), for the dashboard
-  and the alerts, with what this run added;
+* ``latest.json``: the past week in short, for the dashboard and the alerts:
+  for each stock its counts, F&O status and serious stories (a holding's
+  first stories too), with what this run added;
+* ``stocks/SYMBOL.json``: a stock's past week, for its page: its latest
+  stories, its bulk and block deals and its F&O changes;
 * ``archive/YYYY-MM.csv``: every headline the first time it was seen, with
   its tags, never rewritten, so a forward test can use it later;
 * ``deals/YYYY-MM.csv``: the bulk and block deals in those stocks;
@@ -49,7 +56,7 @@ import re
 import sys
 import time
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
@@ -71,7 +78,8 @@ BROWSER = (
     "Chrome/131.0 Safari/537.36"
 )
 WEEK = 7  # days of news in latest.json
-SHOWN_PER_STOCK = 15  # headlines about a stock in latest.json (roundups are counted)
+SHOWN_PER_STOCK = 10  # stories about a stock on its page (roundups are counted)
+TOP_FOR_HELD = 3  # a holding's first stories in latest.json (with every serious one)
 SEEN_DAYS = 14  # a headline seen this recently is not new
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
@@ -124,14 +132,26 @@ TERMS = {
     "CGPOWER": ["CG Power"],
     "CHENNPETRO": ["Chennai Petroleum", "CPCL"],
     "CHOLAFIN": ["Cholamandalam Investment", "Cholamandalam Finance", "Chola Finance"],
-    "CUPID": ["Cupid Ltd", "Cupid Limited", "Cupid shares", "Cupid share", "Cupid stock"],
+    "CUPID": [
+        "Cupid Ltd",
+        "Cupid Limited",
+        "Cupid shares",
+        "Cupid share",
+        "Cupid stock",
+    ],
     "DIVISLAB": ["Divi's Laboratories", "Divi's Labs", "Divi's Lab", "Divis Lab"],
     "DIXON": ["Dixon Technologies", "Dixon Tech"],
     "DMART": ["Avenue Supermarts", "DMart", "D-Mart"],
     "DRREDDY": ["Dr Reddy's", "Dr. Reddy's", "Dr Reddys"],
     "EICHERMOT": ["Eicher Motors", "Royal Enfield"],
     "ENRIN": ["Siemens Energy India"],
-    "ETERNAL": ["Eternal Ltd", "Eternal Limited", "Eternal shares", "Eternal share", "Zomato"],
+    "ETERNAL": [
+        "Eternal Ltd",
+        "Eternal Limited",
+        "Eternal shares",
+        "Eternal share",
+        "Zomato",
+    ],
     "FORTIS": ["Fortis Healthcare"],
     "GLENMARK": ["Glenmark"],
     "GMRAIRPORT": ["GMR Airports", "GMR Airport", "GMR Infra"],
@@ -162,7 +182,15 @@ TERMS = {
     "KOTAKBANK": ["Kotak Mahindra Bank", "Kotak Bank"],
     "LICHSGFIN": ["LIC Housing"],
     "LICI": ["Life Insurance Corporation", "LIC shares", "LIC share", "LIC stock"],
-    "LODHA": ["Lodha", "Macrotech Developers"],
+    "LODHA": [
+        "Lodha Developers",
+        "Macrotech Developers",
+        "Macrotech",
+        "Lodha Group",
+        "Lodha shares",
+        "Lodha share",
+        "Lodha stock",
+    ],
     "LT": ["Larsen & Toubro", "Larsen and Toubro", "L&T"],
     "LTM": ["LTIMindtree", "LTI Mindtree", "LTM Ltd", "LTM shares"],
     "M&M": ["Mahindra & Mahindra", "Mahindra and Mahindra", "M&M"],
@@ -175,7 +203,11 @@ TERMS = {
     "MOTHERSON": ["Samvardhana Motherson", "Motherson"],
     "MRPL": ["Mangalore Refinery", "MRPL"],
     "MTARTECH": ["MTAR"],
-    "NAM-INDIA": ["Nippon Life India Asset", "Nippon Life India AMC", "Nippon Life AMC"],
+    "NAM-INDIA": [
+        "Nippon Life India Asset",
+        "Nippon Life India AMC",
+        "Nippon Life AMC",
+    ],
     "NATIONALUM": ["National Aluminium", "Nalco", "NALCO"],
     "NAUKRI": ["Info Edge", "Naukri"],
     "NETWEB": ["Netweb"],
@@ -189,12 +221,23 @@ TERMS = {
     "PIDILITIND": ["Pidilite"],
     "PNB": ["Punjab National Bank", "PNB"],
     "POLICYBZR": ["PB Fintech", "Policybazaar"],
-    "POWERGRID": ["Power Grid Corporation", "Power Grid Corp", "Powergrid", "Power Grid shares"],
+    "POWERGRID": [
+        "Power Grid Corporation",
+        "Power Grid Corp",
+        "Powergrid",
+        "Power Grid shares",
+    ],
     "POWERINDIA": ["Hitachi Energy India"],
     "RADICO": ["Radico Khaitan", "Radico"],
     "RATNAVEER": ["Ratnaveer"],
     "RECLTD": ["REC Ltd", "REC Limited", "REC shares", "REC share"],
-    "RELIANCE": ["Reliance Industries", "RIL", "Reliance Jio", "Jio Platforms", "Reliance Retail"],
+    "RELIANCE": [
+        "Reliance Industries",
+        "RIL",
+        "Reliance Jio",
+        "Jio Platforms",
+        "Reliance Retail",
+    ],
     "RRKABEL": ["RR Kabel", "R R Kabel"],
     "SAIL": ["Steel Authority of India", "SAIL"],
     "SBILIFE": ["SBI Life"],
@@ -214,7 +257,14 @@ TERMS = {
     "TMCV": ["Tata Motors", "TMCV"],
     "TMPV": ["Tata Motors Passenger Vehicles", "Tata Motors PV", "TMPV"],
     "TORNTPHARM": ["Torrent Pharma"],
-    "TRENT": ["Trent Ltd", "Trent Limited", "Trent shares", "Trent share", "Trent stock", "Zudio"],
+    "TRENT": [
+        "Trent Ltd",
+        "Trent Limited",
+        "Trent shares",
+        "Trent share",
+        "Trent stock",
+        "Zudio",
+    ],
     "UJJIVANSFB": ["Ujjivan"],
     "ULTRACEMCO": ["UltraTech"],
     "UNIONBANK": ["Union Bank of India", "Union Bank"],
@@ -249,7 +299,7 @@ NOT = {
     "MOTHERSON": ["Motherson Sumi Wiring", "Motherson Wiring"],
     "NMDC": ["NMDC Steel"],
     "NTPC": ["NTPC Green"],
-    "PNB": ["PNB Housing", "PNB Gilts", "PNB MetLife"],
+    "PNB": ["PNB Housing", "PNB Gilts", "PNB MetLife", "PNB banka"],
     "SBIN": [
         "SBI Life",
         "SBI Card",
@@ -261,9 +311,158 @@ NOT = {
     ],
     "SUNPHARMA": ["Sun Pharma Advanced"],
     "TMCV": ["Tata Motors Passenger", "Tata Motors PV"],
+    "UNIONBANK": ["City Union Bank"],
+    "VEDL": [
+        "Vedanta Aluminium",
+        "Vedanta Aluminum",
+        "Vedanta Oil & Gas",
+        "Vedanta Oil and Gas",
+        "Vedanta Oil",
+        "Vedanta Power",
+        "Vedanta Iron",
+        "Vedanta Steel",
+    ],
     "WAAREEENER": ["Waaree Renewable", "Waaree RTL"],
     "ZYDUSLIFE": ["Zydus Wellness"],
 }
+
+# Headlines about another company or thing of the same name: skipped whole.
+ELSEWHERE = {
+    "HAL": ["HALO Technologies", "Halliburton"],
+    # ITC in GST news is the input tax credit
+    "ITC": [
+        "input tax credit",
+        "GSTAT",
+        "GSTR",
+        "GST ITC",
+        "Rule 37A",
+        "claim ITC",
+        "claiming ITC",
+        "reclaiming ITC",
+        "losing ITC",
+        "ITC claim",
+        "ITC reversal",
+        "reverse ITC",
+        "ITC refund",
+        "ITC mismatch",
+        "ITC relief",
+        "ITC denial",
+        "deny ITC",
+        "denied ITC",
+        "avail ITC",
+        "availing ITC",
+        "eligible ITC",
+        "ineligible ITC",
+        "blocked ITC",
+    ],
+    "MARICO": ["Marico Bangladesh"],
+    "NTPC": [
+        "RRB NTPC",
+        "NTPC UG",
+        "NTPC Graduate",
+        "NTPC CBT",
+        "NTPC Admit Card",
+        "NTPC Answer Key",
+        "NTPC Exam",
+        "NTPC Result",
+    ],
+    "PNB": ["Philippine National Bank", "Permodalan Nasional"],
+    "SAIL": ["SailPoint"],
+    "TRENT": ["Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent"],
+    "UNIONBANK": ["Union Bank of Nigeria", "EFCC", "Nigeria", "Naira", "Arik Air"],
+}
+
+# Terms that match only as written: "Indian Bank" but not "a major Indian bank".
+CASED = {"Indian Bank", "Union Bank"}
+
+# A ticker on another exchange ("NASDAQ:SAIL", "ASX:HAL") is not the NSE stock.
+FOREIGN_TICKER = re.compile(
+    r"\b(NASDAQ|NYSE|ASX|TSX|TSXV|LSE|LON|DSE|SGX|HKEX|HKG|TSE|TYO|KRX|NZX|JSE|OTC|OTCMKTS)\s*:"
+    r"\s*[A-Z0-9.-]+"
+)
+
+# Sources left out: videos and reposts, sites that put old pages under new dates, and sites
+# whose pages on Indian stocks are written by machine from the day's prices ("X climbs
+# Wednesday, outperforms competitors", "X Share Price Today: 5.08% Drop and Valuation View").
+SKIP_SITES = {
+    "youtube.com",
+    "youtu.be",
+    "m.youtube.com",
+    "linkedin.com",
+    "steady.page",
+    "scanx.trade",
+    "bfsi.eletsonline.com",
+    "multibagg.ai",
+    "marketsmojo.com",
+    "univest.in",
+    "marketwatch.com",
+    "news.jkn.co.kr",
+    "lsbr.uk",
+    "ad-hoc-news.de",
+    "fourweekmba.com",
+    "equitymaster.com",
+    "simplywall.st",
+    "stockinvest.us",
+}
+# Sites in these countries write about their own banks and firms of the same name
+# (Union Bank in Nigeria and Sri Lanka, PNB in the Philippines, Latvia and Malaysia).
+FOREIGN_TLDS = {
+    "pk",
+    "ng",
+    "lk",
+    "lv",
+    "ph",
+    "my",
+    "ca",
+    "au",
+    "jp",
+    "bd",
+    "np",
+    "za",
+    "ke",
+    "gh",
+    "nz",
+}
+
+
+def skip_site(site: str) -> bool:
+    site = (site or "").lower().split(":")[0]
+    return site in SKIP_SITES or site.rsplit(".", 1)[-1] in FOREIGN_TLDS
+
+
+_QUARTER = re.compile(r"\bQ([1-4])\s*FY\s*'?(\d{2}|\d{4})\b", re.I)
+_FY_RESULTS = re.compile(
+    r"\bFY\s*'?(\d{2})\b[^.]{0,30}\b(results?|net profit|profit|PAT|revenue|earnings)\b",
+    re.I,
+)
+_MONTH_QUARTER = re.compile(
+    r"\b(March|Mar|June|Jun|September|Sept|Sep|December|Dec)[- ]quarter\b", re.I
+)
+_QUARTER_END = {"mar": 3, "jun": 6, "sep": 9, "dec": 12}
+STALE_DAYS = 100  # results news this long after the quarter ended is an old story
+
+
+def stale(title: str, published: str) -> bool:
+    """News of a quarter's results long after it ended: a republished old
+    page ("Q1FY27 results" in December, "BHEL tanks on weak March quarter
+    earnings" in December)."""
+    try:
+        when = datetime.fromisoformat(published.replace("Z", "+00:00")).date()
+    except (AttributeError, ValueError):
+        return False
+    ends = []
+    for m in _QUARTER.finditer(title):
+        q, fy = int(m.group(1)), int(m.group(2)) % 100 + 2000
+        month = {1: 6, 2: 9, 3: 12, 4: 3}[q]
+        ends.append(date(fy - 1 if q < 4 else fy, month, 30 if month in (6, 9) else 31))
+    for m in _FY_RESULTS.finditer(title):
+        ends.append(date(int(m.group(1)) + 2000, 3, 31))
+    for m in _MONTH_QUARTER.finditer(title):
+        month = _QUARTER_END[m.group(1)[:3].lower()]
+        year = when.year if month <= when.month else when.year - 1
+        ends.append(date(year, month, 30 if month in (6, 9) else 31))
+    return bool(ends) and (when - max(ends)).days > STALE_DAYS
+
 
 _SUFFIX = re.compile(r"[\s,]*\b(limited|ltd\.?|co\.)\s*$", re.I)
 
@@ -296,9 +495,10 @@ def _quote_marks(text: str) -> str:
 
 
 def _pattern(term: str) -> re.Pattern:
-    """A term as a whole word or phrase; capitals only if written in capitals."""
+    """A term as a whole word or phrase; capitals only if written in capitals
+    (or listed in CASED)."""
     body = r"\s+".join(re.escape(part) for part in term.split())
-    flags = 0 if term.isupper() and len(term) <= 6 else re.I
+    flags = 0 if (term.isupper() and len(term) <= 6) or term in CASED else re.I
     return re.compile(rf"(?<![\w&]){body}(?![\w&])", flags)
 
 
@@ -316,9 +516,16 @@ class Matcher:
             for s in self.terms
             if s in NOT
         }
+        self.elsewhere = {
+            s: re.compile("|".join(re.escape(p) for p in ELSEWHERE[s]), re.I)
+            for s in self.terms
+            if s in ELSEWHERE
+        }
 
     def names(self, symbol: str, title: str) -> bool:
-        text = _quote_marks(title)
+        text = FOREIGN_TICKER.sub(" ", _quote_marks(title))
+        if symbol in self.elsewhere and self.elsewhere[symbol].search(text):
+            return False
         for other in self.nots.get(symbol, []):
             text = other.sub(" ", text)
         return any(p.search(text) for p in self.patterns.get(symbol, []))
@@ -475,7 +682,10 @@ EVENTS = [
         r"\b(QIP|qualified institutional|rights issue|fund ?rais\w*|raises? (Rs|₹|INR|\$)|NCDs?|"
         r"debentures?|preferential (issue|allotment)|warrants|OFS|offer for sale|IPO|stake sale)\b",
     ),
-    ("dividend", r"\b(dividends?|bonus|stock split|share split|record date|buy-?backs?|ex-date)\b"),
+    (
+        "dividend",
+        r"\b(dividends?|bonus|stock split|share split|record date|buy-?backs?|ex-date)\b",
+    ),
     (
         "deal",
         r"\b(acquir\w*|acquisition|merger|merges?|amalgamation|demerger|stake|joint venture|JV|"
@@ -506,15 +716,16 @@ _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|gained|rises?|rising|rose|"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
-    r"52-week high|upgrad\w*|beats?|strong|robust|wins?|won|bags?|bagged|secures?|secured|"
-    r"approv\w*|growth|grows|outperform\w*|overweight|bullish|top gainers?|doubles|expan\w*|"
-    r"record (profit|revenue|sales|order)\w*|multibagger)\b",
+    r"52-week highs?|record highs?|all-time highs?|upgrad\w*|beats?|strong|robust|wins?|won|"
+    r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
+    r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*)\b",
     re.I,
 )
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
     r"declin\w*|dips?|dipped|slid(e|es|ing)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
-    r"lower circuit|52-week low|all-time low|downgrad\w*|miss(es|ed)?|weak\w*|loss(es)?|"
+    r"lower circuit|52-week lows?|all-time lows?|downgrad\w*|miss(es|ed)?|weak\w*|loss(es)?|"
+    r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|bans?|banned|suspend\w*|halt\w*|warning|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
@@ -523,13 +734,59 @@ BAD = re.compile(
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*)\b",
     re.I,
 )
+# Serious: rare news that can sink a stock. A price fall counts from 10% (big_fall),
+# a resignation or an arrest only of the people at the top.
 SERIOUS = re.compile(
-    r"\b(fraud\w*|default\w*|insolven\w*|bankrupt\w*|NCLT|raid\w*|search operation|"
-    r"Enforcement Directorate|CBI|money laundering|arrest\w*|lower circuit|pledg\w*|"
-    r"resign\w*|steps? down|quits?|auditor|whistleblower|forensic|scam|irregularit\w*|"
-    r"show[- ]cause|import alert|warning letter|OAI|suspend\w*|delist\w*|winding up|"
-    r"SEBI (order|bars?|bans?|probe|action|penalty|interim)\w*|probe\w*|investigat\w*|"
-    r"crash\w*|plung\w*|plummet\w*)\b",
+    r"\b(fraud\w*|default(s|ed|ing)?|insolven\w*|bankrupt\w*|NCLT|raid(s|ed|ing)?|"
+    r"search operations?|Enforcement Directorate|CBI|money laundering|PMLA|lower circuits?|"
+    r"pledg\w*|whistle-?blower\w*|forensic|scam\w*|irregularit\w*|show[- ]cause|import alert|"
+    r"warning letter|OAI|delist\w*|winding up|going concern|"
+    r"SEBI (order|bars?|bans?|probe|action|penalty|interim|restrains?|impounds?)\w*|"
+    r"trading (suspended|suspension)|suspen\w* (of )?(trading|licen[cs]es?|operations|"
+    r"production|manufacturing|plants?))\b",
+    re.I,
+)
+TOP = re.compile(
+    r"\b((?-i:CEOs?|CFOs?|COOs?|MDs?)|managing director|chairman|chairperson|chief executive|"
+    r"chief financial officer|finance chiefs?|auditors?|founders?|co-founders?|promoters?|"
+    r"whole-time director|executive director|independent directors?|board members?)\b",
+    re.I,
+)
+EXIT = re.compile(
+    r"\b(resign\w*|steps? down|stepping down|stepped down|quits?|quitting|exits?|exited|"
+    r"sacked|fired|ousted|removed|leaves|to leave|departure)\b",
+    re.I,
+)
+ARREST = re.compile(r"\barrest\w*", re.I)
+AUDITOR_FLAGS = re.compile(
+    r"\bauditors?\b.{0,40}\b(flag\w*|qualifi\w*|concerns?|red flags?|adverse|disclaimer)",
+    re.I,
+)
+# Frauds on a bank's customers, cyber attacks and their arrests: bad news, not serious.
+NOT_SERIOUS = re.compile(
+    r"\b(cyber|card|credit card|debit card|online|UPI|digital|phishing|KYC|OTP|SIM[- ]swap|"
+    r"loan app|job|jobs|investment|share market|stock market|trading|insurance|courier|parcel|"
+    r"customer|customers'?|FD|deposit|e-?commerce|refund|ATM|lottery)[- ]?(fraud\w*|scam\w*|"
+    r"heist|cheat\w*|racket|crime)|\bfraudsters?\b|\bfraud alerts?\b|\bcyber[- ]?(attacks?|"
+    r"heist|incidents?|security|crime|breach)\w*|\bmule accounts?\b|\bhack(ers?|ed|ing)?\b",
+    re.I,
+)
+# Cyber attacks and frauds by hackers: bad for a bank, but small next to it.
+CYBER = re.compile(
+    r"\b(cyber\w*|hack\w*|phishing|OTP|UPI|malware|ransomware|data breach|multi-factor|MFA|"
+    r"online banking|internet banking|mobile banking|digital banking|mule accounts?)\b",
+    re.I,
+)
+# A raid, an arrest or a fraud of an employee, not of the people at the top.
+STAFF = re.compile(
+    r"\b(officials?|officers?|employees?|ex-employees?|staff(ers?)?|ex-staffers?|managers?|GMs?|"
+    r"general managers?|clerks?|cashiers?|agents?|delivery (executive|partner|agent|boy)s?|"
+    r"disproportionate assets)\b",
+    re.I,
+)
+# old cases the papers keep coming back to
+OLD_CASES = re.compile(
+    r"\b(Nirav Modi|Nirav|Mehul Choksi|Choksi|Purvi Modi|Vijay Mallya|Mallya|PNB (fraud|scam))\b",
     re.I,
 )
 ED = re.compile(r"\bED\b")  # the Enforcement Directorate, in capitals only
@@ -541,12 +798,26 @@ PLEDGE_OFF = re.compile(
 # a fall in profit or sales is not a fall in the share price
 NOT_PRICE = re.compile(
     r"\b(profit|revenue|sales|margin|EBITDA|PAT|income|earnings|volumes?|output|production|"
-    r"orders?|deliveries|dispatches|loans?|deposits?|NII|AUM)\b",
+    r"orders?|deliveries|dispatches|loans?|deposits?|NII|AUM|machines|terminals|users|"
+    r"subscribers|downloads|exports|imports|shipments|traffic|demand|bookings|registrations|"
+    r"footfalls?|market share|NPAs?|GNPA|bad loans|arrivals|tariffs?|fares?|emissions|staff|"
+    r"jobs|headcount|(?<!share )(?<!stock )prices?|rates?|yields?)\b",
     re.I,
 )
+# "crashes 20%", "down nearly 12.5 per cent", "sink another 20%": only filler words
+# between the fall and the number
 _FALL = re.compile(
     r"\b(fall|fell|drop|crash|plung|tank|slump|slid|tumbl|sink|sank|declin|lose|lost|shed|"
-    r"down|cracks?|plummet|erod|wipe)\w*\b[^.%]{0,30}?(\d+(\.\d+)?)\s*(%|per ?cent)",
+    r"down|cracks?|plummet|erod|wipe|nosediv)\w*"
+    r"((?:\s+(?:by|over|nearly|almost|about|around|up to|upto|more than|as much as|another|"
+    r"sharply|further|steeply|close to|roughly|a|an|whopping|massive))*)"
+    r"\s+(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)",
+    re.I,
+)
+# a fall over months, from a peak or this year is not the day's news
+_OVER_TIME = re.compile(
+    r"^\s*(in|over|since|from|this|so far|YTD|during)\b.{0,25}?\b(months?|years?|quarters?|"
+    r"YTD|peaks?|highs?|record|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)",
     re.I,
 )
 # headlines that list stocks, whatever they name
@@ -555,17 +826,55 @@ ROUNDUP = re.compile(
     r"top (gainers|losers)|(market|share market|stock market) (live|today|wrap|highlights|"
     r"update)|closing bell|opening bell|trade setup|stock picks|stocks? (for|to) (today|"
     r"tomorrow)|week ahead|pre-market|premarket|big movers|movers and shakers|\d+ stocks|"
-    r"these stocks|stocks like|market outlook|live updates|live blog)\b",
+    r"these stocks|stocks like|market outlook|live updates|live blog|\w+ stocks today|"
+    r"brokerage (calls|picks|radar)|calls today|stock recommendations|full list|trade spotlight|"
+    r"how (should you|to) trade|"
+    r"\d+ \w+ stocks|\d+ (multibaggers|picks|counters|shares to)|these \d+|"
+    r"stocks (fall|rise|crash|rally|surge|tank|jump|gain|drop|declin|slump|plung|soar|tumbl|"
+    r"sink|crack)\w* (up to|upto|as much as))\b",
     re.I,
 )
 # phrases that make a headline naming two stocks a roundup
 LISTS = re.compile(
-    r"\b(Sensex|Nifty|midcap|smallcap|Dalal Street|F&O ban|ban list|midday|mid-day)\b", re.I
+    r"\b(Sensex|Nifty|midcap|smallcap|Dalal Street|F&O ban|ban list|midday|mid-day)\b",
+    re.I,
 )
 # a quote page or a live blog, not news: "Cupid Share Price", "... Share Price Today - NSE/BSE"
 QUOTE_PAGE = re.compile(
     r"\b(share|stock)\s+price(\s+(today|live|chart|history|nse|bse|target))*\s*(\||-|,|$)|"
-    r"\b(share|stock) price (today )?live\b",
+    r"\b(share|stock) price (today )?live\b|\b(share|stock)( price)? (forecast|prediction)s?\b|"
+    r"\bstock analysis\s*$|^compare\b|^\W*(\S+\s+){0,5}(ltd\.?|limited)\W*$|"
+    r"\b(live price quote|price quote|option chain|live NSE|interactive stock chart)\b",
+    re.I,
+)
+# Not news about the company: a vehicle's price pages ("Bullet 350 price in Indore - December
+# 2026 on road price"), used cars for sale, job and exam notices, insiders' trading windows
+# and ESOP allotments.
+NOT_NEWS = re.compile(
+    r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\bimages \(\d{4}\)|"
+    r"\bprice, (mileage|specs|features)\b|"
+    r"\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+(\s*[-|(]|\s*$)|"
+    r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
+    r"\bapply online\b|\badmit card\b|\banswer key\b|\bsarkari\b|\btrading window\b|"
+    r"\b(under|of) ESOPs?\b|\bESOP (allotment|scheme)s?\b",
+    re.I,
+)
+_LETTERS = re.compile(r"[^\W\d_]")
+
+
+def english(title: str) -> bool:
+    """Mostly in Latin letters: the word rules read English only."""
+    letters = _LETTERS.findall(title)
+    return not letters or sum(c.isascii() for c in letters) >= 0.8 * len(letters)
+
+
+# the market's move beside the stock's ("rises despite market fall", "bucking broader
+# market decline") says nothing about the stock
+MARKET_MOVE = re.compile(
+    r"\b(despite|amid|as|bucking|defying|in|on|with)\s+(a\s+|the\s+)?(weak\s+|broad(er)?\s+|"
+    r"overall\s+)?(markets?|Sensex|Nifty|indices|benchmarks?|Dalal Street|D-Street)\s+(\w+\s+)?"
+    r"(falls?|fell|drops?|declines?|weakness|sell-?off|crash\w*|rout|slump\w*|rall\w*|gains?|"
+    r"rises?|surg\w*)\b",
     re.I,
 )
 
@@ -580,14 +889,46 @@ def _event_search(rx: re.Pattern, title: str) -> bool:
 
 
 def big_fall(title: str) -> bool:
-    """A fall of 10% or more in the share price ("crashes 20%", "down 12.5
-    per cent"), not in profit or sales ("profit falls 30%")."""
+    """A fall of 10% or more in the share price on the day ("crashes 20%",
+    "down 12.5 per cent"), not in profit or sales ("profit falls 30%"), not
+    over months ("down 38% in 3 months") and not a range over a group of
+    stocks ("jewellery stocks fall up to 10%")."""
     for m in _FALL.finditer(title):
-        if float(m.group(2)) >= 10 and not NOT_PRICE.search(
-            title[max(0, m.start() - 40) : m.start()]
-        ):
-            return True
+        if float(m.group(3)) < 10:
+            continue
+        before = title[max(0, m.start() - 40) : m.start()]
+        if NOT_PRICE.search(before) or _OVER_TIME.search(title[m.end() :]):
+            continue
+        if re.search(r"up ?to", m.group(2), re.I) and re.search(r"\bstocks\b|,", before, re.I):
+            continue
+        return True
     return False
+
+
+def serious_news(title: str) -> bool:
+    """Words of serious news, once frauds on customers and cyber attacks are
+    taken out (bad for a bank, but not what sinks it)."""
+    if OLD_CASES.search(title):
+        return False
+    top = bool(TOP.search(title))
+    text = NOT_SERIOUS.sub(" ", title)
+    if CYBER.search(title) or (STAFF.search(title) and not top):
+        # the case is the hackers' or an employee's: its fraud, raid or arrest is not serious
+        text = re.sub(
+            r"\b(fraud\w*|scam\w*|raid(s|ed|ing)?|search operations?|CBI|money laundering|PMLA|"
+            r"Enforcement Directorate|forensic|irregularit\w*)\b",
+            " ",
+            text,
+            flags=re.I,
+        )
+        text = ED.sub(" ", text)
+    return (
+        bool(SERIOUS.search(text))
+        or bool(ED.search(text))
+        or (top and bool(EXIT.search(text) or ARREST.search(text)))
+        or bool(AUDITOR_FLAGS.search(text))
+        or big_fall(text)
+    )
 
 
 def rule_tags(title: str, named: int = 1) -> dict:
@@ -600,13 +941,12 @@ def rule_tags(title: str, named: int = 1) -> dict:
     if event == "pledge" and PLEDGE_OFF.search(title):
         score = 1  # promoters releasing pledged shares
     else:
-        score = len(GOOD.findall(title)) - len(BAD.findall(title))
+        own = MARKET_MOVE.sub(" ", title)
+        score = len(GOOD.findall(own)) - len(BAD.findall(own))
+        if big_fall(own) or re.search(r"\blower circuit", own, re.I):
+            score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"
-    serious = (
-        not roundup
-        and direction == "bad"
-        and (bool(SERIOUS.search(title)) or bool(ED.search(title)) or big_fall(title))
-    )
+    serious = not roundup and direction == "bad" and serious_news(title)
     return {
         "event": "roundup" if roundup else event,
         "direction": direction,
@@ -692,8 +1032,10 @@ def claude_tags(items: list[dict], names: dict[str, str], client=None) -> tuple[
     if not items:
         return 0, []
     if client is None:
-        import anthropic
-
+        try:
+            import anthropic
+        except ImportError:
+            return 0, ["the anthropic package is not installed (pip install -r requirements.txt)"]
         client = anthropic.Anthropic(max_retries=4)
     done, problems = 0, []
     for start in range(0, len(items), CLAUDE_BATCH):
@@ -989,7 +1331,14 @@ def collect(
         if len(searched) % 25 == 0:
             log.info("searched %d of %d stocks", len(searched), len(names))
         for it in feed:
-            if QUOTE_PAGE.search(it["title"]) or not match.names(symbol, it["title"]):
+            if (
+                QUOTE_PAGE.search(it["title"])
+                or NOT_NEWS.search(it["title"])
+                or not english(it["title"])
+                or skip_site(it["site"])
+                or stale(it["title"], it["published"])
+                or not match.names(symbol, it["title"])
+            ):
                 continue
             key = item_id(symbol, it["title"], it["source"])
             if key in seen:
@@ -1078,6 +1427,7 @@ def collect(
         held(wide),
         now,
         fo_since=_fo_entries(folder, None, "")[1],
+        new={it["id"] for it in new},
     )
     latest.update(
         {
@@ -1096,10 +1446,152 @@ def collect(
             },
         }
     )
-    (folder / "latest.json").write_text(
-        json.dumps(latest, ensure_ascii=False, separators=(",", ":"))
-    )
+    write_week(folder, latest)
     return latest
+
+
+# Words that say nothing about which story a headline tells.
+_STORY_STOP = frozenset(
+    """a an the and or of to in on at for from by with as is are was were be been being has have
+    had it its it's this that these those after amid over under into about than then up down out
+    off new more most less why what how who whom when where which will may can could should would
+    must says said say report reports reported reporting news today now live update updates check
+    here know details key all top big just still also another first second third one two three
+    four five six seven eight nine ten share shares stock stocks price prices market markets rs inr
+    crore crores cr lakh lakhs bn mn billion million thousand per cent percent pc ltd limited company
+    companies co corp group india indian nse bse sensex nifty trade trades trading traded session
+    sessions day days week weeks month months year years quarter high low higher lower record
+    hits hit rises rise rising rose falls fall falling fell gains gain gained jumps jump jumped
+    surges surge surged plunges plunge plunged crashes crash crashed tanks tank tanked drops drop
+    dropped slips slip slipped declines decline declined rally rallies rallied soars soar soared
+    climbs climb climbed sinks sink sank slumps slump slumped tumbles tumble tumbled buy sell hold
+    target targets analyst analysts brokerage brokerages investors investor investing invest
+    outlook sees see view views upside downside rating ratings bullish bearish should you your
+    behind explained reason reasons things need levels technical chart charts momentum valuation
+    get gets got set sets make makes made take takes took via vs amid against despite ahead
+    while than near nearly over around about up-to intraday early late mid points point level
+    percent% why's here's what's who's lakh-crore inshorts tap more""".split()
+)
+STORY_HOURS = 48  # headlines this close in time that share two telling words tell one story
+
+
+def _story_words(title: str, own: set[str]) -> set[str]:
+    """The telling words of a headline (the first six letters of each, so
+    "resigns" and "resignation" agree), without the stock's own name."""
+    out = set()
+    for w in re.findall(r"\d+(?:\.\d+)?|[a-z][a-z&']*", _quote_marks(title).lower()):
+        w = w.removesuffix("'s").strip("'")
+        if not w or w in _STORY_STOP or w in own or re.fullmatch(r"20\d\d", w):
+            continue
+        if w.isalpha():
+            if len(w) < 3:
+                continue
+            w = w[:6]
+        out.add(w)
+    return out
+
+
+def own_words(terms: list[str], symbol: str) -> set[str]:
+    words = {symbol.lower()}
+    for t in terms:
+        words |= {
+            w.removesuffix("'s") for w in re.findall(r"[a-z][a-z&']*", _quote_marks(t).lower())
+        }
+    return words
+
+
+def _stamp(at: str) -> datetime:
+    try:
+        return datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _move(it: dict) -> str | None:
+    """The day (in India) and direction of a headline on the share price's
+    move: the reports of a stock's move on one day tell one story, however
+    they word its reason."""
+    if not (it["serious"] or it["ev"] in ("price", "fo")) or it["dir"] not in (
+        "good",
+        "bad",
+    ):
+        return None
+    # in India's time, and a report before the market opens (9:15) is of the day before
+    day = (
+        _stamp(it["at"]) + timedelta(hours=5, minutes=30) - timedelta(hours=9, minutes=15)
+    ).date()
+    return f"~{day}{it['dir']}"
+
+
+def stories(items: list[dict], own: set[str]) -> list[list[dict]]:
+    """A stock's headlines grouped into stories. In time order, a headline
+    joins the story whose core words it shares most, two at least, if the
+    story's last headline came within STORY_HOURS ("Dixon ... tank 14% after
+    firm terminates agreement with HKC" and "Dixon Tech shares crash 10% after
+    JV termination with China's HKC"); else it starts a story. Reports of the
+    share price's move on the same day and in the same direction count as two
+    shared words. A story's core words are those of a third of its headlines
+    or more (all of them while it has one or two), so a story does not drift
+    from one subject to the next. Each story's headlines in time order; the
+    stories in order of their first."""
+    window = timedelta(hours=STORY_HOURS)
+    groups: list[dict] = []
+    for it in sorted(items, key=lambda x: x["at"]):
+        words, when, move = _story_words(it["t"], own), _stamp(it["at"]), _move(it)
+        if move:
+            words = words | {move}
+        best, most = None, 1
+        for g in groups:
+            if when - g["last"] > window:
+                continue
+            shared = words & g["core"]
+            score = len(shared) + (move in shared)
+            if score > most or (score == most and best is not None and score > 1):
+                best, most = g, score
+        if best is None:
+            groups.append({"items": [it], "words": [words], "core": set(words), "last": when})
+            continue
+        best["items"].append(it)
+        best["words"].append(words)
+        best["last"] = when
+        n = len(best["words"])
+        if n <= 2:
+            best["core"] = set().union(*best["words"])
+        else:
+            counts: dict[str, int] = {}
+            for ws in best["words"]:
+                for w in ws:
+                    counts[w] = counts.get(w, 0) + 1
+            best["core"] = {w for w, c in counts.items() if 3 * c >= n}
+    return [g["items"] for g in groups]
+
+
+def story_entry(group: list[dict], new: set[str] | None = None) -> dict:
+    """One line for a story: its first serious headline, or its first, with
+    the story's direction (serious is bad; else most of its headlines'), its
+    event (the most common one), how many headlines told it and when the last
+    came. ``fresh`` (with ``new``, this run's ids): its serious news is new
+    today, so it has not been sent before."""
+    serious = [x for x in group if x["serious"]]
+    lead = serious[0] if serious else group[0]
+    good = sum(x["dir"] == "good" for x in group)
+    bad = sum(x["dir"] == "bad" for x in group)
+    direction = "bad" if serious or bad > good else "good" if good > bad else "neutral"
+    events = [x["ev"] for x in group if x["ev"] != "other"]
+    event = max(events, key=events.count) if events else lead["ev"]
+    if lead["ev"] in events and events.count(lead["ev"]) == events.count(event):
+        event = lead["ev"]
+    entry = {
+        **lead,
+        "ev": event,
+        "dir": direction,
+        "serious": bool(serious),
+        "n": len(group),
+        "last": group[-1]["at"],
+    }
+    if new is not None:
+        entry["fresh"] = bool(serious) and all(x["id"] in new for x in serious)
+    return entry
 
 
 def build_latest(
@@ -1109,10 +1601,13 @@ def build_latest(
     holdings: dict[str, list[str]],
     now: datetime,
     fo_since: dict[str, str] | None = None,
+    new: set[str] | None = None,
 ) -> dict:
-    """The past week for each stock: its latest headlines about it (serious
-    ones first among the same day), how many roundups named it, its bulk and
-    block deals, and whether it has futures and options."""
+    """The past week for each stock: the stories about it (the headlines that
+    tell one story grouped, latest first, serious ones first among the same
+    day), how many headlines and roundups named it, its bulk and block deals,
+    and whether it has futures and options. The counts of good, bad and
+    serious news count stories."""
     since = (now - timedelta(days=WEEK)).strftime("%Y-%m-%dT%H:%M:%SZ")
     day_since = since[:10]
     stocks: dict[str, dict] = {}
@@ -1131,23 +1626,16 @@ def build_latest(
         if str(r.get("about", "1")) in ("0", "False", "false"):
             entry["roundups"] += 1
             continue
-        serious = str(r.get("serious", "0")) in ("1", "True", "true")
-        direction = r.get("direction", "neutral")
-        if direction in ("good", "bad"):
-            entry["counts"][direction] += 1
-        entry["counts"]["serious"] += serious
         entry["items"].append(
             {
                 "id": r["id"],
                 "t": r["title"],
                 "src": r.get("source", ""),
-                "site": r.get("site", ""),
                 "url": r.get("link", ""),
                 "at": r.get("published", ""),
-                "seen": r.get("first_seen", ""),
                 "ev": r.get("event", "other"),
-                "dir": direction,
-                "serious": serious,
+                "dir": r.get("direction", "neutral"),
+                "serious": str(r.get("serious", "0")) in ("1", "True", "true"),
                 "by": r.get("tagger", "rules"),
             }
         )
@@ -1165,11 +1653,17 @@ def build_latest(
                     "value": float(d["value"]),
                 }
             )
+    match = Matcher(names)
     for s, entry in stocks.items():
-        items = entry["items"]
-        items.sort(key=lambda x: (x["at"][:10], x["serious"], x["at"]), reverse=True)
-        entry["count"] = len(items)
-        entry["items"] = items[:SHOWN_PER_STOCK]
+        told = [story_entry(g, new) for g in stories(entry["items"], own_words(match.terms[s], s))]
+        for st in told:
+            if st["dir"] in ("good", "bad"):
+                entry["counts"][st["dir"]] += 1
+            entry["counts"]["serious"] += st["serious"]
+        told.sort(key=lambda x: (x["last"][:10], x["serious"], x["last"]), reverse=True)
+        entry["count"] = len(entry["items"])
+        entry["stories"] = len(told)
+        entry["items"] = told[:SHOWN_PER_STOCK]
         entry["deals"].sort(key=lambda d: (d["date"], d["value"]), reverse=True)
         if fo_since is not None:
             entry["fo"] = s in fo_since
@@ -1180,17 +1674,65 @@ def build_latest(
     return {"week_from": day_since, "stocks": stocks}
 
 
+def write_week(folder: Path, latest: dict) -> None:
+    """latest.json, which the dashboard loads with every page: the run, and
+    for each stock its counts, its F&O status, its serious stories and, for a
+    holding, its first stories too; and stocks/SYMBOL.json with all of a
+    stock's stories and deals, which its page loads when it opens."""
+    folder = Path(folder)
+    pages = folder / "stocks"
+    pages.mkdir(parents=True, exist_ok=True)
+    summary = {k: v for k, v in latest.items() if k not in ("stocks", "new")}
+    summary["added"] = len(latest.get("new") or [])  # the stories carry whether they are new
+    summary["stocks"] = {}
+    written = set()
+    for symbol, entry in latest["stocks"].items():
+        page = {
+            "symbol": symbol,
+            "run_at": latest.get("run_at"),
+            "week_from": latest.get("week_from"),
+        }
+        name = f"{symbol}.json"
+        (pages / name).write_text(
+            json.dumps({**page, **entry}, ensure_ascii=False, separators=(",", ":"))
+        )
+        written.add(name)
+        short = {k: v for k, v in entry.items() if k not in ("items", "deals")}
+        short["deals"] = len(entry["deals"])
+        top = entry["items"][:TOP_FOR_HELD] if entry.get("held_by") else []
+        short["items"] = top + [x for x in entry["items"] if x["serious"] and x not in top]
+        summary["stocks"][symbol] = short
+    for old in pages.glob("*.json"):
+        if old.name not in written:
+            old.unlink()  # a stock no longer shown
+    (folder / "latest.json").write_text(
+        json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument(
-        "--out", type=Path, default=ROOT / "live", help="the daily run's folder (default live/)"
+        "--out",
+        type=Path,
+        default=ROOT / "live",
+        help="the daily run's folder (default live/)",
     )
     ap.add_argument(
-        "--days", type=int, help="days to search back (default: since the last run, 2 to 7)"
+        "--days",
+        type=int,
+        help="days to search back (default: since the last run, 2 to 7)",
     )
     ap.add_argument("--gap", type=float, default=2.0, help="seconds between searches (default 2)")
     ap.add_argument("--max-minutes", type=float, help="stop searching after this long")
-    ap.add_argument("--no-claude", action="store_true", help="tag with the word rules only")
+    who = ap.add_mutually_exclusive_group()
+    who.add_argument(
+        "--claude",
+        action="store_true",
+        help="tag the new headlines with Claude, with any credentials the Anthropic SDK finds "
+        "(default: only when ANTHROPIC_API_KEY is set)",
+    )
+    who.add_argument("--no-claude", action="store_true", help="tag with the word rules only")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     latest = collect(
@@ -1198,26 +1740,21 @@ def main(argv: list[str] | None = None) -> int:
         days=args.days,
         gap=args.gap,
         max_minutes=args.max_minutes,
-        use_claude=False if args.no_claude else None,
+        use_claude=True if args.claude else False if args.no_claude else None,
     )
     g = latest["sources"]["google_news"]
     stocks = latest["stocks"]
-    new = set(latest["new"])
-    serious = [
-        (s, it["t"])
-        for s, e in stocks.items()
-        for it in e["items"]
-        if it["serious"] and it["id"] in new
-    ]
+    serious = [(s, it) for s, e in stocks.items() for it in e["items"] if it.get("fresh")]
     src = latest["sources"]
     print(
         f"news: searched {g['searched']} stocks over {latest['searched_days']} days, "
         f"{len(latest['new'])} new headlines, {sum(e['count'] for e in stocks.values())} about a "
-        f"stock this week, {len(serious)} new serious; tags by {latest['tagger']}; "
+        f"stock this week in {sum(e['stories'] for e in stocks.values())} stories, "
+        f"{len(serious)} newly serious; tags by {latest['tagger']}; "
         f"bulk deals {src['bulk']}, block deals {src['block']}, F&O list {src['fo']}"
     )
-    for s, t in serious[:20]:
-        print(f"  serious: {s}: {t}")
+    for s, it in serious[:20]:
+        print(f"  serious: {s}: {it['t']} ({it['n']} report{'s' if it['n'] > 1 else ''})")
     if g["failed"]:
         failed = ", ".join(g["failed"][:20])
         print(f"::warning::Google News did not answer for {len(g['failed'])} stocks: {failed}")

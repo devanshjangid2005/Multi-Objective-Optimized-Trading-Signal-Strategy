@@ -11,3 +11,4 @@ yfinance>=1.8
 requests>=2.31
 matplotlib>=3.9
 pytest>=8.0
+anthropic>=2.25  # the news step's tags, only used with an Anthropic API key
