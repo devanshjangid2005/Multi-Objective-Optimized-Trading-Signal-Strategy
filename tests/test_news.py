@@ -1159,6 +1159,51 @@ def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
     assert alerts.news_message(alerts.read_live(tmp_path), now=later) is None
 
 
+def test_a_fall_of_ten_percent_at_nse_s_close_is_serious_news(tmp_path):
+    wide = _wide(tmp_path)
+    days = ["2026-12-18", "2026-12-21", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30",
+            "2026-12-31"]  # fmt: skip
+    closes = {
+        "CUPID": [100, 80, 80, 80, 80, 70, 69],  # 21 Dec is more than a week ago; 30 Dec counts
+        "LT": [100, 100, 100, 100, 100, 91, 91],  # 9% is not 10%
+        "TRENT": [100, 100, 100, 100, "", 100, 88],  # 29 Dec without a trade
+        "DIVISLAB": [100, 100, 100, 100, "", "", 85],  # from its last close, on 28 Dec
+        "OTHER": [100, 100, 100, 100, 100, 100, 50],  # not a stock shown
+    }
+    rows = [{"date": d, **{s: c[i] for s, c in closes.items()}} for i, d in enumerate(days)]
+    _write(wide / "stocks" / "prices.csv", rows, ["date", *closes])
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    feeds = {"Cupid+Ltd": _feed([("Cupid shares crash 12% on F&O debut", "Mint", "livemint.com",
+                                  "Wed, 30 Dec 2026 05:00:00 GMT")])}  # fmt: skip
+    google, nse, _ = _sources(feeds, {})
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    assert latest["sources"]["prices"] == "ok"
+    falls = {s: e["items"][0] for s, e in latest["stocks"].items() if e["items"]}
+    assert {s: (x["t"], x["src"], x["at"], x["ev"], x["serious"]) for s, x in falls.items()
+            if s != "CUPID"} == {
+        "TRENT": ("Shares fell 12.0% on 31 Dec 2026 (NSE closing prices)", "NSE prices",
+                  "2026-12-31T10:00:00Z", "price", True),
+        "DIVISLAB": ("Shares fell 15.0% on 31 Dec 2026 (NSE closing prices)", "NSE prices",
+                     "2026-12-31T10:00:00Z", "price", True),
+    }  # fmt: skip
+    # the day's headline and NSE's close tell one story, sent once
+    cupid = latest["stocks"]["CUPID"]
+    assert cupid["stories"] == 1 and falls["CUPID"]["n"] == 2 and falls["CUPID"]["fresh"]
+    m = alerts.news_message(alerts.read_live(tmp_path), now=now)
+    assert m.count("• ") == 1 and "Cupid shares crash 12% on F&O debut (Mint, 30 Dec 2026" in m
+    # the next run finds nothing new
+    later = now + timedelta(hours=2)
+    latest = news.collect(tmp_path, now=later, google=google, nse=nse, use_claude=False)
+    assert latest["new"] == []
+    assert alerts.news_message(alerts.read_live(tmp_path), now=later) is None
+    (wide / "stocks" / "prices.csv").unlink()
+    latest = news.collect(tmp_path, now=later, google=google, nse=nse, use_claude=False)
+    assert latest["sources"]["prices"] == "failed"
+    assert "The stocks' closing prices (wide/stocks/prices.csv) could not be read" in (
+        news.problems(latest)
+    )
+
+
 def test_an_archive_of_older_columns_is_rewritten_before_new_lines_go_in(tmp_path):
     folder = tmp_path / "archive"
     old = [c for c in news.ARCHIVE_COLS if c != "kinds"]

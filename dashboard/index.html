@@ -4225,10 +4225,9 @@ const yearColumn = () => ({
 
 // ---------------------------------------------------------------- news
 // The past week's headlines that name each stock, written by the daily job's news step: Google
-// News searches, NSE's notable company filings, NSE's bulk and block deals and changes to
-// NSE's F&O list, each headline tagged
-// with what happened, which way it cuts and whether it is serious, and the reports of one story
-// grouped. wide/news/latest.json (loaded with the page) has each stock's counts and the
+// News searches, NSE's notable company filings, falls of 10% or more at NSE's close, NSE's bulk
+// and block deals and changes to NSE's F&O list, each headline tagged with what happened, which
+// way it cuts and whether it is serious, and the reports of one story grouped. wide/news/latest.json (loaded with the page) has each stock's counts and the
 // holdings' first stories; wide/news/stocks/SYMBOL.json (loaded when its page opens) has all
 // of a stock's stories and deals. Shown here and sent as alerts; the strategies do not trade on it.
 const NEWS_EVENTS = {
@@ -4305,7 +4304,7 @@ function newsCard(sym) {
   return h("article", { class: "card" },
     h("div", { class: "card-head" }, h("div", null, h("h3", { class: "card-title", text: "In the news" }),
       h("p", { class: "card-sub", text: `The past week's headlines that name it, from Google News, with the reports of one story shown once, ` +
-        `its notable NSE filings, and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. ` +
+        `its notable NSE filings, its falls of 10% or more in a day, and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. ` +
         `Shown for reading; the strategies do not trade on news.` }))),
     facts.length ? h("div", { class: "news-facts" }, facts) : null, health ? h("p", { class: "note news-health", text: health }) : null, body);
 }

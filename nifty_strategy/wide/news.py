@@ -11,6 +11,9 @@ Sources:
   Indian English news (``TERMS``), keeping the headlines that name it (not
   another company of the same name, a quote or price page, a video, an old
   page under a new date or a site abroad);
+* NSE's closing prices (wide/stocks/prices.csv, written by the step before):
+  a stock's fall of 10% or more in a day, serious news even when no headline
+  tells of it;
 * NSE's company announcements of each day searched (the an*.txt file in
   NSE's daily PR zip): the few that report bad news of the kinds tested in
   ``filings`` (a default, insolvency, a raid, fraud, a regulator's order, a
@@ -93,6 +96,8 @@ SEEN_DAYS = 14  # a headline seen this recently is not new
 FRESH_DAYS = 4  # serious news published longer ago than this is shown, not sent
 GIVE_UP = 5  # Google News failing for this many stocks in a row is a block: wait, then stop
 COOL_DOWN = 150  # seconds to wait, once a run, before trying Google News again
+BIG_FALL = 0.10  # a fall of this much in a day at NSE's close is serious news
+PRICES = "NSE prices"  # the source of the falls
 FILINGS_SECONDS = 240  # at most this long on NSE's announcement files
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
@@ -1483,6 +1488,54 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
     return changes, since
 
 
+def price_falls(wide: Path, names: dict[str, str], now: datetime, stamp: str) -> list[dict] | None:
+    """The stocks' falls of 10% or more in a day in the past week, from NSE's
+    closing prices (wide/stocks/prices.csv: splits, bonuses and dividends
+    taken out): serious news that needs no headline to tell it. None when
+    the file is missing."""
+    path = wide / "stocks" / "prices.csv"
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            header, *rows = list(csv.reader(f))
+    except (OSError, ValueError):
+        return None
+    since = (now - timedelta(days=WEEK)).date().isoformat()
+    out = []
+    for col, symbol in enumerate(header[1:], start=1):
+        if symbol not in names:
+            continue
+        last = None
+        for r in rows:
+            try:
+                close = float(r[col])
+            except (IndexError, ValueError):
+                continue  # it did not trade that day
+            if last and r[0] >= since and close <= last * (1 - BIG_FALL):
+                day = date.fromisoformat(r[0])
+                title = (f"Shares fell {100 * (1 - close / last):.1f}% on {day.day} "
+                         f"{day:%b %Y} (NSE closing prices)")  # fmt: skip
+                out.append(
+                    {
+                        "first_seen": stamp,
+                        "published": f"{day.isoformat()}T10:00:00Z",  # NSE closes at 3:30 PM
+                        "symbol": symbol,
+                        "source": PRICES,
+                        "site": "nseindia.com",
+                        "title": title,
+                        "link": filings.quote_page(symbol),
+                        "event": "price",
+                        "direction": "bad",
+                        "serious": True,
+                        "about": True,
+                        "tagger": "nse",
+                        "kinds": "",
+                        "id": item_id(symbol, title, PRICES),
+                    }
+                )
+            last = close
+    return out
+
+
 def read_filings(
     nse,
     names: dict[str, str],
@@ -1605,7 +1658,9 @@ def collect(
     except Exception as e:  # one source's trouble does not stop the others
         log.warning("NSE's announcements could not be read: %r", e)
         found, filings_status = [], {"read": [], "missing": [], "status": "failed"}
-    for it in found:
+    # NSE's closing prices: the falls of 10% or more
+    falls = price_falls(wide, names, now, stamp)
+    for it in found + (falls or []):
         if it["id"] not in seen:
             seen.add(it["id"])
             new.append(it)
@@ -1771,6 +1826,7 @@ def collect(
                     "behind": {s: since[s] for s in failed + skipped},
                 },
                 "filings": filings_status,
+                "prices": "ok" if falls is not None else "failed",
                 **nse_status,
             },
         }
@@ -2141,6 +2197,8 @@ def problems(latest: dict) -> list[str]:
     f = src.get("filings") or {}
     if f.get("status") == "failed":
         out.append("NSE's announcement files could not be read")
+    if src.get("prices") == "failed":
+        out.append("The stocks' closing prices (wide/stocks/prices.csv) could not be read")
     for key, what in (("bulk", "bulk deals"), ("block", "block deals"), ("fo", "F&O list")):
         if src.get(key) == "failed":
             out.append(f"NSE's {what} could not be read")
