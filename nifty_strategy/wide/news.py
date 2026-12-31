@@ -609,7 +609,10 @@ def parse_feed(content: bytes) -> list[dict]:
 
 def _rows(content: bytes) -> list[list[str]]:
     text = content.decode("utf-8-sig", errors="replace")
-    return [[c.strip() for c in row] for row in csv.reader(io.StringIO(text)) if row]
+    try:
+        return [[c.strip() for c in row] for row in csv.reader(io.StringIO(text)) if row]
+    except csv.Error as e:  # a page in its place, say, with a quote left open
+        raise ValueError(f"not a CSV file: {e}") from None
 
 
 def _number(s: str) -> float:
@@ -1216,10 +1219,13 @@ CLAUDE_SCHEMA = {
 }
 
 
-def claude_tags(items: list[dict], names: dict[str, str], client=None) -> tuple[int, list[str]]:
+def claude_tags(
+    items: list[dict], names: dict[str, str], client=None, deadline: float | None = None
+) -> tuple[int, list[str]]:
     """Tag ``items`` (dicts with symbol, title, source) with Claude, in
     place; returns how many were tagged and the problems met. Items Claude
-    did not tag keep their rule tags."""
+    did not tag keep their rule tags. No request starts after ``deadline``
+    (a time.monotonic() value)."""
     if not items:
         return 0, []
     if client is None:
@@ -1227,9 +1233,12 @@ def claude_tags(items: list[dict], names: dict[str, str], client=None) -> tuple[
             import anthropic
         except ImportError:
             return 0, ["the anthropic package is not installed (pip install -r requirements.txt)"]
-        client = anthropic.Anthropic(max_retries=4)
+        client = anthropic.Anthropic(max_retries=2, timeout=120.0)  # the step has 25 minutes
     done, problems = 0, []
     for start in range(0, len(items), CLAUDE_BATCH):
+        if deadline is not None and time.monotonic() > deadline:
+            problems.append(f"out of time: rule tags kept for {len(items) - start} headlines")
+            break
         batch = items[start : start + CLAUDE_BATCH]
         lines = [
             f"{i} | {it['symbol']} ({names.get(it['symbol']) or it['symbol']}) | "
@@ -1506,9 +1515,10 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
     fo.csv (symbol, since) up to date."""
     path = folder / "fo.csv"
     before: dict[str, str] = {}
-    if path.exists():
+    if path.exists():  # a file without its columns counts as none, and is written anew
         with open(path, newline="", encoding="utf-8") as f:
-            before = {r["symbol"]: r["since"] for r in csv.DictReader(f)}
+            rows = [r for r in csv.DictReader(f) if r.get("symbol")]
+        before = {r["symbol"]: r.get("since") or "" for r in rows}
     if now_fo is None:
         return [], before
     changes = []
@@ -1518,6 +1528,74 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
     since = {s: before.get(s, today if before else "") for s in sorted(now_fo)}
     _write_csv(path, [{"symbol": k, "since": v} for k, v in since.items()], ["symbol", "since"])
     return changes, since
+
+
+def read_deals(nse, folder: Path, names: dict[str, str], now: datetime) -> tuple[dict, list, list]:
+    """NSE's bulk and block deals in the stocks: (each file's status, the
+    deals on record this month and last, the new ones), adding the new ones
+    to deals/."""
+    status, deals = {}, []
+    for kind in ("bulk", "block"):
+        body = nse(NSE_FILES[kind])
+        try:
+            got = parse_deals(body, kind) if body else None
+        except ValueError as e:
+            log.warning("%s", e)
+            got = None
+        status[kind] = "ok" if got is not None else "failed"
+        deals += [d for d in got or [] if d["symbol"] in names]
+    old = read_csvs(folder / "deals", _months(now, 1))
+    have = {tuple(str(d.get(c, "")) for c in DEAL_COLS) for d in old}
+    fresh = []
+    for d in deals:
+        key = tuple(str(d[c]) for c in DEAL_COLS)
+        if key not in have:
+            have.add(key)
+            fresh.append(d)
+    append_csv(folder / "deals", fresh, DEAL_COLS, lambda d: d["date"][:7])
+    return status, old, fresh
+
+
+def fo_news(nse, folder: Path, names: dict[str, str], stamp: str) -> tuple[str, list, dict]:
+    """The stocks that joined or left NSE's F&O list since the last run:
+    (the file's status, an item for each, the list's names and since when)."""
+    body = nse(NSE_FILES["fo"])
+    try:
+        fo_now = parse_fo(body) if body else None
+    except ValueError as e:
+        log.warning("NSE's F&O list: %s", e)
+        fo_now = None
+    if fo_now and cut_short(fo_now, _fo_entries(folder, None, "")[1]):
+        log.warning("NSE's F&O list has %d names, too few to be whole: not used", len(fo_now))
+        fo_now = None  # else every stock missing from it would leave F&O
+    changes, since = _fo_entries(folder, fo_now or None, stamp[:10])
+    items = []
+    for c in changes:
+        if c["symbol"] not in names:
+            continue
+        title = (
+            "Joins NSE's futures and options list"
+            if c["event"] == "fo_in"
+            else "Leaves NSE's futures and options list"
+        )
+        items.append(
+            {
+                "first_seen": stamp,
+                "published": stamp,
+                "symbol": c["symbol"],
+                "source": "NSE",
+                "site": "nseindia.com",
+                "title": title,
+                "link": NSE_FILES["fo"],
+                "event": "fo",
+                "direction": "neutral",
+                "serious": False,
+                "about": True,
+                "tagger": "nse",
+                "id": item_id(c["symbol"], title, stamp[:10]),
+            }
+        )
+    return ("ok" if fo_now else "failed"), items, since
 
 
 def price_falls(wide: Path, names: dict[str, str], now: datetime, stamp: str) -> list[dict] | None:
@@ -1542,6 +1620,8 @@ def price_falls(wide: Path, names: dict[str, str], now: datetime, stamp: str) ->
                 close = float(r[col])
             except (IndexError, ValueError):
                 continue  # it did not trade that day
+            if not close > 0:
+                continue  # not a price
             if last and r[0] >= since and close <= last * (1 - BIG_FALL):
                 title = f"Shares fell {100 * (1 - close / last):.1f}% at the close"
                 out.append(
@@ -1695,6 +1775,19 @@ def collect(
             seen.add(it["id"])
             new.append(it)
 
+    # NSE's deals and F&O list (before Google News: the run clock counts them)
+    try:
+        nse_status, old_deals, fresh_deals = read_deals(nse, folder, names, now)
+    except Exception as e:  # one source's trouble does not stop the others
+        log.warning("NSE's deals could not be read: %r", e)
+        nse_status, old_deals, fresh_deals = {"bulk": "failed", "block": "failed"}, [], []
+    try:
+        nse_status["fo"], fo_items, fo_since = fo_news(nse, folder, names, stamp)
+    except Exception as e:
+        log.warning("NSE's F&O list could not be read: %r", e)
+        nse_status["fo"], fo_items, fo_since = "failed", [], {}
+    new += fo_items
+
     # Google News: each stock back to a day before its last answered search, so
     # a run it did not answer leaves no gap. One that went unanswered is asked
     # again at the end; after GIVE_UP in a row, the run waits once, then stops.
@@ -1756,61 +1849,6 @@ def collect(
     failed = [s for s in order if s in tried and s not in done]  # it did not answer for them
     skipped = [s for s in order if s not in tried]  # stopped, or out of time, first
 
-    # NSE: deals and the F&O list
-    nse_status = {}
-    deals: list[dict] = []
-    for kind in ("bulk", "block"):
-        body = nse(NSE_FILES[kind])
-        try:
-            got = parse_deals(body, kind) if body else None
-        except ValueError as e:
-            log.warning("%s", e)
-            got = None
-        nse_status[kind] = "ok" if got is not None else "failed"
-        deals += [d for d in got or [] if d["symbol"] in names]
-    old_deals = read_csvs(folder / "deals", _months(now, 1))
-    have = {tuple(str(d[c]) for c in DEAL_COLS) for d in old_deals}
-    fresh_deals = []
-    for d in deals:
-        key = tuple(str(d[c]) for c in DEAL_COLS)
-        if key not in have:
-            have.add(key)
-            fresh_deals.append(d)
-    append_csv(folder / "deals", fresh_deals, DEAL_COLS, lambda d: d["date"][:7])
-
-    body = nse(NSE_FILES["fo"])
-    fo_now = parse_fo(body) if body else None
-    if fo_now and cut_short(fo_now, _fo_entries(folder, None, "")[1]):
-        log.warning("NSE's F&O list has %d names, too few to be whole: not used", len(fo_now))
-        fo_now = None  # else every stock missing from it would leave F&O
-    nse_status["fo"] = "ok" if fo_now else "failed"
-    changes, _ = _fo_entries(folder, fo_now or None, now.date().isoformat())
-    for c in changes:
-        if c["symbol"] not in names:
-            continue
-        title = (
-            "Joins NSE's futures and options list"
-            if c["event"] == "fo_in"
-            else "Leaves NSE's futures and options list"
-        )
-        new.append(
-            {
-                "first_seen": stamp,
-                "published": stamp,
-                "symbol": c["symbol"],
-                "source": "NSE",
-                "site": "nseindia.com",
-                "title": title,
-                "link": NSE_FILES["fo"],
-                "event": "fo",
-                "direction": "neutral",
-                "serious": False,
-                "about": True,
-                "tagger": "nse",
-                "id": item_id(c["symbol"], title, stamp[:10]),
-            }
-        )
-
     # Claude reads the new headlines about a stock (when a key is set)
     tagged, problems = 0, []
     if use_claude:
@@ -1823,7 +1861,8 @@ def collect(
                 continue
             per[it["symbol"]] = per.get(it["symbol"], 0) + 1
             chosen.append(it)
-        tagged, problems = claude_tags(chosen, names, claude_client)
+        deadline = started + 60 * max_minutes if max_minutes else None
+        tagged, problems = claude_tags(chosen, names, claude_client, deadline)
         for p in problems:
             log.warning("%s", p)
 
@@ -1838,7 +1877,7 @@ def collect(
         names,
         held(wide),
         now,
-        fo_since=_fo_entries(folder, None, "")[1],
+        fo_since=fo_since,
         new={it["id"] for it in new},
     )
     latest.update(

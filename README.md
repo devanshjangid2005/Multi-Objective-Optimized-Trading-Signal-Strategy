@@ -714,13 +714,16 @@ holds is sent as an [alert](#alerts) on the day it turns serious, once; a later 
 the same kind of serious news again within the week (the chief executive's exit, with a broker's
 view of it) shows on the page but is not sent again, while a new fall is, and serious news first
 found more than four days after it came out is shown but not sent. Each source stands on its
-own: when one does not answer, the others still run and the news found before stays on the
-dashboard, which says so. A stock Google News does not answer for is asked again at the end of
-the search. Five in a row without an answer are taken as a block: the search waits two and a half
-minutes, tries once more and stops if there is still no answer. Each stock is searched back to a
-day before Google News last answered for it, so a run it refused leaves no gap in the record. An
-F&O list that drops more than a fifth of its names at once is taken as a broken file, not as
-stocks leaving F&O. The job fails only when no source answers. Files are written whole or not at all. On the daily branch,
+own: when one does not answer, or sends a file that cannot be read, the others still run and the
+news found before stays on the dashboard, which says so. NSE's files are read first and Google
+News is searched in the rest of the run's 18 minutes, so a slow source cannot keep the step past
+its time limit. A stock Google News does not answer for is asked again at the end of the search.
+Five in a row without an answer are taken as a block: the search waits two and a half minutes,
+tries once more and stops if there is still no answer. Each stock is searched back to a day before
+Google News last answered for it, so a run it refused leaves no gap in the record. An F&O list
+that drops more than a fifth of its names at once is taken as a broken file, not as stocks leaving
+F&O. The job fails only when no source answers. Files are written whole or not at all. On the
+daily branch,
 `wide/news/latest.json` has the past week in short (each stock's counts and F&O status, its
 serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
 week in full, which its page loads when it opens. Every headline also goes into a monthly file,
@@ -896,7 +899,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 277 tests, under a minute
+python -m pytest                    # 279 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -958,7 +961,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    277 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    279 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

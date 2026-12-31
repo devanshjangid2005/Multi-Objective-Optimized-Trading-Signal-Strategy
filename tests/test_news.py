@@ -1183,13 +1183,59 @@ def test_an_f_and_o_list_cut_short_is_not_used(tmp_path):
     assert news.cut_short({f"S{i}" for i in range(40)}, [f"S{i}" for i in range(60)])
 
 
+def test_a_broken_nse_file_leaves_the_rest_of_the_run(tmp_path):
+    wide = _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    feeds = {
+        "Larsen": _feed(
+            [("L&T bags a mega order from NHAI", "BS", "business-standard.com",
+              "Wed, 30 Dec 2026 09:00:00 GMT")]
+        )
+    }  # fmt: skip
+    page = b'<html><body class="x>' + b"a" * 200_000 + b"</body></html>"  # a quote left open
+    google, nse, _ = _sources(feeds, {"bulk.csv": page, "block.csv": BLOCK, "fo_mktlots.csv": page})
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    s = latest["sources"]
+    assert (s["bulk"], s["block"], s["fo"]) == ("failed", "ok", "failed")
+    assert latest["stocks"]["LT"]["items"][0]["ev"] == "order"
+    assert latest["stocks"]["DIVISLAB"]["deals"][0]["kind"] == "block"
+
+    # an F&O file on disk without its columns is taken as none and written anew
+    (wide / "news" / "fo.csv").write_text("a,b\n1,2\n")
+    google, nse, _ = _sources(feeds, {"fo_mktlots.csv": FO})
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    assert latest["sources"]["fo"] == "ok" and latest["stocks"]["CUPID"]["fo"] is True
+    assert not [i for i in latest["stocks"]["CUPID"]["items"] if i["ev"] == "fo"]
+    # trouble no one foresaw in one NSE source stops only that source
+    google, nse, _ = _sources(feeds, {"bulk.csv": BULK, "fo_mktlots.csv": FO})
+
+    def broken(*a, **k):
+        raise RuntimeError("no one foresaw this")
+
+    for name in ("read_deals", "fo_news"):
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(news, name, broken)
+            latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+        assert latest["stocks"]["LT"]["count"] == 1
+        key = "bulk" if name == "read_deals" else "fo"
+        assert latest["sources"][key] == "failed"
+
+
+def test_claude_starts_no_request_once_the_run_is_out_of_time():
+    claude = _Claude(lambda lines: [])
+    items = [{"symbol": "LT", "title": "L&T bags an order", "source": "BS"}] * 3
+    tagged, problems = news.claude_tags(items, {"LT": "Larsen & Toubro"}, claude, deadline=0.0)
+    assert tagged == 0 and claude.requests == []
+    assert problems == ["out of time: rule tags kept for 3 headlines"]
+
+
 def test_a_fall_of_ten_percent_at_nse_s_close_is_serious_news(tmp_path):
     wide = _wide(tmp_path)
     days = ["2026-12-18", "2026-12-21", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30",
             "2026-12-31"]  # fmt: skip
     closes = {
         "CUPID": [100, 80, 80, 80, 80, 70, 69],  # 21 Dec is more than a week ago; 30 Dec counts
-        "LT": [100, 100, 100, 100, 100, 91, 91],  # 9% is not 10%
+        "LT": [100, 100, 100, 100, 0, 91, 91],  # 9% is not 10%, and 0 is not a price
         "TFCILTD": [100, 100, 100, 100, 100, 80, 64],  # the same fall two days running
         "TRENT": [100, 100, 100, 100, "", 100, 88],  # 29 Dec without a trade
         "DIVISLAB": [100, 100, 100, 100, "", "", 85],  # from its last close, on 28 Dec
