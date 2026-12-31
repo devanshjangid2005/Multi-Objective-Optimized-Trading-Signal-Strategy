@@ -116,7 +116,7 @@ def test_matcher_keeps_other_companies_out():
     assert m.named("SBI, L&T and HAL lead the gains") == {"SBIN", "LT", "HAL"}
     # the people at the top of a company of the same group are not the stock's
     vedanta = news.Matcher({"VEDL": "Vedanta Ltd."})
-    title = "Double exit at Vedanta group: CFOs of Vedanta Oil & Gas and Vedanta Aluminium resign"
+    title = "Vedanta group: CFO of Vedanta Aluminium resigns"
     assert vedanta.names("VEDL", title) and news.rule_tags(title)["serious"]
     assert not news.rule_tags(vedanta.as_units("VEDL", title))["serious"]
     assert news.rule_tags(vedanta.as_units("VEDL", "Vedanta group CFO resigns"))["serious"]
@@ -314,6 +314,25 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Vedanta Group CFOs at Aluminum and Oil and Gas Units Resign", False),
         ("CFO of Vedanta's aluminium unit quits", False),
         ("Vedanta CFO resigns", True),
+        # one of several of a group's companies, or the one coming in
+        ("Two Vedanta Group companies announce CFO resignations", False),
+        (
+            "Two CFO resignations in a single day at 2 Vedanta Group companies – Vedanta Aluminium "
+            "Metal and Vedanta Oil & Gas",
+            False,
+        ),
+        ("Vedanta Group sees 2 senior-level exits as CFOs of oil, aluminium arms quit", False),
+        ("Two Vedanta Group CFOs resign in a day; Rahul Arora named interim CFO", False),
+        ("Vedanta Group: CFOs of two demerged companies step down; what we know", False),
+        (
+            "Finance chiefs of Vedanta's aluminium and oil and gas units resign; Rahul Arora named "
+            "interim CFO of Vedanta Aluminium",
+            False,
+        ),
+        ("CFOs quit Vedanta group's aluminium and Oil & Gas arms", False),
+        ("Infosys names new CFO after Nilanjan Roy resigns", True),  # the exit is told
+        ("Paytm CFO and COO resign", True),
+        ("Two independent directors resign from Byju's board", True),
         (
             "Accused Arrested, Air Gun Seized in Shooting of Zomato Delivery Executive",
             False,

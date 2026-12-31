@@ -840,23 +840,38 @@ EXIT = re.compile(
 ARREST = re.compile(r"\barrest\w*", re.I)
 # a unit's or a subsidiary's people at the top are not the company's: "Vedanta group's
 # aluminium and oil units' finance chiefs resign", "CEO of its subsidiary quits"
-_UNIT_BEFORE = re.compile(
-    r"\b(units?|subsidiar(y|ies)|arms?|divisions?|step-?down|JVs?|joint ventures?)'?s?\s+"
-    r"([\w&.'-]+\s+){0,3}$",
+_UNITS = (
+    r"(units?|subsidiar(y|ies)|arms?|divisions?|step-?down|JVs?|joint ventures?|"
+    r"(group|demerged|sister)\s+(compan(y|ies)|firms?|entit(y|ies)))"
+)
+_UNIT_BEFORE = re.compile(rf"\b{_UNITS}'?s?\s+([\w&.'-]+\s+){{0,3}}$", re.I)
+_UNIT_AFTER = re.compile(rf"^\W*(of|at)\s+([\w&.'-]+,?\s+){{0,6}}?{_UNITS}\b", re.I)
+# Roles one person holds: more than one of them ("two CFO resignations", "CFOs
+# quit") are the people of several companies of a group, not the company's own.
+_ONE_HOLDER = re.compile(
+    r"(?-i:CEO|CFO|COO|MD|CMD)s?|managing director|chairman|chairperson|chief executive|"
+    r"chief financial officer|finance chiefs?",
     re.I,
 )
-_UNIT_AFTER = re.compile(
-    r"^\W*(of|at)\s+([\w&.'-]+\s+){0,5}?(units?|subsidiar(y|ies)|arms?|divisions?|"
-    r"step-?down|JVs?|joint ventures?)\b",
+_COUNTED = re.compile(r"\b(two|three|four|five|both|2|3|4|5)\s+([\w&.'-]+\s+){0,4}$", re.I)
+# the one coming in: "Rahul Arora named interim CFO"
+_APPOINTED = re.compile(
+    r"\b(named|appointed|appoints|names|elevated|elevates|interim|acting)\s+(as\s+)?(the\s+)?$",
     re.I,
 )
 
 
 def top_role(title: str) -> bool:
-    """The headline names someone at the top of the company (TOP), not of
-    one of its units or subsidiaries."""
+    """The headline names someone at the top of the company (TOP) who is not
+    of one of its units or subsidiaries, not one of several of a group's
+    companies and not the one coming in."""
     for m in TOP.finditer(title):
         before, after = title[max(0, m.start() - 60) : m.start()], title[m.end() :]
+        role = m.group(0)
+        if _ONE_HOLDER.fullmatch(role) and (role[-1] in "sS" or _COUNTED.search(before)):
+            continue
+        if _APPOINTED.search(before):
+            continue
         if not (_UNIT_BEFORE.search(before) or _UNIT_AFTER.search(after)):
             return True
     return False
