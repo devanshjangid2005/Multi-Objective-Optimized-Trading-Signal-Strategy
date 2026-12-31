@@ -1799,6 +1799,45 @@ def read_filings(
     return items, {"read": read, "missing": missing, "status": "ok" if read else "failed"}
 
 
+def kept(it: dict, symbol: str, match: Matcher) -> bool:
+    """A Google News item that is news (not a quote or price page, a video,
+    another language, a site abroad or an old page under a new date) and
+    names the stock."""
+    title = it["title"]
+    return not (
+        QUOTE_PAGE.search(title)
+        or NOT_NEWS.search(title)
+        or not english(title)
+        or skip_site(it.get("site", ""))
+        or stale(title, it.get("published", ""))
+    ) and match.names(symbol, title)
+
+
+def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
+    """rule_tags for a headline about ``symbol``: its own part, the other
+    side's case set aside and the companies of the same name read as units."""
+    part = match.as_units(symbol, own_part(title, symbol, match))
+    others = others_case(title, match.spans(symbol, title), symbol in banks)
+    return rule_tags(match.as_units(symbol, title), len(match.named(title)), part, others)
+
+
+def retag(rows: list[dict], match: Matcher, banks: set[str], since: str) -> list[dict]:
+    """The week's headlines by today's rules: one they now leave out is left
+    out and the rest are tagged anew, so a rule made better shows at once.
+    The archive keeps each line as it was first seen and tagged."""
+    out, names = [], match.terms
+    for r in rows:
+        symbol = r.get("symbol")
+        if r.get("tagger") != "rules" or r.get("published", "") < since or symbol not in names:
+            out.append(r)
+            continue
+        if not kept(r, symbol, match):
+            continue
+        tags = tags_for(r["title"], symbol, match, banks)
+        out.append({**r, **tags, "serious": int(tags["serious"]), "about": int(tags["about"])})
+    return out
+
+
 def collect(
     out: Path,
     now: datetime | None = None,
@@ -1879,23 +1918,13 @@ def collect(
 
     def take(symbol: str, feed: list[dict]) -> None:
         for it in feed:
-            if (
-                QUOTE_PAGE.search(it["title"])
-                or NOT_NEWS.search(it["title"])
-                or not english(it["title"])
-                or skip_site(it["site"])
-                or stale(it["title"], it["published"])
-                or not match.names(symbol, it["title"])
-            ):
+            if not kept(it, symbol, match):
                 continue
             key = item_id(symbol, it["title"], it["source"])
             if key in seen:
                 continue
             seen.add(key)
-            part = match.as_units(symbol, own_part(it["title"], symbol, match))
-            others = others_case(it["title"], match.spans(symbol, it["title"]), symbol in banks)
-            mine = match.as_units(symbol, it["title"])
-            tags = rule_tags(mine, len(match.named(it["title"])), part, others)
+            tags = tags_for(it["title"], symbol, match, banks)
             new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
 
     def read(url: str) -> list[dict] | None:
@@ -1998,8 +2027,9 @@ def collect(
         it["about"] = int(bool(it["about"]))
     append_csv(folder / "archive", new, ARCHIVE_COLS, lambda r: r["first_seen"][:7])
 
+    week = (now - timedelta(days=WEEK)).strftime("%Y-%m-%dT%H:%M:%SZ")
     latest = build_latest(
-        archive + new,
+        retag(archive, match, banks, week) + new,
         old_deals + fresh_deals,
         names,
         held(wide),

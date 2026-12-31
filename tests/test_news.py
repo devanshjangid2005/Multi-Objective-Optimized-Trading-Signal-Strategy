@@ -1428,6 +1428,29 @@ def test_a_fall_of_ten_percent_at_nse_s_close_is_serious_news(tmp_path):
     )
 
 
+def test_the_week_is_shown_by_today_s_rules_while_the_archive_is_kept(tmp_path):
+    wide = _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    line = {"first_seen": "2026-12-30T13:45:00Z", "published": "2026-12-30T09:00:00Z",
+            "symbol": "LT", "source": "BS", "site": "business-standard.com", "link": "",
+            "about": "1", "tagger": "rules", "kinds": ""}  # fmt: skip
+    old = [  # as an older version tagged them
+        {**line, "id": "a1", "title": "CEO of L&T's realty unit resigns", "event": "management",
+         "direction": "bad", "serious": "1"},  # the unit's CEO, not L&T's
+        {**line, "id": "a2", "title": "L&T Finance shares jump 5%", "event": "price",
+         "direction": "good", "serious": "0"},  # another company of the same name
+    ]  # fmt: skip
+    _write(wide / "news" / "archive" / "2026-12.csv", old, news.ARCHIVE_COLS)
+    latest = news.collect(tmp_path, now=now, google=lambda u: _feed([]), nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    items = latest["stocks"]["LT"]["items"]
+    assert [(i["t"], i["dir"], i["serious"]) for i in items] == [
+        ("CEO of L&T's realty unit resigns", "bad", False)
+    ]
+    with open(wide / "news" / "archive" / "2026-12.csv", newline="") as f:
+        assert [r["serious"] for r in csv.DictReader(f)] == ["1", "0"]  # kept as first tagged
+
+
 def test_an_archive_of_older_columns_is_rewritten_before_new_lines_go_in(tmp_path):
     folder = tmp_path / "archive"
     old = [c for c in news.ARCHIVE_COLS if c != "kinds"]

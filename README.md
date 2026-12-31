@@ -732,8 +732,9 @@ all. On the daily branch,
 serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
 week in full, which its page loads when it opens. Every headline also goes into a monthly file,
 `wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, and a line once
-written never changes: a record a later test can use without hindsight. Bulk and block deals are kept the same way in
-`wide/news/deals/`.
+written never changes: a record a later test can use without hindsight. The week the dashboard
+shows is tagged anew each day by the rules as they are then, so a rule made better shows at once.
+Bulk and block deals are kept the same way in `wide/news/deals/`.
 
 **The strategies do not trade on news.** Most of what headlines say is in the price within a day
 or two, and what research finds left after that is small and, for the broad sentiment of
@@ -903,7 +904,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 300 tests, under a minute
+python -m pytest                    # 301 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -965,7 +966,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    300 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    301 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
