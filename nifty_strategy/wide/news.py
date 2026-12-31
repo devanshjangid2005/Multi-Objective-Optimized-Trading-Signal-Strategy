@@ -1519,13 +1519,11 @@ def price_falls(wide: Path, names: dict[str, str], now: datetime, stamp: str) ->
             except (IndexError, ValueError):
                 continue  # it did not trade that day
             if last and r[0] >= since and close <= last * (1 - BIG_FALL):
-                day = date.fromisoformat(r[0])
-                title = (f"Shares fell {100 * (1 - close / last):.1f}% on {day.day} "
-                         f"{day:%b %Y} (NSE closing prices)")  # fmt: skip
+                title = f"Shares fell {100 * (1 - close / last):.1f}% at the close"
                 out.append(
                     {
                         "first_seen": stamp,
-                        "published": f"{day.isoformat()}T10:00:00Z",  # NSE closes at 3:30 PM
+                        "published": f"{r[0]}T10:00:00Z",  # NSE closes at 3:30 PM in India
                         "symbol": symbol,
                         "source": PRICES,
                         "site": "nseindia.com",
@@ -1537,7 +1535,7 @@ def price_falls(wide: Path, names: dict[str, str], now: datetime, stamp: str) ->
                         "about": True,
                         "tagger": "nse",
                         "kinds": "",
-                        "id": item_id(symbol, title, PRICES),
+                        "id": item_id(symbol, f"{title} {r[0]}", PRICES),  # one a day
                     }
                 )
             last = close
@@ -1928,15 +1926,18 @@ def stories(items: list[dict], own: set[str]) -> list[list[dict]]:
     JV termination with China's HKC"); else it starts a story. Reports of the
     share price's move on the same day and in the same direction count as two
     shared words, and once a story has told of a move, every later report of
-    that move joins it. A story's core words are those of a third of its
-    headlines or more (all of them while it has one or two), so a story does
-    not drift from one subject to the next. Each story's headlines in time
-    order; the stories in order of their first."""
+    that move joins it. A fall at NSE's close (PRICES) joins only the story
+    of that day's move: its words are the same each day. A story's core
+    words are those of a third of its headlines or more (all of them while it
+    has one or two), so a story does not drift from one subject to the next.
+    Each story's headlines in time order; the stories in order of their
+    first."""
     window = timedelta(hours=STORY_HOURS)
     groups: list[dict] = []
     moves: dict[str, dict] = {}  # move -> the story that told of it
     for it in sorted(items, key=lambda x: x["at"]):
-        words, when, move = _story_words(it["t"], own), _stamp(it["at"]), _move(it)
+        words = set() if it.get("src") == PRICES else _story_words(it["t"], own)
+        when, move = _stamp(it["at"]), _move(it)
         if move:
             words = words | {move}
         best, most = None, 1
