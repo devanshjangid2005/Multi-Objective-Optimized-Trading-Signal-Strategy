@@ -955,6 +955,9 @@ def test_a_full_search_is_read_again_a_day_at_a_time(tmp_path, monkeypatch):
         "after:2026-12-29 before:2026-12-30",
     ]
     assert latest["stocks"]["LT"]["count"] >= 1
+    # California's summer day starts at 7:00 UTC
+    summer = news.day_urls(["L&T"], 2, datetime(2027, 7, 1, 7, 30, tzinfo=timezone.utc))
+    assert "after%3A2027-07-01" in summer[0] and "after%3A2027-06-28" in summer[-1]
     with open(tmp_path / "wide" / "news" / "archive" / "2026-12.csv", newline="") as f:
         titles = {r["title"] for r in csv.DictReader(f)}
     assert {"L&T news of the day 31", "L&T news of the day 29"} <= titles

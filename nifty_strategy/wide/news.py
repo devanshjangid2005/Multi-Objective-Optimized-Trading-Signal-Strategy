@@ -610,8 +610,8 @@ def day_urls(terms: list[str], days: int, now: datetime) -> list[str]:
     """The same search a day at a time, newest first, for a stock whose
     search came back full: Google News gives at most ``FULL`` items, the most
     relevant first, so a busy stock's search leaves some out. Google's days
-    run from 8:00 UTC (midnight in California)."""
-    last = (now - timedelta(hours=8)).date()
+    run from midnight in California: 8:00 UTC, 7:00 in summer."""
+    last = (now - timedelta(hours=7)).date()
     day = (now - timedelta(days=days, hours=8)).date()
     out = []
     while day <= last:
