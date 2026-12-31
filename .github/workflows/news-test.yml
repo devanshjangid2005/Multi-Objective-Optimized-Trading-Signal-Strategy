@@ -1,0 +1,34 @@
+name: News step test
+
+on:
+  push:
+    branches: [news-daily]
+    paths: ["nifty_strategy/**", ".github/workflows/news-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check out the published results (daily branch)
+        run: |
+          git fetch --depth=1 origin daily
+          git worktree add --detach live FETCH_HEAD
+      - name: News on the stocks
+        run: python -m nifty_strategy.wide.news --out live --max-minutes 18
+      - name: Alerts, printed only
+        run: python -m nifty_strategy.alerts --live live --dry-run --news success
+      - uses: actions/upload-artifact@v4
+        with:
+          name: news
+          path: live/wide/news
