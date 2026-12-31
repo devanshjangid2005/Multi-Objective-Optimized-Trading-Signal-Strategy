@@ -91,7 +91,8 @@ SHOWN_PER_STOCK = 10  # stories about a stock on its page (roundups are counted)
 TOP_FOR_HELD = 3  # a holding's first stories in latest.json (with every serious one)
 SEEN_DAYS = 14  # a headline seen this recently is not new
 FRESH_DAYS = 4  # serious news published longer ago than this is shown, not sent
-GIVE_UP = 5  # Google News failing for this many stocks in a row is a block: stop asking
+GIVE_UP = 5  # Google News failing for this many stocks in a row is a block: wait, then stop
+COOL_DOWN = 150  # seconds to wait, once a run, before trying Google News again
 FILINGS_SECONDS = 240  # at most this long on NSE's announcement files
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
@@ -1364,12 +1365,31 @@ def window(previous: dict, now: datetime, days: int | None) -> int:
     """Days to search back: from a day before the last run, 2 to 7."""
     if days:
         return max(1, min(30, days))
+    return since_days(previous.get("run_at"), now)
+
+
+def since_days(at: str | None, now: datetime) -> int:
+    """Days to search back to reach a day before ``at``, 2 to 7; 7 when
+    there is no ``at``."""
     try:
-        last = datetime.fromisoformat(previous["run_at"].replace("Z", "+00:00"))
-    except (KeyError, TypeError, ValueError):
+        last = datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
         return WEEK
     gap = (now - last).total_seconds() / 86400
     return max(2, min(WEEK, int(gap) + 2))
+
+
+def last_searched(previous: dict, symbols) -> dict[str, str | None]:
+    """When Google News last answered for each stock, from the run before:
+    the stocks that run did not get keep their time in ``behind``; the rest
+    were searched in it. None for a stock never searched."""
+    g = (previous.get("sources") or {}).get("google_news") or {}
+    behind = g.get("behind")
+    if behind is None:  # written before ``behind``: those it missed count as never searched
+        behind = dict.fromkeys((g.get("failed") or []) + (g.get("not_reached") or []))
+    known = previous.get("stocks") or {}
+    run_at = previous.get("run_at")
+    return {s: behind[s] if s in behind else (run_at if s in known else None) for s in symbols}
 
 
 def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list[dict], dict]:
@@ -1439,13 +1459,9 @@ def read_filings(
                 if event is None:
                     continue
                 line = filings.title(r, with_subject=False)
-                tags = {
-                    "event": "filing"
-                    if event == "other"
-                    else event,  # a press release and the like
-                    "direction": rule_tags(line)["direction"],
-                    "serious": False,
-                }
+                if event == "other":  # a press release and the like
+                    event = "filing"
+                tags = {"event": event, "direction": rule_tags(line)["direction"], "serious": False}
             items.append(
                 {
                     "first_seen": stamp,
@@ -1521,23 +1537,39 @@ def collect(
             seen.add(it["id"])
             new.append(it)
 
-    # Google News
-    searched, failed, skipped, in_a_row, stopped = [], [], [], 0, False
-    for symbol in in_order(wide, list(names)):
-        if stopped or (max_minutes and time.monotonic() - started > 60 * max_minutes):
-            skipped.append(symbol)
-            continue
-        body = google(search_url(match.terms[symbol], span))
+    # Google News: each stock back to a day before its last answered search, so
+    # a run it did not answer leaves no gap. One that went unanswered is asked
+    # again at the end; after GIVE_UP in a row, the run waits once, then stops.
+    order = in_order(wide, list(names))
+    since = last_searched(previous, order)
+    queue, tried, again, searched = list(order), set(), set(), []
+    in_a_row, paused, stopped = 0, 0, False
+    for symbol in queue:  # grows as stocks are put back
+        left = 60 * max_minutes - (time.monotonic() - started) if max_minutes else None
+        if left is not None and left <= 0:
+            break
+        tried.add(symbol)
+        reach = span if days else since_days(since[symbol], now)
+        body = google(search_url(match.terms[symbol], reach))
         try:
             feed = parse_feed(body) if body else None
         except ET.ParseError:
             feed = None
         if feed is None:
-            failed.append(symbol)
             in_a_row += 1
+            if symbol not in again:
+                again.add(symbol)
+                queue.append(symbol)
             if in_a_row >= GIVE_UP:
-                stopped = True  # blocked, or down: the next run tries again
-                log.warning("Google News did not answer for %d stocks in a row: stopping", in_a_row)
+                if paused or (left is not None and left < COOL_DOWN + 60):
+                    stopped = True  # blocked, or down: the next run tries again
+                    log.warning("Google News did not answer for %d stocks in a row: stopping",
+                                in_a_row)  # fmt: skip
+                    break
+                paused += 1
+                log.warning("Google News did not answer for %d stocks in a row: waiting %d s",
+                            in_a_row, COOL_DOWN)  # fmt: skip
+                time.sleep(COOL_DOWN)
             continue
         in_a_row = 0
         searched.append(symbol)
@@ -1560,6 +1592,10 @@ def collect(
             part = own_part(it["title"], symbol, match)
             tags = rule_tags(it["title"], len(match.named(it["title"])), part)
             new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
+
+    done = set(searched)
+    failed = [s for s in order if s in tried and s not in done]  # it did not answer for them
+    skipped = [s for s in order if s not in tried]  # stopped, or out of time, first
 
     # NSE: deals and the F&O list
     nse_status = {}
@@ -1656,6 +1692,9 @@ def collect(
                     "failed": failed,
                     "not_reached": skipped,
                     "stopped": stopped,
+                    "paused": paused,
+                    # when it last answered for each stock it did not answer now
+                    "behind": {s: since[s] for s in failed + skipped},
                 },
                 "filings": filings_status,
                 **nse_status,
@@ -2011,14 +2050,20 @@ def problems(latest: dict) -> list[str]:
     g = src.get("google_news") or {}
     out = []
     if g.get("failed"):
-        failed = ", ".join(g["failed"][:20])
-        more = f" and {len(g['failed']) - 20} more" if len(g["failed"]) > 20 else ""
-        out.append(f"Google News did not answer for {len(g['failed'])} stocks: {failed}{more}")
+        n = len(g["failed"])
+        more = f" and {n - 20} more" if n > 20 else ""
+        out.append(f"Google News did not answer for {n} stock{'' if n == 1 else 's'}: "
+                   f"{', '.join(g['failed'][:20])}{more}")  # fmt: skip
+    left = len(g.get("not_reached") or [])
+    stocks = f"{left} stock{'' if left == 1 else 's'}"
     if g.get("stopped"):
-        out.append(f"Google News stopped answering; {len(g.get('not_reached') or [])} stocks were "
-                   "left for the next run")  # fmt: skip
-    elif g.get("not_reached"):
-        out.append(f"Out of time before {len(g['not_reached'])} stocks; the next run has them")
+        out.append(f"Google News stopped answering before {stocks}; the next run searches them, "
+                   "and those it did not answer for, back to their last search")  # fmt: skip
+    elif left:
+        out.append(f"Out of time before {stocks}; the next run searches them back to their last "
+                   "search")  # fmt: skip
+    elif g.get("paused"):
+        out.append("Google News stopped answering for a while, and answered again after a wait")
     f = src.get("filings") or {}
     if f.get("status") == "failed":
         out.append("NSE's announcement files could not be read")

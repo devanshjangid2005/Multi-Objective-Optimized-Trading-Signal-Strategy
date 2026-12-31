@@ -14,6 +14,11 @@ from nifty_strategy import alerts
 from nifty_strategy.wide import news
 
 
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch):
+    monkeypatch.setattr(news, "COOL_DOWN", 0)  # the wait for Google News to answer again
+
+
 def _write(path, rows, columns):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -673,23 +678,31 @@ def test_collect_stops_on_time_and_reports_what_failed(tmp_path):
     assert latest["sources"]["google_news"]["not_reached"]
 
 
-def test_collect_stops_asking_google_once_it_stops_answering(tmp_path):
-    wide = tmp_path / "wide"
-    symbols = [f"STOCK{i}" for i in range(8)]
+def _stocks(wide, n):
+    symbols = [f"STOCK{i}" for i in range(n)]
     _write(wide / "ranking.csv", [{"symbol": s} for s in symbols], ["symbol"])
     named = [{"symbol": s, "name": f"Stock {s[-1]} Ltd."} for s in symbols]
     _write(wide / "stocks" / "names.csv", named, ["symbol", "name"])
+    return symbols
+
+
+def test_collect_stops_asking_google_once_it_stops_answering(tmp_path):
+    wide = tmp_path / "wide"
+    symbols = _stocks(wide, 9)
     now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
     asked = []
     answers = iter([_feed([])] + [None] * 20)  # one answer, then none
     latest = news.collect(tmp_path, now=now, google=lambda u: asked.append(u) or next(answers),
                           nse=lambda u: None, use_claude=False)  # fmt: skip
     g = latest["sources"]["google_news"]
-    assert len(asked) == 1 + news.GIVE_UP and g["stopped"] and g["searched"] == 1
-    assert len(g["failed"]) == news.GIVE_UP and len(g["not_reached"]) == 2
+    # five without an answer, a wait, one more without: stop
+    assert len(asked) == 2 + news.GIVE_UP and g["stopped"] and g["paused"] == 1
+    assert g["searched"] == 1 and g["failed"] == symbols[1:7] and g["not_reached"] == symbols[7:]
+    assert g["behind"] == dict.fromkeys(symbols[1:])  # never searched before
     assert news.problems(latest)[:2] == [
-        "Google News did not answer for 5 stocks: " + ", ".join(g["failed"]),
-        "Google News stopped answering; 2 stocks were left for the next run",
+        "Google News did not answer for 6 stocks: " + ", ".join(symbols[1:7]),
+        "Google News stopped answering before 2 stocks; the next run searches them, and those "
+        "it did not answer for, back to their last search",
     ]
     assert "NSE's announcement files could not be read" in news.problems(latest)
     assert news.status(latest) == 0  # one search answered: the step did its work
@@ -700,6 +713,64 @@ def test_collect_stops_asking_google_once_it_stops_answering(tmp_path):
     latest = news.collect(tmp_path, now=now, google=lambda u: None, nse=nse, use_claude=False)
     assert news.status(latest) == 0  # Google down, NSE's files read
     assert not list((wide / "news").rglob("*.tmp"))  # every file written whole
+
+
+def test_collect_asks_google_again_after_a_wait(tmp_path):
+    wide = tmp_path / "wide"
+    _stocks(wide, 7)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    asked = []
+    answers = iter([None] * news.GIVE_UP + [_feed([])] * 20)  # none, then answers again
+    latest = news.collect(tmp_path, now=now, google=lambda u: asked.append(u) or next(answers),
+                          nse=lambda u: None, use_claude=False)  # fmt: skip
+    g = latest["sources"]["google_news"]
+    # the five it did not answer are asked again at the end
+    assert len(asked) == 7 + news.GIVE_UP and g["searched"] == 7 and not g["stopped"]
+    assert g["failed"] == [] and g["not_reached"] == [] and g["behind"] == {}
+    assert news.problems(latest)[0] == (
+        "Google News stopped answering for a while, and answered again after a wait"
+    )
+
+
+def test_each_stock_is_searched_back_to_its_last_answered_search(tmp_path):
+    import re
+    from urllib.parse import parse_qs, urlparse
+
+    wide = tmp_path / "wide"
+    symbols = _stocks(wide, 3)
+    reach = {}
+
+    def google(url, missing=()):
+        q = parse_qs(urlparse(url).query)["q"][0]
+        symbol = next(s for s in symbols if f"Stock {s[-1]}" in q)
+        reach[symbol] = int(re.search(r"when:(\d+)d", q)[1])
+        return None if symbol in missing else _feed([])
+
+    def run(day, missing=()):
+        reach.clear()
+        now = datetime(2026, 12, day, 13, 45, tzinfo=timezone.utc)
+        return news.collect(tmp_path, now=now, google=lambda u: google(u, missing),
+                            nse=lambda u: None, use_claude=False)  # fmt: skip
+
+    latest = run(21, missing={"STOCK1"})  # a first run: a week back
+    assert reach == dict.fromkeys(symbols, 7) and latest["sources"]["google_news"]["failed"] == [
+        "STOCK1"
+    ]
+    run(23, missing={"STOCK1"})  # two days on: four days back, but STOCK1 a week
+    assert reach == {"STOCK0": 4, "STOCK1": 7, "STOCK2": 4}
+    run(24)
+    assert reach == {"STOCK0": 3, "STOCK1": 7, "STOCK2": 3}
+    run(25)
+    assert reach == dict.fromkeys(symbols, 3)
+    # a run written before "behind": the stocks it missed count as never searched
+    run(28, missing={"STOCK2"})
+    path = wide / "news" / "latest.json"
+    latest = json.loads(path.read_text())
+    assert latest["sources"]["google_news"]["behind"] == {"STOCK2": "2026-12-25T13:45:00Z"}
+    del latest["sources"]["google_news"]["behind"]
+    path.write_text(json.dumps(latest))
+    run(29)
+    assert reach == {"STOCK0": 3, "STOCK1": 3, "STOCK2": 7}
 
 
 def test_google_tries_less_once_a_search_went_unanswered(monkeypatch):

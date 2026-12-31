@@ -4278,8 +4278,8 @@ function dealWords(x) {
 function newsHealth(news, sym) {
   const g = (news.sources || {}).google_news || {};
   if (!g.searched && (g.failed || []).length) return "Google News did not answer in the last search, so the headlines here are from the searches before.";
-  if ((g.failed || []).includes(sym)) return "Google News did not answer for it in the last search; the next one tries again.";
-  if ((g.not_reached || []).includes(sym)) return "The last search stopped before it; the next one has it.";
+  if ((g.failed || []).includes(sym)) return "Google News did not answer for it in the last search; the next one looks back over the days missed.";
+  if ((g.not_reached || []).includes(sym)) return "The last search stopped before it; the next one looks back over the days missed.";
   return "";
 }
 // The stock page's card: its stories, deals and F&O status.
