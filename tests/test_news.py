@@ -814,6 +814,28 @@ def test_collect_stops_asking_google_once_it_stops_answering(tmp_path):
     assert not list((wide / "news").rglob("*.tmp"))  # every file written whole
 
 
+def test_google_answering_every_search_with_nothing_is_no_answer(tmp_path):
+    wide = tmp_path / "wide"
+    symbols = _stocks(wide, news.EMPTY_RUN + 5)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    latest = news.collect(tmp_path, now=now, google=lambda u: _feed([]), nse=lambda u: None,
+                          use_claude=False)  # fmt: skip
+    g = latest["sources"]["google_news"]
+    assert g["empty"] and g["searched"] == 0 and g["failed"] == symbols
+    assert news.problems(latest)[0].startswith("Google News answered every search without")
+    assert news.status(latest) == 1
+    # one headline anywhere is a real answer
+    one = _feed([("Stock 0 Ltd. wins an order", "BS", "business-standard.com",
+                  "Wed, 30 Dec 2026 09:00:00 GMT")])  # fmt: skip
+
+    def google(url):
+        return one if "Stock+0" in url else _feed([])
+
+    latest = news.collect(tmp_path, now=now, google=google, nse=lambda u: None, use_claude=False)
+    g = latest["sources"]["google_news"]
+    assert not g["empty"] and g["searched"] == len(symbols) and not g["failed"]
+
+
 def test_collect_asks_google_again_after_a_wait(tmp_path):
     wide = tmp_path / "wide"
     _stocks(wide, 7)

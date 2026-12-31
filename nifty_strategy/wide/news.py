@@ -102,6 +102,7 @@ PRICES = "NSE prices"  # the source of the falls
 FILINGS_SECONDS = 240  # at most this long on NSE's announcement files
 FULL = 100  # Google News gives at most this many items a search
 BY_DAY_MAX = 90  # searches a run spends on reading full searches a day at a time
+EMPTY_RUN = 20  # this many searches answered, all without a single item, are no answer
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_BATCH = 100  # headlines per request
 CLAUDE_MAX = 800  # headlines per run
@@ -1891,7 +1892,7 @@ def collect(
 
     order = in_order(wide, list(names))
     since = last_searched(previous, order)
-    queue, tried, again, searched, full = list(order), set(), set(), [], []
+    queue, tried, again, searched, full, items = list(order), set(), set(), [], [], 0
     in_a_row, paused, stopped = 0, 0, False
     for symbol in queue:  # grows as stocks are put back
         left = time_left()
@@ -1920,9 +1921,18 @@ def collect(
         searched.append(symbol)
         if len(searched) % 25 == 0:
             log.info("searched %d of %d stocks", len(searched), len(names))
+        items += len(feed)
         if len(feed) >= FULL:
             full.append((symbol, reach))
         take(symbol, feed)
+
+    # Google News answering every search with nothing is a block in disguise:
+    # the next run searches these stocks again, back to their last search
+    empty = len(searched) >= EMPTY_RUN and not items
+    if empty:
+        log.warning("Google News answered %d searches without a single item: taken as no answer",
+                    len(searched))  # fmt: skip
+        searched = []
 
     # A search that came back full is read again a day at a time, holdings
     # first, in the time left; once Google News does not answer, no more.
@@ -1996,6 +2006,7 @@ def collect(
                     "not_reached": skipped,
                     "stopped": stopped,
                     "paused": paused,
+                    "empty": empty,  # it answered every search with nothing
                     "full": [s for s, _ in full],  # Google News gave all it gives
                     "by_day": by_day,  # of those, read again a day at a time
                     # when it last answered for each stock it did not answer now
@@ -2358,7 +2369,12 @@ def problems(latest: dict) -> list[str]:
     src = latest.get("sources") or {}
     g = src.get("google_news") or {}
     out = []
-    if g.get("failed"):
+    if g.get("empty"):
+        out.append(
+            "Google News answered every search without a single headline, taken as no answer; "
+            "the next run searches those stocks back to their last search"
+        )
+    elif g.get("failed"):
         n = len(g["failed"])
         more = f" and {n - 20} more" if n > 20 else ""
         out.append(f"Google News did not answer for {n} stock{'' if n == 1 else 's'}: "
