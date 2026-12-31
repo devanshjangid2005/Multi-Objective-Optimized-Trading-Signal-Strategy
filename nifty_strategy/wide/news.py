@@ -142,6 +142,7 @@ TERMS = {
     "APOLLOHOSP": ["Apollo Hospitals"],
     "ATHERENERG": ["Ather Energy", "Ather"],
     "AUBANK": ["AU Small Finance Bank", "AU Bank", "AU SFB"],
+    "BDL": ["Bharat Dynamics", "BDL"],
     "BEL": ["Bharat Electronics", "BEL"],
     "BHARTIARTL": ["Bharti Airtel", "Airtel"],
     "BHEL": ["Bharat Heavy Electricals", "BHEL"],
@@ -202,6 +203,7 @@ TERMS = {
     "KAYNES": ["Kaynes"],
     "KEI": ["KEI Industries"],
     "KOTAKBANK": ["Kotak Mahindra Bank", "Kotak Bank"],
+    "LENSKART": ["Lenskart"],
     "LICHSGFIN": ["LIC Housing"],
     "LICI": ["Life Insurance Corporation", "LIC shares", "LIC share", "LIC stock"],
     "LODHA": [
@@ -232,9 +234,11 @@ TERMS = {
     ],
     "NATIONALUM": ["National Aluminium", "Nalco", "NALCO"],
     "NAUKRI": ["Info Edge", "Naukri"],
+    "NAVINFLUOR": ["Navin Fluorine"],
     "NETWEB": ["Netweb"],
     "NYKAA": ["Nykaa", "FSN E-Commerce"],
     "OFSS": ["Oracle Financial Services", "OFSS"],
+    "OLAELEC": ["Ola Electric"],
     "ONGC": ["ONGC", "Oil and Natural Gas Corporation", "Oil & Natural Gas"],
     "PARAS": ["Paras Defence"],
     "PATANJALI": ["Patanjali Foods"],
@@ -243,6 +247,7 @@ TERMS = {
     "PIDILITIND": ["Pidilite"],
     "PNB": ["Punjab National Bank", "PNB"],
     "POLICYBZR": ["PB Fintech", "Policybazaar"],
+    "POLYCAB": ["Polycab"],
     "POWERGRID": [
         "Power Grid Corporation",
         "Power Grid Corp",
@@ -278,7 +283,7 @@ TERMS = {
     "TITAN": ["Titan Company", "Titan shares", "Titan share", "Titan stock"],
     "TMCV": ["Tata Motors", "TMCV"],
     "TMPV": ["Tata Motors Passenger Vehicles", "Tata Motors PV", "TMPV"],
-    "TORNTPHARM": ["Torrent Pharma"],
+    "TORNTPHARM": ["Torrent Pharma", "Torrent Pharmaceuticals"],
     "TRENT": [
         "Trent Ltd",
         "Trent Limited",
@@ -287,6 +292,7 @@ TERMS = {
         "Trent stock",
         "Zudio",
     ],
+    "TVSMOTOR": ["TVS Motor"],
     "UJJIVANSFB": ["Ujjivan"],
     "ULTRACEMCO": ["UltraTech"],
     "UNIONBANK": ["Union Bank of India", "Union Bank"],
@@ -360,6 +366,7 @@ NOT = {
 
 # Headlines about another company or thing of the same name: skipped whole.
 ELSEWHERE = {
+    "BDL": ["Fortinet", "FortiGate"],  # a product code
     "HAL": ["HALO Technologies", "Halliburton"],
     # ITC in GST news is the input tax credit
     "ITC": [

@@ -88,6 +88,12 @@ def test_clean_name_and_search_terms():
     assert news.clean_name("Data Patterns (India) Ltd.") == "Data Patterns"
     assert news.terms_for("CUMMINSIND", "Cummins India Ltd.") == ["Cummins India"]
     assert news.terms_for("CUPID", "Cupid Ltd.")[0] == "Cupid Ltd"
+    # the name the news uses, not the full one: "Lenskart", not "Lenskart Solutions"
+    assert news.terms_for("LENSKART", "Lenskart Solutions Ltd.") == ["Lenskart"]
+    m = news.Matcher({"TORNTPHARM": "Torrent Pharmaceuticals Ltd.", "BDL": "Bharat Dynamics Ltd."})
+    assert m.names("TORNTPHARM", "Torrent Pharmaceuticals shares rise 2%")
+    assert m.names("BDL", "HAL, BEL, BDL shares decline up to 6%")
+    assert not m.names("BDL", "Fortinet FortiGate 30G FG 30G BDL 809 12 DC Power Input")
     q = news.search_query(["Larsen & Toubro", "L&T"], 2)
     assert q == '("Larsen & Toubro" OR "L&T") when:2d'
     assert "%26" in news.search_url(["L&T"], 3) and "when%3A3d" in news.search_url(["L&T"], 3)
