@@ -1,8 +1,9 @@
 """Daily news counts and tone per stock from GDELT's DOC 2.0 API, 2017 onward.
 
-python research/news_history.py PART PARTS OUT.csv
+python research/news_history.py PART PARTS OUT.csv [QUERIES.csv]
 
-Reads research/queries.csv (symbol, query) and fetches rows PART, PART + PARTS, ...
+Reads QUERIES.csv (symbol, query; research/queries.csv by default) and fetches rows
+PART, PART + PARTS, ...
 For each search: the daily number of matching articles (with GDELT's total for the
 day) and their average tone. GDELT asks for at most one request every 5 seconds, so
 requests here start at least 10 seconds apart and back off on refusals.
@@ -43,8 +44,8 @@ def get(query, mode):
     return None
 
 
-def main(part, parts, out):
-    with open("research/queries.csv", newline="") as fh:
+def main(part, parts, out, queries="research/queries.csv"):
+    with open(queries, newline="") as fh:
         rows = list(csv.DictReader(fh))[part::parts]
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh)
@@ -65,4 +66,4 @@ def main(part, parts, out):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3])
+    main(int(sys.argv[1]), int(sys.argv[2]), *sys.argv[3:5])
