@@ -547,6 +547,11 @@ class Matcher:
     def named(self, title: str) -> set[str]:
         return {s for s in self.patterns if self.names(s, title)}
 
+    def spans(self, symbol: str, title: str) -> list[tuple[int, int]]:
+        """Where the headline names the stock."""
+        text = _quote_marks(title)  # the same length as the title
+        return sorted(m.span() for p in self.patterns.get(symbol, []) for m in p.finditer(text))
+
 
 def search_query(terms: list[str], days: int) -> str:
     quoted = [f'"{t}"' for t in terms]
@@ -802,7 +807,8 @@ STAFF = re.compile(
 )
 # old cases the papers keep coming back to
 OLD_CASES = re.compile(
-    r"\b(Nirav Modi|Nirav|Mehul Choksi|Choksi|Purvi Modi|Vijay Mallya|Mallya|PNB (fraud|scam))\b",
+    r"\b(Nirav Modi|Nirav|Mehul Choksi|Choksi|Gitanjali|Purvi Modi|Vijay Mallya|Mallya|"
+    r"PNB (fraud|scam))\b",
     re.I,
 )
 ED = re.compile(r"\bED\b")  # the Enforcement Directorate, in capitals only
@@ -839,6 +845,12 @@ _OVER_TIME = re.compile(
     r"nine|ten) (days|sessions|trading sessions)|(\d+|a|one|two|three|four) weeks?)\b",
     re.I,
 )
+# "first annual loss since 2013; stock ends 2026 down over 14%": the year's fall
+_YEAR_BEFORE = re.compile(
+    r"\b(annual|yearly|ends? 20\d\d|ended 20\d\d|20\d\d so far|this year|YTD|year[- ]to[- ]date|"
+    r"calendar year)\b",
+    re.I,
+)
 # headlines that list stocks, whatever they name
 ROUNDUP = re.compile(
     r"\b(stocks to (watch|buy|sell|track)|stocks? in (news|focus|action)|buzzing stocks|"
@@ -867,14 +879,15 @@ QUOTE_PAGE = re.compile(
     re.I,
 )
 # Not news about the company: a vehicle's price pages ("Bullet 350 price in Indore - December
-# 2026 on road price"), used cars for sale, job and exam notices, insiders' trading windows
-# and ESOP allotments.
+# 2026 on road price"), used cars for sale, job and exam notices, insiders' trading windows,
+# ESOP allotments and videos ("Video | IIFL Finance's Nirmal Jain On ...").
 NOT_NEWS = re.compile(
     r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\bimages \(\d{4}\)|"
     r"\bprice, (mileage|specs|features)\b|"
     r"\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+(\s*[-|(]|\s*$)|"
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
     r"\bapply online\b|\badmit card\b|\banswer key\b|\bsarkari\b|\btrading window\b|"
+    r"^\W*videos?\s*[|:]|[|:]\s*videos?\W*$|\(video\)|"
     r"\b(under|of) ESOPs?\b|\bESOP (allotment|scheme)s?\b",
     re.I,
 )
@@ -917,6 +930,8 @@ def big_fall(title: str) -> bool:
             continue
         before = title[max(0, m.start() - 40) : m.start()]
         if NOT_PRICE.search(before) or _OVER_TIME.search(title[m.end() :]):
+            continue
+        if _YEAR_BEFORE.search(before):
             continue
         if re.search(r"up ?to", m.group(2), re.I) and re.search(r"\bstocks\b|,", before, re.I):
             continue
@@ -983,6 +998,60 @@ def serious_news(title: str, moves: str | None = None) -> bool:
     return bool(serious_kinds(title, moves))
 
 
+# The stock as the one going to court or sending the notice, so the insolvency or the
+# show-cause notice is the other side's: "NCLT admits AU Small Finance Bank's insolvency
+# plea against SLN Projects", "Bank of Baroda moves NCLT against Go First", "de-empanelment
+# of an advocate by Bank of Baroda".
+_ACTS_AFTER = re.compile(
+    r"^(?:'s?)?\s+(?:[\w-]+\s+){0,3}?(?:plea|petition|application|case|suit|complaint|claim)s?"
+    r"\s+against\b|^\s+(?:files?|filed|moves?|moved|drags?|takes?|initiates?|seeks?|"
+    r"approaches)\b.{0,60}?\bagainst\b",
+    re.I,
+)
+_ACTS_BEFORE = re.compile(r"\b(?:filed|moved|initiated|brought|sought|by)\s+(?:the\s+)?$", re.I)
+# A fraud on a bank and the agencies' work against those who did it: "ED attaches
+# properties in Rs 255-crore Bank of Baroda fraud probe", "CBI books firm for cheating SBI",
+# "SBI classifies the company's loan account as fraud".
+_BANK_FRAUD_AFTER = re.compile(r"^(?:'s)?\s+(?:loan\s+)?(?:fraud|scam)\b", re.I)
+_DEFRAUDED_BEFORE = re.compile(
+    r"\b(?:cheat(?:s|ed|ing)?|defraud\w*|dup(?:e|es|ed|ing)|(?:fraud|scam)\s+(?:on|against|with))"
+    r"\s+(?:the\s+)?$",
+    re.I,
+)
+_CALLS_IT_FRAUD = re.compile(
+    r"^\s+(?:classif|declar|tag|label|report)\w*\b.{0,60}?\bas\s+(?:a\s+)?(?:wilful\s+)?fraud",
+    re.I,
+)
+_AGAINST_THEM = re.compile(
+    r"\b(?:attach\w*|arrest\w*|chargesheet\w*|book(?:s|ed)|convict\w*|sentenc\w*|seiz\w*|"
+    r"freez\w*|auction\w*|recover\w*|question\w*|examin\w*|interrogat\w*|detain\w*|"
+    r"nab(?:s|bed)?)\b",
+    re.I,
+)
+
+
+def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str]:
+    """The kinds of serious news (serious_kinds) in a headline that are
+    another's: the stock is the one going to court or sending the notice, or,
+    for a bank, the one defrauded. ``spans``: where the headline names the
+    stock. When it names the people at the top, nothing is set aside."""
+    title = _quote_marks(title)
+    if TOP.search(title):
+        return set()
+    out = set()
+    for start, end in spans:
+        before, after = title[:start], title[end:]
+        if _ACTS_AFTER.search(after) or _ACTS_BEFORE.search(before):
+            out |= {"default", "regulator"}
+        if bank and (
+            _DEFRAUDED_BEFORE.search(before)
+            or _CALLS_IT_FRAUD.search(after)
+            or (_BANK_FRAUD_AFTER.search(after) and _AGAINST_THEM.search(title))
+        ):
+            out |= {"fraud", "probe"}
+    return out
+
+
 def item_kinds(item: dict) -> set[str]:
     """serious_kinds of a headline; for an NSE filing, the kinds its rules
     found, in the headlines' words ("top executive leaves" is "exit")."""
@@ -1012,12 +1081,15 @@ def own_part(title: str, symbol: str, match: Matcher) -> str:
     return "; ".join(mine) if len(parts) > 1 and mine else title
 
 
-def rule_tags(title: str, named: int = 1, part: str | None = None) -> dict:
+def rule_tags(
+    title: str, named: int = 1, part: str | None = None, others: set[str] = frozenset()
+) -> dict:
     """Tags for a headline that names ``named`` of the stocks. ``part``: the
     part of it about the stock (own_part). When the headline names other
     stocks of the 200 too, its tags come from that part; when that part tells
     of the stock's own move ("Groww hits new high; Cupid tanks 10%"), that
-    part gives its direction and its falls."""
+    part gives its direction and its falls. ``others``: kinds of serious news
+    in it that are another's (others_case)."""
     title = _quote_marks(title)
     roundup = (
         named >= 3 or bool(ROUNDUP.search(title)) or (named >= 2 and bool(LISTS.search(title)))
@@ -1036,7 +1108,7 @@ def rule_tags(title: str, named: int = 1, part: str | None = None) -> dict:
         if big_fall(own) or re.search(r"\blower circuit", own, re.I):
             score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"
-    serious = not roundup and direction == "bad" and serious_news(title, moves)
+    serious = not roundup and direction == "bad" and bool(serious_kinds(title, moves) - others)
     return {
         "event": "roundup" if roundup else event,
         "direction": direction,
@@ -1511,6 +1583,7 @@ def collect(
     if not names:
         raise SystemExit(f"no stocks found in {wide}: run python -m nifty_strategy.wide first")
     match = Matcher(names)
+    banks = {s for s, n in names.items() if re.search(r"\bbank\b", n, re.I)}
     span = window(previous, now, days)
     if use_claude is None:
         use_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
@@ -1590,7 +1663,8 @@ def collect(
                 continue
             seen.add(key)
             part = own_part(it["title"], symbol, match)
-            tags = rule_tags(it["title"], len(match.named(it["title"])), part)
+            others = others_case(it["title"], match.spans(symbol, it["title"]), symbol in banks)
+            tags = rule_tags(it["title"], len(match.named(it["title"])), part, others)
             new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
 
     done = set(searched)

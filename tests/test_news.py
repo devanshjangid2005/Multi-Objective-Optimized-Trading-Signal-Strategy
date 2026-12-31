@@ -313,6 +313,9 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Bank of Baroda declares city BJP youth wing chief wilful defaulter", False),
         ("Probe by Coal India team underway into blast at Moonidih mine", False),
         ("ED analysing 120 shell companies in PNB fraud case: Govt", False),
+        ("ICAI issues show-cause notices to PNB, Gitanjali Gems auditors", False),
+        # the year's fall, not the day's
+        ("HDFC Bank shares log first annual loss since 2013; stock ends 2026 down over 14%", False),
         (
             "IIFL Finance Reports Tax Show-Cause Notice Over Rs 9,292 Crore Penalty",
             True,
@@ -369,6 +372,61 @@ def test_each_stock_takes_its_own_part_of_a_headline():
     )
 
 
+_BANKS = {
+    "AUBANK": "AU Small Finance Bank Ltd.",
+    "BANKBARODA": "Bank of Baroda",
+    "SBIN": "State Bank of India",
+    "PNB": "Punjab National Bank",
+    "YESBANK": "Yes Bank Ltd.",
+    "INDUSINDBK": "IndusInd Bank Ltd.",
+    "IDFCFIRSTB": "IDFC First Bank Ltd.",
+    "MAHABANK": "Bank of Maharashtra",
+    "VEDL": "Vedanta Ltd.",
+    "INFY": "Infosys Ltd",
+    "GENSOL": "Gensol Engineering Ltd",
+}
+
+
+@pytest.mark.parametrize(
+    "symbol, title, serious",
+    [
+        # the stock going to court, or sending the notice: the other side's case
+        ("AUBANK", "NCLT admits AU Small Finance Bank's insolvency plea against SLN Projects "
+         "despite incorrect bank...", False),
+        ("BANKBARODA", "NCLT admits insolvency plea against Go First filed by Bank of Baroda",
+         False),
+        ("BANKBARODA", "Bombay High Court Allows Writ Petition Challenging De-empanelment of "
+         "Advocate by Bank of Baroda Without Following Principles of Natural Justice. Show-cause",
+         False),
+        # a bank defrauded, and the agencies after those who did it
+        ("BANKBARODA", "ED Attaches 7 Mumbai Properties Worth ₹43.78 Crore in ₹255.74-Crore Bank "
+         "of Baroda Fraud Probe", False),
+        ("SBIN", "SBI classifies Reliance Communications loan account as fraud", False),
+        ("IDFCFIRSTB", "ED Attaches 184 Crore In Haryana's IDFC FIRST Bank Fraud Case", False),
+        ("MAHABANK", "Rs 92-cr Bank Of Maharashtra fraud: Police examine nearly 60k accounts; "
+         "question 30", False),
+        # the stock's own case, a fraud found inside a bank, or its people at the top
+        ("VEDL", "Insolvency plea against Vedanta unit by lenders admitted", True),
+        ("GENSOL", "Gensol Engineering files for insolvency", True),
+        ("INFY", "SEBI show-cause notice to Infosys over insider trading", True),
+        ("PNB", "PNB detects Rs 11,400 crore fraud at Mumbai branch", True),
+        ("INDUSINDBK", "IndusInd Bank accounting fraud: SFIO begins probe", True),
+        ("IDFCFIRSTB", "IDFC First Bank fraud: shares crash 16% after Rs 590 crore hit", True),
+        ("YESBANK", "Yes Bank founder Rana Kapoor arrested in fraud case", True),
+        ("GENSOL", "ED attaches properties in Gensol Engineering fraud probe", True),  # not a bank
+    ],
+)  # fmt: skip
+def test_serious_news_that_is_another_side_s_case(symbol, title, serious):
+    match = news.Matcher(_BANKS)
+    banks = {s for s, n in _BANKS.items() if "Bank" in n}
+    others = news.others_case(title, match.spans(symbol, title), symbol in banks)
+    tags = news.rule_tags(
+        title, len(match.named(title)), news.own_part(title, symbol, match), others
+    )
+    assert tags["serious"] is serious
+    assert news.rule_tags(title)["serious"]  # serious by the words alone
+
+
 def test_pages_that_are_not_news_and_other_languages():
     for title in [
         "Royal Enfield Bullet 350 price in Indore - December 2026 on road price of Bullet",
@@ -376,9 +434,12 @@ def test_pages_that_are_not_news_and_other_languages():
         "NALCO Recruitment 2026: 51 Executive Posts, Apply From Dec 30",
         "Azad Engineering Trading Window to Close From January 1, 2027",
         "Federal Bank Allots 34,896 Equity Shares under ESOP Schemes",
+        "Video | IIFL Finance's Nirmal Jain On Blackstone Partnership, Gold Loans And Show Cause",
+        "Cupid shares crash 20% on F&O debut | Video",
     ]:
         assert news.NOT_NEWS.search(title), title
     assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
+    assert not news.NOT_NEWS.search("Videocon Industries shares crash 20%")
     assert not news.english("Cupid Share Price: F&O में एंट्री के दिन ही 26% टूटा मल्टीबैगर शेयर")
     assert news.english("Cupid shares crash 26% on F&O debut; ₹21,689 crore m-cap wiped out")
 
