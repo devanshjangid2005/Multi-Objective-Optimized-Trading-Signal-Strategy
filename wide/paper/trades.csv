@@ -29,3 +29,29 @@ date,symbol,side,shares,price,value,cost,reason
 2026-12-15,VEDL,buy,141,233.0,32853.0,98.56,starting book (rank 47 on 30 Nov 2026)
 2026-12-15,HINDCOPPER,buy,84,390.0,32760.0,98.28,starting book (rank 48 on 30 Nov 2026)
 2026-12-15,BSE,buy,8,4130.0,33040.0,99.12,starting book (rank 58 on 30 Nov 2026)
+2027-01-01,ACUTAAS,sell,1,4249.6,4249.6,12.75,back to an equal share
+2027-01-01,AEGISLOG,sell,5,1634.4,8172.0,24.52,back to an equal share
+2027-01-01,ATHERENERG,sell,1,2090.0,2090.0,6.27,back to an equal share
+2027-01-01,CHENNPETRO,sell,1,1145.0,1145.0,3.44,back to an equal share
+2027-01-01,GLAND,sell,1,3376.0,3376.0,10.13,back to an equal share
+2027-01-01,HINDCOPPER,sell,84,370.95,31159.8,93.48,"left the book: rank 110, below the top 60"
+2027-01-01,LENSKART,sell,2,717.7,1435.4,4.31,back to an equal share
+2027-01-01,MTARTECH,sell,1,7180.5,7180.5,21.54,back to an equal share
+2027-01-01,NATIONALUM,sell,111,281.1,31202.1,93.61,"left the book: rank 94, below the top 60"
+2027-01-01,NYKAA,sell,7,384.9,2694.3,8.08,back to an equal share
+2027-01-01,PARAS,sell,1,1463.0,1463.0,4.39,back to an equal share
+2027-01-01,RRKABEL,sell,20,1571.8,31436.0,94.31,left the book: no longer among the 200 most traded stocks
+2027-01-01,SONACOMS,sell,3,1026.1,3078.3,9.23,back to an equal share
+2027-01-01,STLTECH,sell,5,584.0,2920.0,8.76,back to an equal share
+2027-01-01,SYRMA,sell,1,1625.6,1625.6,4.88,back to an equal share
+2027-01-01,VEDL,sell,141,226.32,31911.12,95.73,"left the book: rank 88, below the top 60"
+2027-01-01,WELCORP,sell,1,2340.6,2340.6,7.02,back to an equal share
+2027-01-01,CUPID,buy,85,178.34,15158.9,45.48,back to an equal share
+2027-01-01,RATNAVEER,buy,146,205.96,30070.16,90.21,joins the book (rank 6)
+2027-01-01,HFCL,buy,8,163.85,1310.8,3.93,back to an equal share
+2027-01-01,TFCILTD,buy,119,89.91,10699.29,32.1,back to an equal share
+2027-01-01,TDPOWERSYS,buy,3,575.15,1725.45,5.18,back to an equal share
+2027-01-01,APOLLO,buy,78,405.5,31629.0,94.89,joins the book (rank 18)
+2027-01-01,NAVINFLUOR,buy,3,11100.0,33300.0,99.9,joins the book (rank 19)
+2027-01-01,MAHABANK,buy,367,85.11,31235.37,93.71,joins the book (rank 20)
+2027-01-01,ADANIENSOL,buy,1,1231.3,1231.3,3.69,back to an equal share

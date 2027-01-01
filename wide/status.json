@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-31T20:47:04Z",
-  "data_last_day": "2026-12-31",
+  "generated_utc": "2027-01-01T21:04:00Z",
+  "data_last_day": "2027-01-01",
   "book_decided_on": "2026-12-31",
   "go_live": "2026-12-15",
   "periods": {
@@ -29,7 +29,7 @@
   "sells_if_month_ended_today": [],
   "buys_if_month_ended_today": [],
   "universe_members": 200,
-  "stocks_in_data": 3935,
+  "stocks_in_data": 3936,
   "adjustments": {
     "share_events": {
       "applied": 1145
@@ -45,15 +45,15 @@
     "unlisted_gaps": {
       "count": 3451
     },
-    "rows": 7421289,
-    "stocks": 3935,
+    "rows": 7424316,
+    "stocks": 3936,
     "first_day": "2010-01-04",
-    "last_day": "2026-12-31"
+    "last_day": "2027-01-01"
   },
   "download": {
     "fetched": {
-      "ok": 3,
-      "missing": 2,
+      "ok": 4,
+      "missing": 1,
       "error": 0
     },
     "not_downloaded": []
@@ -61,29 +61,23 @@
   "paper": {
     "starts_on": "2026-12-15",
     "first_day": "2026-12-15",
-    "last_day": "2026-12-31",
+    "last_day": "2027-01-01",
     "capital": 1000000.0,
     "cost_per_side": 0.003,
     "cash_reserve": 0.01,
-    "value": 961758.87535,
-    "cash": 16767.575350000057,
+    "value": 961728.54658,
+    "cash": 26915.10658000005,
     "stocks": 30,
-    "return": -0.03824112464999996,
-    "drawdown": -0.04893103082348704,
+    "return": -0.038271453420000046,
+    "drawdown": -0.048961022490587425,
     "max_drawdown": -0.04896240814597974,
-    "trades": 30,
-    "costs_paid": 2940.87465,
+    "trades": 56,
+    "costs_paid": 3912.39342,
     "paid_out_by_corporate_actions": 0.0,
-    "orders": {
-      "decided_on": "2026-12-31",
-      "count": 26,
-      "sells": 17,
-      "buys": 9,
-      "fill": "the next open"
-    },
+    "orders": null,
     "equal_weight": {
-      "value": 963257.4564859297,
-      "return": -0.03674254351407036,
+      "value": 961592.3146579338,
+      "return": -0.03840768534206618,
       "max_drawdown": -0.0433150418414433
     }
   }

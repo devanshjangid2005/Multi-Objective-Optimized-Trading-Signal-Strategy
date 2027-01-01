@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-31T20:48:25Z",
-  "data_last_day": "2026-12-31",
+  "generated_utc": "2027-01-01T21:04:46Z",
+  "data_last_day": "2027-01-01",
   "book_decided_on": "2026-12-31",
   "go_live": "2026-12-28",
   "periods": {
@@ -79,36 +79,33 @@
     "missed": "in the test (an average of five seeds) it made 18.1% a year from 2021 against equal weight's 18.2%, and beat 87.9% of its random twins"
   },
   "ranking": {
-    "date": "2026-12-31",
+    "date": "2027-01-01",
     "stocks": 200,
-    "sells_if_month_ended_today": []
+    "sells_if_month_ended_today": [
+      "NYKAA",
+      "TITAN"
+    ]
   },
   "paper": {
     "starts_on": "2026-12-28",
     "first_day": "2026-12-28",
-    "last_day": "2026-12-31",
+    "last_day": "2027-01-01",
     "capital": 1000000.0,
     "cost_per_side": 0.003,
     "cash_reserve": 0.01,
-    "value": 984927.9227799999,
-    "cash": 10173.662780000013,
+    "value": 980356.6018100001,
+    "cash": 6938.501809999994,
     "stocks": 30,
-    "return": -0.015072077220000146,
-    "drawdown": -0.015072077220000146,
-    "max_drawdown": -0.015072077220000146,
-    "trades": 30,
-    "costs_paid": 2960.5972200000006,
+    "return": -0.019643398189999828,
+    "drawdown": -0.019643398189999828,
+    "max_drawdown": -0.019643398189999828,
+    "trades": 57,
+    "costs_paid": 4781.64819,
     "paid_out_by_corporate_actions": 0.0,
-    "orders": {
-      "decided_on": "2026-12-31",
-      "count": 27,
-      "sells": 18,
-      "buys": 9,
-      "fill": "the next open"
-    },
+    "orders": null,
     "equal_weight": {
-      "value": 987533.5762475823,
-      "return": -0.012466423752417688,
+      "value": 985890.862331248,
+      "return": -0.014109137668751992,
       "max_drawdown": -0.01929051840144569
     }
   }

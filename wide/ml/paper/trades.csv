@@ -29,3 +29,30 @@ date,symbol,side,shares,price,value,cost,reason
 2026-12-28,RADICO,buy,8,4235.0,33880.0,101.64,starting book (rank 45 on 30 Nov 2026)
 2026-12-28,GRASIM,buy,11,3086.9,33955.9,101.87,starting book (rank 52 on 30 Nov 2026)
 2026-12-28,MARICO,buy,35,952.05,33321.75,99.97,starting book (rank 55 on 30 Nov 2026)
+2027-01-01,ABB,sell,4,7563.0,30252.0,90.76,"left the book: rank 76, below the top 60"
+2027-01-01,ADANIPORTS,sell,1,1841.7,1841.7,5.53,back to an equal share
+2027-01-01,BAJAJ-AUTO,sell,3,10800.0,32400.0,97.2,"left the book: rank 124, below the top 60"
+2027-01-01,BHEL,sell,73,439.6,32090.8,96.27,"left the book: rank 97, below the top 60"
+2027-01-01,COALINDIA,sell,2,385.0,770.0,2.31,back to an equal share
+2027-01-01,CUMMINSIND,sell,8,4212.8,33702.4,101.11,"left the book: rank 106, below the top 60"
+2027-01-01,CUPID,sell,81,178.34,14445.54,43.34,"left the book: rank 200, below the top 60"
+2027-01-01,DIVISLAB,sell,1,13000.0,13000.0,39.0,back to an equal share
+2027-01-01,FEDERALBNK,sell,2,339.8,679.6,2.04,back to an equal share
+2027-01-01,GRASIM,sell,11,3132.3,34455.3,103.37,"left the book: rank 62, below the top 60"
+2027-01-01,LENSKART,sell,1,717.7,717.7,2.15,back to an equal share
+2027-01-01,MOTHERSON,sell,3,164.75,494.25,1.48,back to an equal share
+2027-01-01,NYKAA,sell,4,384.9,1539.6,4.62,back to an equal share
+2027-01-01,RADICO,sell,1,4332.7,4332.7,13.0,back to an equal share
+2027-01-01,RBLBANK,sell,79,406.0,32074.0,96.22,"left the book: rank 72, below the top 60"
+2027-01-01,RRKABEL,sell,21,1571.8,33007.8,99.02,left the book: no longer among the 200 most traded stocks
+2027-01-01,SONACOMS,sell,3,1026.1,3078.3,9.23,back to an equal share
+2027-01-01,TECHM,sell,37,916.75,33919.75,101.76,"left the book: rank 77, below the top 60"
+2027-01-01,GLENMARK,buy,10,3355.0,33550.0,100.65,joins the book (rank 1)
+2027-01-01,APLAPOLLO,buy,21,1564.0,32844.0,98.53,joins the book (rank 2)
+2027-01-01,BSE,buy,8,4117.0,32936.0,98.81,joins the book (rank 5)
+2027-01-01,TRENT,buy,10,3361.0,33610.0,100.83,joins the book (rank 6)
+2027-01-01,ICICIBANK,buy,20,1626.0,32520.0,97.56,joins the book (rank 8)
+2027-01-01,SBILIFE,buy,19,1716.4,32611.6,97.83,joins the book (rank 9)
+2027-01-01,SOLARINDS,buy,2,20145.0,40290.0,120.87,joins the book (rank 10)
+2027-01-01,INDUSTOWER,buy,91,358.45,32618.95,97.86,joins the book (rank 13)
+2027-01-01,BHARTIARTL,buy,17,1955.0,33235.0,99.7,joins the book (rank 14)
