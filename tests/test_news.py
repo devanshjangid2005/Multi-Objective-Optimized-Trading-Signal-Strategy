@@ -701,6 +701,37 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        # a fire or a glitch is bad news, a blast furnace is not
+        (
+            "Maruti Suzuki sees production impact of up to 35,000 units in FY27 due to a fire at"
+            " its supplier's facility",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "HDFC Bank merchant app, soundbox services hit by technical glitch; core banking"
+            " unaffected",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Axis Bank detects cyber attack, 11th financial institution to be impacted",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Tata Steel Wins National Energy Conservation Award 2026 for Blast Furnace Innovation",
+            1,
+            "other",
+            "good",
+            False,
+        ),
         # a word from the top on something else is not news of the management
         (
             "Indian Hotels CEO sees demand outpacing room supply in 2027",

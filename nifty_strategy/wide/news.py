@@ -1096,7 +1096,7 @@ GOOD = re.compile(
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
-    r"strong|robust|wins?|won|"
+    r"strong|robust|wins?|won|turn(s|ed)?[- ]?around|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
@@ -1123,8 +1123,14 @@ BAD = re.compile(
     r"target (price )?cuts?|\d+(\.\d+)?\s?(%|per ?cent) downside|nosediv\w*|"
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?winning "
     r"(streak|run)|"
-    r"cyber-?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|data leaks?|ransomware|"
-    r"outages?|cyber ?(security )?incidents?)\b",
+    r"cyber[- ]?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|leak(s|ed)?|ransomware|"
+    r"glitch(es)?|intrusions?|"
+    r"outages?|cyber ?(security )?incidents?|"
+    # a fire, a blast or an accident at a plant, a mine or a supplier's, and what it costs: "a fire
+    # at its supplier's facility", "production impact of up to 35,000 units", "Mine Tragedy"
+    r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"
+    r"under fire|traged(y|ies)|hit by|hard[- ]hit|hit hard|collaps\w*|"
+    r"production (impact|loss(es)?|hit|halt\w*|disruption\w*|cuts?))\b",
     re.I,
 )
 # Serious: rare news that can sink a stock. A price fall counts from 10% (big_fall),
@@ -1357,7 +1363,7 @@ BAD_RISE = re.compile(
     r"\b(rising|rise in|rises in|surge in|spike in|jump in|growing|mounting)\s+(\w+\s+){0,3}?"
     r"(threats?|attacks?|frauds?|scams?|NPAs?|bad loans|defaults?|slippages?|complaints|"
     r"delinquenc\w*|stress|provisions?|losses|costs?|risks?|concerns?|worries|fears?|pressure|"
-    r"debt|outflows?|attrition|competition|tensions?|uncertaint\w*)\b|"
+    r"debt|outflows?|attrition|competition|tensions?|uncertaint\w*|cases|incidents|glitches)\b|"
     r"\b(threats?|attacks?|frauds?|NPAs?|bad loans|defaults?|slippages?|costs?|losses|"
     r"provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition)\s+"
     r"(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|climb\w*|grow|grows|mount\w*)\b|"

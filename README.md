@@ -704,21 +704,22 @@ it cuts (good, bad or neutral), and whether it is **serious**: bad news of the k
 stocks hard, such as fraud, a default, a raid or a regulator's order, a promoter's pledge, a top
 executive of the company (not of a unit or of another company of its group) or the auditor leaving,
 a lower circuit or a fall of 10% or more in a day or two. A fraud on a bank's customers, a cyber
-attack or a case against an employee is bad news, not serious, and so is the other side's case: an
-insolvency plea the company brings against a borrower, a notice it sends, its goods stolen or
-copied, a borrower's default on a bank's loan, or a fraud on a bank by others and the police's and
-agencies' work against them ("ED attaches properties in Bank of Baroda fraud probe"), unless the
-fraud is of Rs 1,000 crore or more. Headlines that list several stocks count as market roundups, and
-in one that tells of two, each takes its tags from its own part: in "Groww hits new high; Cupid
-tanks 10%" the fall is Cupid's. Where a headline gives the share's own move ("Yes Bank shares fall
-7% after board approves SMBC deal"), that is the way it cuts. What a headline holds against itself
-does not count ("BofA cuts its target despite a strong growth outlook" is bad news), and a rise in
-something bad is bad news ("RBI flags rising gold loan NPAs") and a demand dropped or a penalty set
-aside good news ("tax department drops ₹164 crore GST demand"), and an order another company won
-from the stock ("SPML Infra wins ₹532 crore order from Power Grid") is not the stock's. Word rules
-do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low
-effort, with Anthropic's fallback models if it declines; up to 800 headlines a day) reads each day's
-new headlines instead, and the word rules stay for the rest and for any it cannot tag.
+attack, a glitch, a fire at a plant or a case against an employee is bad news, not serious, and so
+is the other side's case: an insolvency plea the company brings against a borrower, a notice it
+sends, its goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by
+others and the police's and agencies' work against them ("ED attaches properties in Bank of Baroda
+fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headlines that list several stocks
+count as market roundups, and in one that tells of two, each takes its tags from its own part: in
+"Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the share's own
+move ("Yes Bank shares fall 7% after board approves SMBC deal"), that is the way it cuts. What a
+headline holds against itself does not count ("BofA cuts its target despite a strong growth outlook"
+is bad news), and a rise in something bad is bad news ("RBI flags rising gold loan NPAs") and a
+demand dropped or a penalty set aside good news ("tax department drops ₹164 crore GST demand"), and
+an order another company won from the stock ("SPML Infra wins ₹532 crore order from Power Grid") is
+not the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
+(`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
+headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
+for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew
 31 reports in a day. The headlines that tell one story are grouped (they came within two days of
@@ -925,7 +926,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 384 tests, under a minute
+python -m pytest                    # 388 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -987,7 +988,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    384 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    388 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
