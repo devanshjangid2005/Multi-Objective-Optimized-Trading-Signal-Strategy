@@ -1657,6 +1657,9 @@ NOT_NEWS = re.compile(
     r"\bselected candidates\b|\bcandidates (provisionally )?selected\b|"
     # a society of the company's staff: "Canara Bank Employees Co-operative Society"
     r"\b(employees'?|staff)\s+co-?operative\b|"
+    # the day's gold prices at the jewellers: "Gold rate today Tanishq vs Malabar vs Kalyan
+    # Jewellers", "Gold, silver prices today, 28 Dec, Monday"
+    r"^\W*(gold|silver)((,|\s+and)\s+silver)?\s+(rates?|prices?)\s+today\b|"
     # a fund's page and the banks' holidays: "Bajaj Finserv Large Cap Fund - Regular Plan -
     # Growth", "Bank Holiday Today: Are SBI, HDFC Bank, ICICI Bank open"
     r"\b(Regular|Direct)\s+Plan\b|\bIDCW\b|\b(Small|Mid|Large|Flexi|Multi)\s?cap mutual funds?\b|"

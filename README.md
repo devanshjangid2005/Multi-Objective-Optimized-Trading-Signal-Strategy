@@ -679,9 +679,9 @@ Every weekday evening the daily job also gathers the news on the stocks the dash
   quote and price pages, live blogs, videos and posts on social networks (shared through a link on X
   too), members' own posts on forums, car model and variant pages, spy shots and spec comparisons,
   pages' addresses or tags in place of headlines, job notices and exam results, obituaries, pages of
-  prices and figures written by machine, mutual fund scheme pages, the banks' holiday lists, old
-  pages under new dates, sites and newspapers abroad (where Union Bank or PNB is another bank) and
-  headlines not in English;
+  prices and figures written by machine, mutual fund scheme pages, the banks' holiday lists, the
+  day's gold prices at the jewellers, old pages under new dates, sites and newspapers abroad (where
+  Union Bank or PNB is another bank) and headlines not in English;
 * **NSE's company announcements** of each day (the `an` file in NSE's daily PR zip), read for
   the few that report bad news: a default on debt, insolvency proceedings against the company, a
   raid or search, a fraud or forensic audit, an order or show-cause notice from SEBI, the RBI or

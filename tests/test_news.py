@@ -1995,8 +1995,11 @@ def test_pages_that_are_not_news_and_other_languages():
         "Groww Large Cap Fund - Regular Plan - IDCW Payout",
         "Bank Holiday Today: Are SBI, HDFC Bank, ICICI Bank, and Other Banks Open On December 31",
         "Are SBI, HDFC and ICICI banks open or closed today on New Year's Eve, 31 December?",
+        "Gold rate today Tanishq vs Malabar vs Kalyan Jewellers December 29, Tuesday",
+        "Gold, silver prices today, 28 Dec, Monday: how much 22k gold costs at Kalyan Jewellers",
     ]:
         assert news.NOT_NEWS.search(title), title
+    assert not news.NOT_NEWS.search("Titan shares rise as gold prices today hit a record high")
     assert not news.NOT_NEWS.search("Bajaj Finserv's fund arm files for two new schemes")
     assert not news.NOT_NEWS.search(
         "Maruti Victoris vs Grand Vitara: Did Arena's wider reach drive sales?"
