@@ -742,18 +742,18 @@ gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders 
 aside or stayed, a tax tribunal's ruling for the company, a case against the company quashed or
 thrown out, its case upheld, its promoters buying its shares ("HFCL promoter group acquires 7 lakh
 shares"), a contract given to it or signed with it for its work ("Defence Ministry signs ₹440-crore
-contract with BEL"), a share up from its low, a fall in something bad ("NPAs fall", "on lower
-provisions"), a loss narrowed or turned into a profit ("Swiggy Q3 net loss narrows"), an approval or
-a clearance from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
-Technologies; target of Rs 14,900", "Broker's Call: Solar Industries (Add)") good news ("tax
-department drops ₹164 crore GST demand"), and an order another company won from or for the stock
-("SPML Infra wins ₹532 crore order from Power Grid") or an award another won from it ("School Wins
-Prestigious Wipro Earthian National Award") is not the stock's. Its own board's or members'
-approvals and a count of the visas its staff got ("H-1B approvals rise for Infosys and TCS") cut
-neither way. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
-(`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
-headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
-for any it cannot tag.
+contract with BEL"), a share up from its low, a mark its business crosses ("Tata Motors PV annual
+sales cross 7 lakh units"), a fall in something bad ("NPAs fall", "on lower provisions"), a loss
+narrowed or turned into a profit ("Swiggy Q3 net loss narrows"), an approval or a clearance from a
+regulator, a court or a government or a broker's call to buy ("Buy Dixon Technologies; target of Rs
+14,900", "Broker's Call: Solar Industries (Add)") good news ("tax department drops ₹164 crore GST
+demand"), and an order another company won from or for the stock ("SPML Infra wins ₹532 crore order
+from Power Grid") or an award another won from it ("School Wins Prestigious Wipro Earthian National
+Award") is not the stock's. Its own board's or members' approvals and a count of the visas its staff
+got ("H-1B approvals rise for Infosys and TCS") cut neither way. Word rules do the tagging. With an
+`ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
+fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
+and the word rules stay for the rest and for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
 reports in a day. The headlines that tell one story are grouped (they came within two days of each
@@ -961,7 +961,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 564 tests, under a minute
+python -m pytest                    # 567 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1023,7 +1023,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    564 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    567 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
