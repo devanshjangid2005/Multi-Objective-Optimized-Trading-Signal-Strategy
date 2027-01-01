@@ -2044,10 +2044,11 @@ def read_filings(
     (filings.notable: an order, a deal, results, a fund-raise...), and which
     files were read. A day without a file (a holiday, or
     today before about 4:35 PM) is passed over; the next run reads it. After
-    ``seconds`` the files not yet read are left for the next run."""
+    ``seconds`` the files not yet read are left for the next run. A file in
+    another form than NSE's files have had is left out and reported."""
     today = (now + timedelta(hours=5, minutes=30)).date()
     wanted = set(names)
-    read, missing, items = [], [], []
+    read, missing, changed, items = [], [], [], []
     started = time.monotonic()
     for back in range(days - 1, -1, -1):
         day = today - timedelta(days=back)
@@ -2064,6 +2065,10 @@ def read_filings(
             raw, written = None, None
         if raw is None:
             missing.append(day.isoformat())
+            continue
+        if not filings.in_form(raw):
+            log.warning("NSE's announcements of %s are not in the form the rules read", day)
+            changed.append(day.isoformat())
             continue
         read.append(day.isoformat())
         at = written or datetime(day.year, day.month, day.day, 11, 5, tzinfo=timezone.utc)
@@ -2097,7 +2102,8 @@ def read_filings(
                     "id": item_id(r["symbol"], line, filings.SOURCE),
                 }
             )
-    return items, {"read": read, "missing": missing, "status": "ok" if read else "failed"}
+    status = "ok" if read else "failed"
+    return items, {"read": read, "missing": missing, "changed": changed, "status": status}
 
 
 def kept(it: dict, symbol: str, match: Matcher) -> bool:
@@ -2783,6 +2789,12 @@ def problems(latest: dict) -> list[str]:
     elif g.get("paused"):
         out.append("Google News stopped answering for a while, and answered again after a wait")
     f = src.get("filings") or {}
+    if f.get("changed"):
+        days = ", ".join(f["changed"])
+        out.append(
+            f"NSE's announcement files of {days} are not in the form they had (a company, its "
+            "symbol and the subject on each line): left out, the rules need a look"
+        )
     if f.get("status") == "failed":
         out.append("NSE's announcement files could not be read")
     if src.get("prices") == "failed":

@@ -65,6 +65,15 @@ def announcement_file(content: bytes) -> tuple[bytes, datetime | None]:
     return raw, written
 
 
+def in_form(raw: bytes) -> bool:
+    """Whether the file reads as NSE's announcement files do, most of its
+    lines "COMPANY SYMBOL : subject : summary". One in another form would
+    give no announcements, as a quiet day would."""
+    lines = [line for line in raw.split(b"\n")[1:] if line.strip()]
+    heads = sum(1 for line in lines if _HEAD.match(line.decode("latin-1").rstrip("\r")))
+    return heads >= max(1, len(lines) // 2)
+
+
 def _shown(line: bytes) -> str:
     try:
         return line.decode("utf-8")

@@ -1508,6 +1508,28 @@ def test_which_other_announcements_are_shown(text, event):
     assert filings.notable({"symbol": "X", "company": "X Limited", "text": text}) == event
 
 
+def test_an_announcement_file_in_another_form_is_left_out_and_reported(tmp_path):
+    from nifty_strategy.wide import filings
+
+    _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    rows = ['"CUPID","Cupid Limited","Resignation","Cupid Limited has informed the Exchange '
+            'regarding Resignation of Mr A B as Chief Financial Officer"'] * 30  # fmt: skip
+    files = {
+        "PR291226.zip": _pr_zip(AN_LINES, "29122026", (2026, 12, 29, 16, 38, 12)),
+        "PR301226.zip": _pr_zip(rows),
+    }
+    google, nse, _ = _sources({}, files)
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    f = latest["sources"]["filings"]
+    assert f["status"] == "ok" and f["read"] == ["2026-12-29"] and f["changed"] == ["2026-12-30"]
+    assert "announcement files of 2026-12-30 are not in the form they had" in "".join(
+        news.problems(latest)
+    )
+    assert filings.in_form(filings.announcement_file(_pr_zip(AN_LINES))[0])
+    assert not filings.in_form(b"COMPANY NAME    SYMBOL    : ANNOUNCEMENTS\r\n")
+
+
 def test_collect_adds_the_bad_news_in_nse_filings(tmp_path):
     wide = _wide(tmp_path)
     now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
