@@ -1101,6 +1101,17 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Coforge: Citi retains Sell rating with a target of Rs 1,950", 1, "rating", "bad", False),
+        # and one it sticks to or starts with, or gives with no verb at all
+        (
+            "IIFL Finance Shares: Motilal Oswal Sticks To 'Buy' Despite Tax Overhang",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        ("PL Capital initiates Accumulate ratings on Swiggy", 1, "rating", "good", False),
+        ("TCS share price: Citi Sell rating, target ₹2,085", 1, "rating", "bad", False),
+        ("Is HUL a Buy, Hold or Sell rating now?", 1, "rating", "neutral", False),
         ("Buy or sell: Dixon Technologies after the JV news?", 1, "deal", "neutral", False),
         # what lifts or boosts it, not a stake another lifts in it; a cut in rates, not in its
         # outlook
