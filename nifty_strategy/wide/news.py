@@ -1119,12 +1119,20 @@ MANAGEMENT_CHANGE = re.compile(
     re.I,
 )
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
+# a company's bonds and other debt, whose trading stops before they are repaid
+_DEBT = r"(debentures?|bonds?|NCDs?|commercial papers?|CPs?|preference shares)"
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|rises?|rising|rose|"
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
-    r"strong(?![- ]?rooms?\b)|robust|wins?|won|turn(s|ed)?[- ]?around|"
+    r"strong(?![- ]?rooms?\b)|robust|wins?|won|turn(s|ed)?[- ]?around|rebound\w*|"
+    # services back, not a threat ("virtual threat to banks resumes")
+    r"restored|back online|resum(e|es|ed|ption)\s+(\w+\s+){0,2}?(services?|operations?|"
+    r"production|flights?|trading|work|supply|supplies|deliveries|exports?|shipments?)|"
+    r"(services?|operations?|production|flights?|trading|work|supply|deliveries|exports?)\s+"
+    r"(\w+\s+){0,2}?(to\s+)?resum(e|es|ed|ption)|top\s+(\w+\s+)?picks?|"
+    r"(edges?|edged|inch(es|ed)?)\s+(up|higher)|"
     r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
     r"positive outlook|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
@@ -1153,6 +1161,7 @@ BAD = re.compile(
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|bans?|banned|suspend\w*|halt\w*|warning|"
+    r"suspensions?(?!\s+of\s+trading\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
@@ -1173,6 +1182,27 @@ BAD = re.compile(
     r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"
     r"under fire|traged(y|ies)|hit by|hard[- ]hit|hit hard|collaps\w*|"
     r"(takes?|took|taking|suffer\w*)\s+(a\s+)?([\w₹$.,-]+\s+){0,3}?hit|"
+    # trouble faced or flagged, a deal called off, a service down, the worst day
+    r"(faces?|facing|flags?|flagged|flagging|sparks?|sparked|triggers?|triggered)\s+(\w+\s+){0,2}?"
+    r"(concerns?|worries|fears?|woes|questions|scrutiny|backlash|flak|criticism|headwinds|hurdles|"
+    r"challenges|trouble|uncertainty|risks?|dilution|issues)|"
+    r"(stays|turns|remains|turned|stayed)\s+cautious|(?<=\w\s)(remain|stay|turn)\s+cautious|"
+    r"(deal|JV|joint venture|merger|acquisition|agreement|pact|partnership|tie-?up|MoU)s?\s+"
+    r"(\w+\s+){0,2}?(cancel\w*|scrap\w*|terminat\w*|called off|calls? off|falls? through|"
+    r"fell through|ends?(?=\s*($|[,;:|.!?\u2013\u2014-]))|ended|exit|withdrawn|derailed|"
+    r"stall(s|ed)?|on hold)|"
+    r"(cancel\w*|scrap\w*|terminat\w*|call(s|ed|ing)? off|"
+    r"exit(s|ed|ing)?(?!\s+(bad|loss-making|unprofitable|non-core|low-margin)\b)|withdraw(s|n|ing)?|"
+    r"withdrew)\s+(\w+\s+){0,3}?(deal|JV|joint venture|merger|acquisition|agreement|pact|"
+    r"partnership|tie-?up|MoU)s?|"
+    r"(servers?|apps?|site|website|services?|systems?|network|UPI|net ?banking|platforms?)\s+"
+    r"((is|are|goes|went)\s+)?down|DDoS|denial of service|"
+    # its services disrupted, not flights added amid the weather's ("amid weather disruptions")
+    r"(?<!weather )(?<!fog )(?<!rain )(?<!snow )(?<!storm )(?<!flood )disrupted|"
+    r"(services?|supply|operations?|flights?|banking|digital|production|network|payments?|UPI|"
+    r"apps?|IT|systems?|merchant|hours-long|hours of|major|widespread|outage)\s+disruptions?|"
+    r"(edges?|edged|inch(es|ed)?)\s+(down|lower)|"
+    r"worst\s+(day|week|month|session|quarter|year|fall|drop|run|streak|performance|performers?)|"
     r"loot(s|ed|ing)?|robber(y|ies)|robbed|(?<!anti-)(?<!anti )theft|heists?|stolen|"
     r"embezzl\w*|siphon\w*|misappropriat\w*|penalis\w*|penaliz\w*|"
     r"brib(e|es|ed|ery|ing)|graft|kickbacks?|disproportionate assets|class[- ]actions?|"
@@ -1189,8 +1219,11 @@ SERIOUS = re.compile(
     r"forensic (audit|probe|investigat|review|examin|report|scrutiny|accounting)\w*|"
     r"warning letter|OAI|delist\w*|winding up|going concern|"
     r"SEBI (order|bars?|bans?|probe|action|penalty|interim|restrains?|impounds?)\w*|"
-    r"trading (suspended|suspension)|suspen\w* (of )?(trading|licen[cs]es?|operations|"
-    r"production|manufacturing|plants?))\b",
+    # not the trading of its bonds, halted before they are repaid: "Suspension of Trading in
+    # Debentures of Bank Of Baroda"
+    r"trading (suspended|suspension)(?!\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
+    r"suspen\w* (of )?(trading(?!\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|licen[cs]es?|"
+    r"operations|production|manufacturing|plants?))\b",
     re.I,
 )
 TOP = re.compile(
@@ -1521,6 +1554,15 @@ DESPITE = re.compile(
     re.I,
 )
 
+# the move before the news is not the news: "Yes Bank shares slips after rally"
+PAST_MOVE = re.compile(
+    r"\bafter\s+(a\s+|the\s+|its\s+|their\s+)?(recent\s+|sharp\s+|strong\s+|big\s+|massive\s+|"
+    r"early\s+|initial\s+|\d+(\.\d+)?\s?%\s+|[\w-]+-(day|session|week|month)\s+)?(rally|rallies|"
+    r"gains|surge|run-?up|upmove|fall|falls|decline|slump|drop|losses|sell-?off|correction|"
+    r"crash)\b",
+    re.I,
+)
+
 # the market's move beside the stock's ("rises despite market fall", "bucking broader
 # market decline") says nothing about the stock
 MARKET_MOVE = re.compile(
@@ -1783,7 +1825,11 @@ _STATED = re.compile(
     r"surg|soar|rall|gain|climb|zoom|spurt|rocket|advanc|rebound|recover)|(?P<down>fall|fell|drop|"
     r"declin|slip|slid|tumbl|plung|crash|tank|slump|sink|sank|dip|skid|plummet|shed|lose|lost|"
     r"div(?:e|es|ed|ing)))"
-    r"\w*\s+(\w+\s+){0,3}?\d+(\.\d+)?\s?(%|pc|per ?cent)",
+    r"\w*\s+(\w+\s+){0,3}?\d+(\.\d+)?\s?(%|pc|per ?cent)|"
+    # or the day it closed: "Yes Bank shares close 4% higher", "shares end nearly 6 pc lower"
+    r"\b(shares?|stocks?|scrip|share price)\s+(\w+\s+){0,2}?(close[sd]?|closing|end(s|ed|ing)?|"
+    r"settle[sd]?|settling|trade[sd]?|trading|open(s|ed|ing)?)\s+(\w+\s+)?\d+(\.\d+)?\s?"
+    r"(%|pc|per ?cent)\s+(?:(?P<up2>higher|up)|(?P<down2>lower|down))\b",
     re.I,
 )
 _MOVE = re.compile(
@@ -1837,7 +1883,7 @@ def rule_tags(
         score = 1  # promoters releasing pledged shares
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
-        rest = DESPITE.sub(" ", own)
+        rest = PAST_MOVE.sub(" ", DESPITE.sub(" ", own))
         score = sum(sign * len(rx.findall(rest)) for rx, sign in PHRASES)
         for rx, _ in PHRASES:
             rest = rx.sub(" ", rest)
@@ -1849,8 +1895,11 @@ def rule_tags(
         ]
         score += len(good) - len(BAD.findall(rest))
         stated = _STATED.search(own)
+        closed = stated and (stated["up2"] or stated["down2"])
+        if closed and stated.start() > len(_CLAUSE.split(own)[0]):
+            stated = None  # a close told after the news ("| shares closed 0.79% higher") is a note
         if stated:  # the share's own move, as the headline puts it first, is the way it cuts
-            score = 1 if stated["up"] else -1
+            score = 1 if stated["up"] or stated["up2"] else -1
         if big_fall(own) or re.search(r"\blower circuit", own, re.I):
             score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"

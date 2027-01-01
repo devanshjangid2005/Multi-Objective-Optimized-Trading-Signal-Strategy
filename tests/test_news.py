@@ -562,7 +562,7 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             False,
         ),
         ("TCS bags a $1 billion deal from a UK insurer", 1, "order", "good", False),
-        ("Nomura names Infosys top IT pick as firm exits bad deals", 1, "rating", "neutral", False),
+        ("Nomura names Infosys top IT pick as firm exits bad deals", 1, "rating", "good", False),
         ("IHCL Unveils Festive Offers and December Stay Deals", 1, "other", "neutral", False),
         (
             "G V Prasad To Oversee Leadership Transition At Dr. Reddy's",
@@ -844,6 +844,86 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             False,
         ),
         ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
+        # a deal called off, an app down, concerns flagged, the day's close, top picks; the move
+        # before the news is not the news
+        ("Dixon Technologies calls off proposed JV with HKC affiliate", 1, "deal", "bad", False),
+        ("Dixon Technologies: HKC JV Cancels Display Module Dream?", 1, "deal", "bad", False),
+        ("Dixon Tech shares end nearly 6% lower", 1, "other", "bad", False),
+        ("Yes Bank shares close 4% higher as SMBC to acquire 62% stake", 1, "deal", "good", False),
+        (
+            "HCLTech to post back-to-back annual losses for 1st time in 25 yrs | HCLTech shares"
+            " closed 0.79% higher on Wednesday",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("Yes Bank slips after rally on SMFG stake reports", 1, "deal", "bad", False),
+        (
+            "YES Bank-SMBC deal: Why Nomura stays cautious, flags EPS dilution",
+            1,
+            "deal",
+            "bad",
+            False,
+        ),
+        (
+            "Stay cautious on gold loan NBFCs; Indian Bank, South Indian Bank are better bets",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Nomura names Infosys top IT pick, sees 33% upside as firm exits bad deals",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        (
+            "ICICI Bank App Down: Users Face Problems Accessing iMobile App",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "IndiGo To Operate Additional Flights From Srinagar Amid Weather Disruptions",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        ("IndiGo shares edge up amid weather disruption, tax order", 1, "regulator", "good", False),
+        (
+            "SBI resumes digital banking services after hours of outage",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Axis Bank cyber attack: Are any services hit as virtual threat to banks in India"
+            " resumes",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "BSE : Suspension of Trading in Debentures of Bank Of Baroda",
+            1,
+            "fundraise",
+            "neutral",
+            False,
+        ),
+        (
+            "BSE: Suspension of trading in securities of XYZ Ltd for non-compliance",
+            1,
+            "other",
+            "bad",
+            True,
+        ),
         # a share up from its low or recovering from losses is good news; one still down is not
         (
             "Cupid stock: Up 492% from 52-week low in 2026, where's the multibagger headed?",
