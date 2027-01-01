@@ -1017,7 +1017,7 @@ EVENTS = [
         r"\b(gets?|got|lands?|landed|clinch\w*|awarded|signs?|signed|inks?|inked|locks?|locked|"
         r"books|booked)\b.{0,50}"
         r"\b(orders?|contracts?|LoA|LoI|letters? of (award|intent))\b|"
-        r"\border (win|book|inflows?)s?\b|\bnew orders?\b|\b(L1|L-1|lowest) bidder\b",
+        r"\border (win|book|inflows?)s?\b|\bnew orders?\b|\b(L1|L-1|lowest)[- ]bid(der)?s?\b",
     ),
     (
         "regulator",
@@ -1126,7 +1126,7 @@ GOOD = re.compile(
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
-    r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest) bidder|"
+    r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest)[- ]bid(der)?s?|"
     r"(gets?|got|lands?|landed|clinch\w*|receiv\w*|locks?|locked|books|booked)\s+"
     r"([\w₹$.,\u2013-]+\s+){0,4}?"
     r"(orders?|contracts?|LoA|LoI)|"

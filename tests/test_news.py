@@ -720,6 +720,14 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
         ("BHEL locks ₹100–150 Crore Order for Odisha Power Project", 1, "order", "good", False),
         (
+            "Bharat Forge-led consortium wins L1 bid for India's indigenous AMCA fighter jet"
+            " programme",
+            1,
+            "order",
+            "good",
+            False,
+        ),
+        (
             "SBI Life Receives Rectification Order Reducing FY 2023-2024 Tax Demand to Rs. 129.42"
             " Crore",
             1,
