@@ -1814,6 +1814,23 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Production at Maruti's Manesar plant to resume from Monday", 1, "other", "good", False),
+        # a registration a regulator cancels, whatever it was for
+        (
+            "PFRDA Cancels Paytm Payments Bank's Atal Pension Yojana Registration",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "PFRDA Cancels Paytm Payments Bank Limited's APY Point of Presence Registration",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        ("PFRDA allows NPS to invest in REITs", 1, "regulator", "neutral", False),
+        ("DCGI approves Biocon's biosimilar", 1, "regulator", "good", False),
         # a plant or a line started is good news, not one it is yet to start or winds down
         (
             "Waaree Energies commissions 170 MW Unit 3 at Neemuch Solar Park",

@@ -1085,7 +1085,8 @@ EVENTS = [
     ),
     (
         "regulator",
-        r"\b(SEBI|RBI|CCI|DGCA|USFDA|US ?FDA|FDA|CDSCO|IRDAI|TRAI|FSSAI|ED|Enforcement Directorate|"
+        r"\b(SEBI|RBI|CCI|DGCA|USFDA|US ?FDA|FDA|CDSCO|DCGI|IRDAI|PFRDA|TRAI|FSSAI|ED|"
+        r"Enforcement Directorate|"
         r"CBI|income[- ]tax|I-T department|GST|tax demand|show[- ]cause|penalt(y|ies)|fined|"
         r"ITAT|CESTAT|GSTAT|AAR|AAAR|service tax|tax refunds?|input tax credits?|"
         r"probe|raids?|search operation|warning letter|import alert|Form 483|observations?|"
@@ -2023,8 +2024,11 @@ GUIDANCE_DOWN = re.compile(
 # an approval refused or taken back: "Govt rejects clearance given to Vedanta's project"
 DENIED = re.compile(
     r"\b(rejects?|rejected|revokes?|revoked|cancels?|cancell?ed|withdraws?|withdrew|withdrawn|"
-    r"denies|denied|refuses?|refused)\s+([\w'-]+\s+){0,3}?(clearances?|approvals?|licen[cs]es?|"
-    r"permits?|permissions?|nods?|registrations?)\b|"
+    r"denies|denied|refuses?|refused)\s+"
+    # what it was for may come first: "PFRDA Cancels Paytm Payments Bank's Atal Pension Yojana
+    # Registration"
+    r"((?!(to|for|after|as|amid|and|but|on|over|despite|with)\b)[\w'’-]+\s+){0,8}?"
+    r"(clearances?|approvals?|licen[cs]es?|permits?|permissions?|nods?|registrations?)\b|"
     r"\b(clearances?|approvals?|licen[cs]es?|permits?|permissions?|nods?|registrations?)\s+"
     r"((is|was|were|are|has been|have been|gets?|got)\s+)?"
     r"(rejected|revoked|cancell?ed|denied|withdrawn|refused)\b",

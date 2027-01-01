@@ -740,10 +740,11 @@ airline's incident ("AAIB finds IndiGo jet landed short"), a failure of its own 
 net banking fail for many users") or its users' trouble with its app ("SBI customers flag app and
 digital transaction issues"), a customer's win against the company or a consumer commission's
 ruling, a tax demand or a tax order that carries one, a regulator's warning ("SEBI Warns Aegis
-Logistics Over Non-Disclosure"), an approval refused or taken back ("Govt rejects clearance given to
-Vedanta's project"), a case it lost ("SC dismisses Vodafone Idea plea against AGR dues"), a rival's
-win over it or its lag behind one ("Jio Beats Airtel on Network Latency", "Reliance Jio Loses Ground
-to Airtel"; the one ahead takes it as good news) or the company told to pay or to undo what it did
+Logistics Over Non-Disclosure"), an approval or a registration refused or taken back ("Govt rejects
+clearance given to Vedanta's project", "PFRDA Cancels Paytm Payments Bank's Atal Pension Yojana
+Registration"), a case it lost ("SC dismisses Vodafone Idea plea against AGR dues"), a rival's win
+over it or its lag behind one ("Jio Beats Airtel on Network Latency", "Reliance Jio Loses Ground to
+Airtel"; the one ahead takes it as good news) or the company told to pay or to undo what it did
 ("Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account") is bad news ("RBI flags rising
 gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs
 60,583"; the one to be paid takes it as good news) and a tax demand dropped or cut, a penalty set
@@ -974,7 +975,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 639 tests, under a minute
+python -m pytest                    # 643 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1036,7 +1037,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    639 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    643 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
