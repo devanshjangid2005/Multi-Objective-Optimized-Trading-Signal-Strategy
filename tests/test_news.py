@@ -220,6 +220,11 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("INFY", "Infosys bags a $1.5 billion deal")
     assert m.names("HINDUNILVR", "HUL Q3: a hullabaloo over price cuts")  # whole words
     assert not m.names("ITC", "Karnataka HC: ITC Blocked Without Hearing Set Aside")
+    # the hotels of ITC Hotels
+    assert not m.names("ITC", "ITC Narmada Ahmedabad Appoints New Executive Chef")
+    assert not m.names("ITC", "Exporters' Meet at ITC Royal Bengal, Kolkata")
+    assert not m.names("ITC", "ITC Grand Chola hosts New Year gala")
+    assert m.names("ITC", "ITC shares rise 2% as cigarette volumes grow")
     # the chess tournaments and races they give their names to
     assert not m.names("TATASTEEL", "Vidit pulls out of Tata Steel chess")
     assert not m.names(
@@ -1078,8 +1083,16 @@ def test_pages_that_are_not_news_and_other_languages():
         "Royal Enfield Himalayan 450 Ownership Review After 1 Lakh Km: Owner Reveals What Failed",
         "SBI PO 2026 final results out; 1,501 candidates provisionally selected",
         "SBI PO 2026 Final Results Out: Download Selected Candidates List at sbi.bank.in",
+        "Maruti Fronx Facelift Spotted Again",
+        "2027 Maruti Suzuki Fronx Facelift CNG Spied - Top 5 Expected Changes",
+        "New Royal Enfield Roadster Spotted Testing In India",
+        "Honda Alpha vs Maruti e Vitara: All Specifications Compared",
+        "Maruti Brezza vs Kia Syros turbo-petrol MT: Real-world mileage compared",
     ]:
         assert news.NOT_NEWS.search(title), title
+    assert not news.NOT_NEWS.search(
+        "Maruti Victoris vs Grand Vitara: Did Arena's wider reach drive sales?"
+    )
     assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
     assert not news.NOT_NEWS.search("Vedanta share price in red as metal stocks slide")
     assert not news.NOT_NEWS.search("Maruti raises car prices in India from January")
@@ -1099,6 +1112,8 @@ def test_pages_that_are_not_news_and_other_languages():
     # a page's address or tag in place of a headline
     assert news.address("stock of the day buy dr reddys futures nomura 1730 dec 28")
     assert news.address("airtel-wifi-calling-indoor-drops")
+    assert news.address("Maruti+suzuki+four+million+units+production")
+    assert not news.address("Tata-Steel")
     assert not news.address("Cupid shares crash 20% on F&O debut")
     assert not news.address("₹ 1,000")
     assert not news.NOT_NEWS.search("Maruti Suzuki sales rise 12% in December on SUV demand")
@@ -1109,6 +1124,7 @@ def test_pages_that_are_not_news_and_other_languages():
         "Electric Indigo Workshop (@WorkshopIndigo) on X",
         "Nithin Kamath (@Nithin0dha) / X",
         "What do you all think of Cupid after the fall? : r/IndianStreetBets",
+        "Adrian Perera joins Union Bank Board | Daily FT - newspaper",  # Sri Lanka's
     ]:
         assert news.SKIPPED_PAGE.search(title), title
     for title in [
@@ -1116,6 +1132,7 @@ def test_pages_that_are_not_news_and_other_languages():
         "ICICI Bank, Zoho report cybersecurity incidents amid security concerns – Salar News",
         "Airtel gets Gurleen Pannu and Prajakta Koli to showcase YouTube Premium partnership",
         "Delhi HC Orders LinkedIn to Remove Posts Accusing Vodafone Idea of Corruption",
+        "With 62%, SMBC to take Yes Bank reins | Financial Express Mumbai - newspaper",
     ]:
         assert not news.SKIPPED_PAGE.search(title), title
     m = news.Matcher({"SUZLON": "Suzlon Energy Ltd.", "DMART": "Avenue Supermarts Ltd."})

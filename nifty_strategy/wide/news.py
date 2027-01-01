@@ -441,6 +441,12 @@ ELSEWHERE = {
         "blocking of ITC",
         "unutilised ITC",
         "unutilized ITC",
+        # the hotels of ITC Hotels, a company of its own: "ITC Narmada Ahmedabad Appoints New
+        # Executive Chef", "Exporters' Meet at ITC Royal Bengal"
+        re.compile(
+            r"(?-i:\bITC\s+(Narmada|Royal Bengal|Maratha|Maurya|Mughal|Sonar|Windsor|Gardenia|"
+            r"Kohenur|Kakatiya|Rajputana|Ratnadipa|Grand\s+[A-Z]\w+))\b"
+        ),
         # GST news that does not name the company
         re.compile(
             r"^(?!.*\b(ITC('s|\s+(Ltd|Limited|shares?|stock))|cigarettes?|FMCG|Sanjiv\s+Puri)\b)"
@@ -615,7 +621,13 @@ SKIPPED_PAGE = re.compile(
     r"\s[-|\u2013\u2014]\s*(YouTube|LinkedIn|Facebook|Instagram|Threads|Reddit|ScanX|"
     r"Multibagg( AI)?|Markets ?Mojo|Univest|MarketWatch|Equitymaster|Simply Wall St( News)?|"
     r"StockInvest\.us|Stock Traders Daily|NewsBreak|FourWeekMBA|CarTrade|CarDekho)\s*$|"
-    r"\(@\w+\)\s*(on X\b|/ X\s*$)|\s/ X\s*$|:\s*r/\w+\s*$",
+    r"\(@\w+\)\s*(on X\b|/ X\s*$)|\s/ X\s*$|:\s*r/\w+\s*$|"
+    # a newspaper from abroad on a newsstand's site: "Adrian Perera joins Union Bank Board | Daily
+    # FT - newspaper" (Sri Lanka's)
+    r"\|\s*(Daily FT|Daily Mirror|Ceylon Today|The Island|Sunday Observer|The Sunday Times|Dawn|"
+    r"The Nation|Business Recorder|The Express Tribune|The Star|New Straits Times|The Edge|"
+    r"Khaleej Times|Gulf News|The Daily Star|The Kathmandu Post|The Himalayan Times)"
+    r"\s*-\s*newspaper\s*$",
     re.I,
 )
 # Forums that carry news beside their members' own posts, which are left out: "Life with my
@@ -1337,6 +1349,9 @@ NOT_NEWS = re.compile(
     r"\bprice, (mileage|specs|features)\b|#shorts?\b|^\s*#\w|(#\w+\s*){3}|"
     r"\b(variants?|mileage) explained\b|\bownership review\b|\bspy shots?\b|"
     r"\brenders? (out|revealed|leaked)\b|"
+    r"\b(facelift|prototype|test mule|CNG|EV|SUV|MPV|hatchback|sedan|bike|scooter|motorcycle)s? "
+    r"(spotted|spied)\b|\b(spotted|spied) (again|testing|on test)\b|"
+    r"\b(specifications|specs|features|prices) compared\b|\breal[- ]world mileage\b|"
     r"(?<!share )(?<!stock )\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+( [a-z]+){0,2}"
     r"(\s*[-|(]|\s*$)|"
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
@@ -1359,11 +1374,14 @@ def english(title: str) -> bool:
 
 
 def address(title: str) -> bool:
-    """A page's address or tag in place of a headline, all in small letters:
-    "stock of the day buy dr reddys futures nomura 1730 dec 28",
-    "airtel-wifi-calling-indoor-drops", "idfc first bank share price fall
-    after fraud"."""
-    return bool(_LETTERS.search(title)) and title == title.lower()
+    """A page's address or tag in place of a headline, all in small letters
+    ("stock of the day buy dr reddys futures nomura 1730 dec 28", "idfc first
+    bank share price fall after fraud") or words joined with no space between
+    ("Maruti+suzuki+four+million+units+production")."""
+    title = title.strip()
+    return bool(_LETTERS.search(title)) and (
+        title == title.lower() or (" " not in title and len(re.findall(r"[+_-]", title)) >= 2)
+    )
 
 
 # a rise in something bad, or worries raised, is bad news: "RBI flags rising gold loan NPAs",
