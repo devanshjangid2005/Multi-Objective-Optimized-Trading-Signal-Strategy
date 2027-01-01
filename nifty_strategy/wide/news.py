@@ -1201,10 +1201,11 @@ BAD = re.compile(
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
     r"(GST|duty|customs|excise|income[- ]tax|I-T|VAT|cess|royalty)\s+demands?|"
     r"(GST|tax)\s+notices?|demand notices?|"
-    # "Receives Tax Order For Demand Of 169.9 Million Rupees", "GST order with a demand of"
-    r"(tax|GST|duty|customs|excise|assessment)\s+orders?\s+(for|with|of|totall?ing|worth|"
-    r"confirming|raising)\s+(a\s+|the\s+)?((tax\s+)?demands?|(Rs\.?|₹|INR)\s?\d[\d,.]*|\d[\d,.]*\s+"
-    r"(million|billion|crores?|lakhs?)\b|([\w₹.,-]+\s+){1,3}?demands?)|"
+    # "Receives Tax Order For Demand Of 169.9 Million Rupees", "GST order with a demand of",
+    # "HDFC Life GST Order Rs 254.87 Crore"
+    r"(tax|GST|duty|customs|excise|assessment)\s+orders?\s+((for|with|of|totall?ing|worth|"
+    r"confirming|raising)\s+)?(a\s+|the\s+)?((tax\s+)?demands?|(Rs\.?|₹|INR)\s?\d[\d,.]*|"
+    r"\d[\d,.]*\s+(million|billion|crores?|lakhs?)\b|([\w₹.,-]+\s+){1,3}?demands?)|"
     r"demands?\s+of\s+((Rs\.?|₹|INR)\s?\d[\d,.]*|\d[\d,.]*\s+(million|billion)\s+rupees)|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
@@ -1650,7 +1651,9 @@ PHRASES = [(RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1)]
 # what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
 # its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
 DESPITE = re.compile(
-    r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b[^,;:|.?!\u2013\u2014]*|"
+    # to the end of the clause, a sum's commas and points with it ("despite Rs 9,292-crore")
+    r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b"
+    r"([^,;:|.?!\u2013\u2014]|(?<=\d)[,.](?=\d))*|"
     # and what it is held against: "No Q3 Margin Expansion Against 50-70 Bps Expansion Guidance"
     r"\b(against|versus|vs\.?)\s+(a\s+|the\s+|its\s+)?([\w.%-]+\s+){0,4}?(guidance|estimates?|"
     r"expectations?|forecasts?|consensus)\b|"

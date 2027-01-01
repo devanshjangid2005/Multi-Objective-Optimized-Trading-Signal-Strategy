@@ -1295,6 +1295,22 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("Maruti sees demand of 2 million units in FY27", 1, "other", "neutral", False),
         (
+            "HDFC Life GST Order Rs 254.87 Crore: What Investors Should Know",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        # what it is held against runs to the end of the clause, a sum's comma with it
+        (
+            "IIFL Finance stock: Why are brokerages bullish despite Rs 9,292-crore tax penalty"
+            " risk",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
             "RBL Bank Says Tax Department Drops Tax Demand Of 1.64 Billion Rupees Including"
             " Interest And Penalty",
             1,
