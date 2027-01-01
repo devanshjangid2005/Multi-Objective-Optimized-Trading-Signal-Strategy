@@ -436,6 +436,9 @@ ELSEWHERE = {
         "eligible ITC",
         "ineligible ITC",
         "blocked ITC",
+        "ITC blocked",
+        "ITC blocking",
+        "blocking of ITC",
         "unutilised ITC",
         "unutilized ITC",
         # GST news that does not name the company
@@ -999,7 +1002,8 @@ EVENTS = [
     ),
     (
         "court",
-        r"\b(court|Supreme Court|High Court|NCLT|NCLAT|tribunal|arbitration|lawsuit|sued|"
+        r"\b(court|Supreme Court|High Court|HC|SC(?!\s+(Ventures|Lowy|Johnson))|NCLT|NCLAT|"
+        r"tribunal|arbitration|lawsuit|sued|"
         r"litigation|verdict|judgment|FIR|arrest\w*|insolvency|bankruptcy|IBC|winding up|"
         r"class[- ]actions?|lead plaintiffs?)\b",
     ),
@@ -1042,7 +1046,7 @@ EVENTS = [
         r"\b(upper|lower) circuit\b|\b52-week (high|low)\b|\b(all-time|record) (high|low)\b|"
         r"\b(shares?|stocks?|scrip)\b.{0,40}\b(surg|soar|jump|rall|zoom|gain|ris|rose|climb|"
         r"spurt|rocket|plung|crash|tank|slump|fall|fell|drop|declin|dip|slid|slip|sink|sank|tumbl|"
-        r"plummet|crack)\w*",
+        r"plummet|crack)\w*|\bprofit[- ]?(booking|taking)\b",
     ),
 ]
 EVENTS = [(name, re.compile(rx, re.I)) for name, rx in EVENTS]
@@ -1056,7 +1060,7 @@ LEGAL_ORDER = re.compile(
     r"reducing|with (a )?(tax )?demand|of (tax )?demand)",
     re.I,
 )
-_CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA"}
+_CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|gained|rises?|rising|rose|"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"

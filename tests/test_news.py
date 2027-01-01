@@ -219,6 +219,7 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert not m.names("INFY", "Farruko tour dates: New York on May 22 at Infosys Theater")
     assert m.names("INFY", "Infosys bags a $1.5 billion deal")
     assert m.names("HINDUNILVR", "HUL Q3: a hullabaloo over price cuts")  # whole words
+    assert not m.names("ITC", "Karnataka HC: ITC Blocked Without Hearing Set Aside")
     # the chess tournaments and races they give their names to
     assert not m.names("TATASTEEL", "Vidit pulls out of Tata Steel chess")
     assert not m.names(
@@ -422,7 +423,7 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             "bad",
             True,
         ),
-        ("Cupid shares see profit booking at year end", 1, "other", "bad", False),
+        ("Cupid shares see profit booking at year end", 1, "price", "bad", False),
         ("Axis Bank detects cybersecurity incident, shares slip 1%", 1, "price", "bad", False),
         # a tax office's or a court's order is not a customer's
         (
@@ -525,6 +526,23 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             "good",
             False,
         ),
+        # a High Court or the Supreme Court by its initials, not SC Ventures
+        (
+            "Delhi HC Orders LinkedIn to Remove Posts Accusing Vodafone Idea of Corruption",
+            1,
+            "court",
+            "neutral",
+            False,
+        ),
+        (
+            "SC says Haryana agencies passed the buck in DLF homebuyers' case",
+            1,
+            "court",
+            "neutral",
+            False,
+        ),
+        ("SC Ventures picks up stake in Paytm's payments arm", 1, "deal", "neutral", False),
+        ("Cupid shares see profitbooking in year end", 1, "price", "bad", False),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
