@@ -1625,6 +1625,12 @@ def test_rule_tags(title, named, event, direction, serious):
         ("ICAI issues show-cause notices to PNB, Gitanjali Gems auditors", False),
         # the year's fall, not the day's
         ("HDFC Bank shares log first annual loss since 2013; stock ends 2026 down over 14%", False),
+        # a fall in what it owes or who holds it, not in its share price
+        ("Adani Group's net debt falls 10% to ₹2.2 lakh crore", False),
+        ("FII holding in HDFC Bank falls 11% as foreign funds sell", False),
+        ("Mutual fund inflows into Cupid drop 30%", False),
+        ("Debt-laden Vodafone Idea shares crash 12%", True),
+        ("Cupid shares crash 20% after promoter stake sale", True),
         (
             "IIFL Finance Reports Tax Show-Cause Notice Over Rs 9,292 Crore Penalty",
             True,

@@ -1514,6 +1514,14 @@ _OVER_TIME = re.compile(
     r"nine|ten) (days|sessions|trading sessions)|(\d+|a|one|two|three|four) weeks?)\b",
     re.I,
 )
+# what fell, named just before the fall, is not the share: "Adani Group's net debt falls 10%",
+# "FII holding in HDFC Bank falls 11%", "Mutual fund inflows into Cupid drop 30%"
+_NOT_SHARE_BEFORE = re.compile(
+    r"\b(debt|borrowings?|stakes?|holdings?|shareholding|premiums?|collections?|capex|spending|"
+    r"inflows?|outflows?|costs?|expenses|provisions?|investments?)\s+((in|into|of|from)\s+)?"
+    r"([\w&'.-]+\s+){0,2}?$",
+    re.I,
+)
 # "first annual loss since 2013; stock ends 2026 down over 14%": the year's fall
 _YEAR_BEFORE = re.compile(
     r"\b(annual|yearly|ends? 20\d\d|ended 20\d\d|20\d\d so far|this year|YTD|year[- ]to[- ]date|"
@@ -1872,7 +1880,7 @@ def big_fall(title: str) -> bool:
         # what fell is named in the same clause: "Volume shocker: Kaynes tanks 10%" is the share's
         if NOT_PRICE.search(re.split(r"[:;|]", before)[-1]) or _OVER_TIME.search(title[m.end() :]):
             continue
-        if _YEAR_BEFORE.search(before):
+        if _YEAR_BEFORE.search(before) or _NOT_SHARE_BEFORE.search(before):
             continue
         if re.search(r"up ?to", filler, re.I) and re.search(r"\bstocks\b|,", before, re.I):
             continue
