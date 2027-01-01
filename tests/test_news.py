@@ -408,6 +408,9 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Volume shocker: Kaynes tanks 10% on trades of 4 mn shares; hits 3-year low", True),
         ("Patanjali Foods Share Price Crashes 18% in Record Intraday Fall", True),
         ("Tata Elxsi shares down 66% from record high; what's next?", False),
+        # a forensic audit, not a figure of speech
+        ("SEBI orders forensic audit of Gensol Engineering", True),
+        ("Patanjali Foods: A Forensic Timeline of What Went Wrong", False),
         # a resignation or an arrest at the top, not below it
         ("Vedanta Aluminium shares fall 3% as CFO quits", True),
         ("Persistent Systems accepts resignation of senior admin executive", False),

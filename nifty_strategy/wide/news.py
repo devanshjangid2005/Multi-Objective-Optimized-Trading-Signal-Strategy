@@ -977,7 +977,8 @@ BAD = re.compile(
 SERIOUS = re.compile(
     r"\b(fraud\w*|default(s|ed|ing)?|insolven\w*|bankrupt\w*|NCLT|raid(s|ed|ing)?|"
     r"search operations?|Enforcement Directorate|CBI|money laundering|PMLA|lower circuits?|"
-    r"pledg\w*|whistle-?blower\w*|forensic|scam\w*|irregularit\w*|show[- ]cause|import alert|"
+    r"pledg\w*|whistle-?blower\w*|scam\w*|irregularit\w*|show[- ]cause|import alert|"
+    r"forensic (audit|probe|investigat|review|examin|report|scrutiny|accounting)\w*|"
     r"warning letter|OAI|delist\w*|winding up|going concern|"
     r"SEBI (order|bars?|bans?|probe|action|penalty|interim|restrains?|impounds?)\w*|"
     r"trading (suspended|suspension)|suspen\w* (of )?(trading|licen[cs]es?|operations|"
