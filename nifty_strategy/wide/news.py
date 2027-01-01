@@ -1208,6 +1208,26 @@ BAD = re.compile(
     r"confirming|raising)\s+)?(a\s+|the\s+)?((tax\s+)?demands?|(Rs\.?|₹|INR)\s?\d[\d,.]*|"
     r"\d[\d,.]*\s+(million|billion|crores?|lakhs?)\b|([\w₹.,-]+\s+){1,3}?demands?)|"
     r"demands?\s+of\s+((Rs\.?|₹|INR)\s?\d[\d,.]*|\d[\d,.]*\s+(million|billion)\s+rupees)|"
+    # the sum first: "Receives ₹5.52 Crore GST Order", "Faces Over Rs 505 Crore Demand",
+    # "receives demand order of INR 36,57,208"
+    # (from the figure: no word starts at "₹")
+    r"(?:(?<=₹)|(?<=₹ )|(?<=Rs)|(?<=Rs )|(?<=Rs\.)|(?<=Rs\. )|(?<=INR)|(?<=INR ))"
+    r"\d[\d,.]*\s*(crores?|cr|lakhs?|million|billion)?\s+(tax|GST|demand|penalty|assessment)\s+"
+    r"orders?|demand orders?|"
+    r"(faces?|facing|gets?|got|receives?|received|slapped with|served with)\s+(a\s+|an\s+)?"
+    r"((over|nearly|about|around)\s+)?(Rs\.?|₹|INR)\s?\d[\d,.]*\s*(crores?|cr|lakhs?|million|"
+    r"billion)?\s+(tax\s+|GST\s+)?demands?|"
+    # a demand upheld or raised: "GST authority upholds ₹229 crore demand against ICICI Bank"
+    r"(upholds?|upheld|confirms?|confirmed|raises?|raised|slaps?|slapped|imposes?|imposed)\s+"
+    r"(a\s+|the\s+)?([\w₹.,-]+\s+){0,3}?(tax\s+|GST\s+)?demands?(?!\s+(outlook|forecast|growth|"
+    r"estimates?|for|from|in)\b)|"
+    # a regulator's warning or a probe agency's questions: "SEBI Warns Aegis Logistics Over
+    # Non-Disclosure", "Deal Under Lens", "CBI Questions NALCO AGM"
+    r"(SEBI|RBI|NSE|BSE|CCI|IRDAI|DGCA|TRAI|US ?FDA|FDA|regulators?|exchanges?)\s+"
+    r"(warns?|warned|cautions?|cautioned|admonish\w*|reprimand\w*|censur\w*|raps?|rapped|"
+    r"pulls? up|pulled up)|under\s+(the\s+)?(\w+\s+)?(lens|scanner|scrutiny|cloud)|"
+    r"(CBI|ED|SFIO|police|I-T department|income[- ]tax department)\s+(questions?|questioned|"
+    r"quizz\w*|grills?|grilled|summons?|summoned|books?|booked)|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
     r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
@@ -1382,14 +1402,14 @@ CYBER = re.compile(
 # A raid, an arrest or a fraud of an employee, not of the people at the top.
 STAFF = re.compile(
     r"\b(officials?|officers?|employees?|ex-employees?|staff(ers?)?|ex-staffers?|managers?|GMs?|"
-    r"general managers?|clerks?|cashiers?|agents?|delivery (executive|partner|agent|boy)s?|"
-    r"disproportionate assets)\b",
+    r"(?-i:AGMs?|DGMs?)|((assistant|deputy|joint)\s+)?general managers?|clerks?|cashiers?|agents?|"
+    r"delivery (executive|partner|agent|boy)s?|disproportionate assets|assets case)\b",
     re.I,
 )
 # old cases the papers keep coming back to
 OLD_CASES = re.compile(
     r"\b(Nirav Modi|Nirav|Mehul Choksi|Choksi|Gitanjali|Purvi Modi|Vijay Mallya|Mallya|"
-    r"PNB (fraud|scam))\b",
+    r"PNB (fraud|scam)|Chanda Kochhar|Kochhar|Venugopal Dhoot|Videocon)\b",
     re.I,
 )
 ED = re.compile(r"\bED\b")  # the Enforcement Directorate, in capitals only

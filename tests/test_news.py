@@ -1314,6 +1314,54 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "bad",
             False,
         ),
+        # the sum first, a demand upheld or faced; not the demand for its products
+        (
+            "Muthoot Finance Receives ₹5.52 Crore GST Order, Says It Is Filing an Appeal",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "GST authority upholds ₹229 crore demand against ICICI Bank",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "Life Insurance Corporation Faces Over Rs 505 Crore Demand Over Alleged GST Short"
+            " Payment",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        ("Maruti raises demand outlook for FY27", 1, "other", "neutral", False),
+        # a regulator's warning, a probe agency's questions (an employee's case, or an old one,
+        # is not serious)
+        (
+            "Rs 227-Crore Port Land Deal Under Lens: SEBI Warns Aegis Logistics Over"
+            " Non-Disclosure",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "CBI Questions NALCO AGM Jitendra Kumar Nahak Over Assets Case",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "ED questions former ICICI Bank Ceo Chanda Kochhar, Videocon chairman Venugopal Dhoot",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
         # what it is held against runs to the end of the clause, a sum's comma with it
         (
             "IIFL Finance stock: Why are brokerages bullish despite Rs 9,292-crore tax penalty"
