@@ -1122,6 +1122,12 @@ MANAGEMENT_CHANGE = re.compile(
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
 # a company's bonds and other debt, whose trading stops before they are repaid
 _DEBT = r"(debentures?|bonds?|NCDs?|commercial papers?|CPs?|preference shares)"
+# those whose approval is news for a company, not its own board or members
+_APPROVERS = (
+    r"(SEBI|RBI|CCI|DGCA|US ?FDA|FDA|EMA|CDSCO|DCGI|IRDAI|PFRDA|TRAI|DoT|NCLT|NCLAT|CERC|"
+    r"PNGRB|courts?|HC|SC|tribunal|Cabinet|government|govt|Centre|ministry|lenders|CoC|"
+    r"creditors|regulators?|authorit(y|ies)|commission|India|US|UK|EU|China|Beijing|Japan|states?)"
+)
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|rises?|rising|rose|"
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
@@ -1144,7 +1150,11 @@ GOOD = re.compile(
     r"highest target|favou?rs|favou?red|better bets?|best bets?|"
     r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
     r"positive outlook|"
-    r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
+    # an approval it gets, not one of its board's or members' ("Waaree Energies approves
+    # reclassification of promoter group entity", "Shareholders Approve Articles Change")
+    r"(?<!board )(?<!board-)(?<!members )(?<!members' )(?<!shareholders )(?<!shareholders' )"
+    r"(?<!shareholder )(approvals?|approved|nods?)|"
+    r"bags?|bagged|secures?|secured|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
     r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest)[- ]bid(der)?s?|"
@@ -1158,6 +1168,11 @@ GOOD = re.compile(
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?losing "
     r"(streak|run))\b",
     re.I,
+)
+# an approval by a regulator, a court or a government: "USFDA approves Lupin's generic",
+# "Tata Steel receives NCLT order copy approving Neelachal Ispat merger"
+APPROVED_BY = re.compile(
+    r"\b" + _APPROVERS + r"\s+([\w'-]+\s+){0,3}?(?P<verb>approv(e|es|ing))\b", re.I
 )
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
@@ -1342,6 +1357,14 @@ ED = re.compile(r"\bED\b")  # the Enforcement Directorate, in capitals only
 PLEDGE_OFF = re.compile(
     r"pledg\w*.{0,30}\b(releas|revok|reduc|repa|free)\w*|\b(releas|revok|reduc|repa|free)\w*.{0,30}"
     r"pledg\w*",
+    re.I,
+)
+# "H-1B approvals rise for Infosys and TCS as registrations fall", "Approved H-1B visa
+# petitions and denial rates for new hirings by Amazon, Google, TCS"
+VISA_COUNT = re.compile(
+    r"\bH-?1-?Bs?\b.{0,40}\b(approvals?|petitions?|registrations?|filings?|denials?|"
+    r"applications?|lottery)\b|\b(approv\w*|petitions?|registrations?|denials?)\b.{0,20}"
+    r"\bH-?1-?Bs?\b",
     re.I,
 )
 # a fall in profit or sales is not a fall in the share price
@@ -1948,12 +1971,12 @@ def rule_tags(
         for rx, _ in PHRASES:
             rest = rx.sub(" ", rest)
         legal = [m.span() for m in LEGAL_ORDER.finditer(rest)]  # a tax order got is no win
-        good = [
-            m
-            for m in GOOD.finditer(rest)
-            if not any(a < m.end() and m.start() < b for a, b in legal)
-        ]
+        wins = [m.span() for m in GOOD.finditer(rest)]
+        wins += [m.span("verb") for m in APPROVED_BY.finditer(rest)]
+        good = [(s, e) for s, e in wins if not any(a < e and s < b for a, b in legal)]
         score += len(good) - len(BAD.findall(rest))
+        if VISA_COUNT.search(own):
+            score = 0  # a count of the visas its staff got is not news of its business
         stated = _STATED.search(own)
         closed = stated and (stated["up2"] or stated["down2"])
         if closed and stated.start() > len(_CLAUSE.split(own)[0]):

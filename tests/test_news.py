@@ -549,6 +549,52 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "good",
             False,
         ),
+        # an approval it gets is good news, its own board's or members' is not
+        (
+            "Zydus Cadila's Anti-Diabetic Drug Gets USFDA Marketing Nod",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "Union Cabinet Approves Merger Of Dena Bank, Vijaya Bank With Bank of Baroda",
+            1,
+            "deal",
+            "good",
+            False,
+        ),
+        (
+            "Waaree Energies approves reclassification of promoter group entity",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        ("Adani Power EGM: Shareholders Approve Articles Change", 1, "other", "neutral", False),
+        (
+            "IDFC FIRST Bank's Rs 7,500 Crore Raise Gets Shareholder Nod",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        # a count of the visas its staff got is not news of its business
+        (
+            "H-1B approvals rise for Infosys and TCS as registrations fall",
+            2,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "TCS, Infosys H-1B registrations plunge over 90% despite rise in US visa approvals"
+            " in FY26",
+            2,
+            "other",
+            "neutral",
+            False,
+        ),
         (
             "BHEL bags final order for 97 locomotives from a tax-free zone",
             1,
