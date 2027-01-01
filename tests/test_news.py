@@ -1229,6 +1229,13 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "neutral",
             False,
         ),
+        (
+            "Kotak Bank: Hansraj, Kashyap Named Joint MDs from 2027",
+            1,
+            "management",
+            "neutral",
+            False,
+        ),
         # its users' trouble, not their praise
         ("SBI customers flag app and digital transaction issues", 1, "other", "bad", False),
         (

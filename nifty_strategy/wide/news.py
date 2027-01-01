@@ -1072,7 +1072,8 @@ EVENTS = [
     ),
     (
         "management",
-        r"\b(CEO|CFO|COO|MD|managing director|chairman|chairperson|chief executive|director|"
+        r"\b(CEOs?|CFOs?|COOs?|MD|(?-i:MDs)|managing directors?|chairman|chairperson|"
+        r"chief executive|director|"
         r"resign\w*|steps? down|quits?|appoint\w*|auditor|succession|"
         r"leadership (transition|change|rejig|shake-?up|reshuffle)\w*)\b",
     ),
@@ -1104,8 +1105,8 @@ LEGAL_ORDER = re.compile(
 # Power CEO Sees Demand", "SMBC deal to help Yes Bank grow faster: CEO Vinay Tonse" are not news
 # of the management
 _TOP = (
-    r"(CEO|CFO|COO|MD|managing director|chairman|chairperson|chief\s+\w+(\s+officer)?|"
-    r"director|president|head|auditors?|boss|board)"
+    r"(CEOs?|CFOs?|COOs?|MD|(?-i:MDs)|managing directors?|chairman|chairperson|"
+    r"chief\s+\w+(\s+officer)?|directors?|president|head|auditors?|boss|board)"
 )
 MANAGEMENT_CHANGE = re.compile(
     r"\b(resign\w*|steps? down|stepping down|step down|quit\w*|appoint\w*|names?|named|elevat\w*|"
