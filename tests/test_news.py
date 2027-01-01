@@ -156,6 +156,9 @@ def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
     assert not m.names("ITC", "GST Supplier Default: Why Bona Fide Buyers Risk Losing ITC?")
     assert m.names("INDIANB", "Indian Bank raises $300 million")
     assert not m.names("INDIANB", "Sumitomo Mitsui Financial intends to buy major Indian bank")
+    assert not m.names("INDIANB", "3 Indian Bank Stocks Built To Handle Rising Cyber Costs")
+    assert not m.names("INDIANB", "Cyberattacks hit 8 Indian banks in two weeks")
+    assert m.names("INDIANB", "Indian banks report record profit; Indian Bank tops the list")
     assert m.names("LODHA", "Lodha Developers places Rs 2 billion debentures")
     assert not m.names("LODHA", "Maharashtra minister Lodha seeks inquiry into renovation work")
     assert not m.names("NTPC", "RRB NTPC UG Admit Card 2026 OUT: Get Direct Link")
@@ -1209,6 +1212,23 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ("SpiceJet flight makes emergency landing after engine snag", 1, "other", "bad", False),
         ("Ryanair and IndiGo bring engine repairs in-house", 1, "other", "neutral", False),
         ("Air India grounds 3 Boeing planes after engine failure", 1, "other", "bad", False),
+        # a numbered list of stocks is a roundup; a list of F&O entries is not
+        ("Ashok Leyland, 16 Others Hit 52-Week Lows", 1, "roundup", "bad", False),
+        (
+            "Adani Power and Adani Enterprises among 5 Adani group stocks that surge upto 27% in"
+            " 2026",
+            1,
+            "roundup",
+            "good",
+            False,
+        ),
+        (
+            "Ola, Tata Motors, Meesho, 4 others to join NSE F&O list from January 27",
+            1,
+            "fo",
+            "neutral",
+            False,
+        ),
         # where the share stands, and a failure of its own
         (
             "Zee Entertainment stock down 3%, hits multiyear low on huge volume",

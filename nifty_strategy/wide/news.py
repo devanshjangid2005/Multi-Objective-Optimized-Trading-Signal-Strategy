@@ -346,7 +346,8 @@ NOT = {
         "BSE/NSE",
     ],
     "GLENMARK": ["Glenmark Life Sciences"],
-    "INDIANB": ["South Indian Bank"],
+    # and the country's banks: "3 Indian Bank Stocks Built To Handle Rising Cyber Costs"
+    "INDIANB": ["South Indian Bank", "Indian banks", "Indian bank stocks"],
     "INDIGO": ["Indigo Paints"],
     "INFY": ["Infosys Theater", "Infosys Theatre"],  # at Madison Square Garden
     "ITC": ["ITC Hotels"],
@@ -1434,7 +1435,10 @@ ROUNDUP = re.compile(
     r"these stocks|stocks like|market outlook|live updates|live blog|\w+ stocks today|"
     r"brokerage (calls|picks|radar)|calls today|stock recommendations|full list|trade spotlight|"
     r"how (should you|to) trade|"
-    r"\d+ \w+ stocks|\d+ (multibaggers|picks|counters|shares to)|these \d+|"
+    r"\d+ ([\w&-]+ ){1,3}stocks|\d+ (multibaggers|picks|counters|shares to)|these \d+|"
+    # "Ashok Leyland, 16 Others Hit 52-Week Lows" (not "Meesho, 4 others to join NSE F&O list")
+    r"\d+ others (hit|touch|fall|fell|rise|rose|gain|drop|surge|jump|tank|crash|rall|slump|"
+    r"declin|slip|tumbl|plung|soar|climb)\w*|"
     r"stocks (fall|rise|crash|rally|surge|tank|jump|gain|drop|declin|slump|plung|soar|tumbl|"
     r"sink|crack)\w* (up to|upto|as much as))\b",
     re.I,
