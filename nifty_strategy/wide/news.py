@@ -1416,15 +1416,28 @@ BAD_RISE = re.compile(
 
 # a demand, penalty or ban dropped, quashed or set aside is good news: "Delhi tax authorities
 # drop ₹164 crore GST demand", "Orders Setting Aside GST Penalties", "GST demand quashed"
+_LEVY = (  # a tax office's demand, not the market's: "drops on weak demand" is no relief
+    r"(tax demands?|demands?(?!\s+(forecast|outlook|growth|estimates?|slowdown|weakness|for|from|"
+    r"in|of\s+(the\s+)?(market|consumers?|customers?|buyers?)))|penalt\w*|bans?|charges|"
+    r"suspension|curbs?|fines?)"
+)
 RELIEF = re.compile(
     r"\b(drops?|dropped|withdraws?|withdrawn|withdrew|quash\w*|sets? aside|setting aside|"
     r"waives?|waived|cancels?|cancelled|revokes?|revoked|lifts?|lifted|dismiss\w*|scraps?|"
     r"scrapped|deletes?|deleted|reduc(e|es|ed|ing)|lower(s|ed|ing)?)\s+(the\s+|a\s+|its\s+|an\s+)?"
-    r"([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|"
-    r"fines?)\b|"
-    r"\b(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|fines?)\s+(\w+\s+){0,2}?"
+    r"((?!(as|amid|on|after|with|despite|due|over|in)\b)[\w₹.,-]+\s+){0,3}?" + _LEVY + r"\b|"
+    r"\b" + _LEVY + r"\s+(\w+\s+){0,2}?"
     r"(dropped|withdrawn|quashed|set aside|waived|cancelled|revoked|lifted|dismissed|scrapped|"
-    r"deleted)\b|\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+(\w+\s+)?relief\b|"
+    r"deleted|cut|reduced|lowered|slashed|trimmed|halved)\b|"
+    # the company's relief, not a customer's from it: "woman gets Rs 70,000 relief" from PNB
+    r"(?<!woman )(?<!man )(?<!customer )(?<!consumer )(?<!passenger )(?<!policyholder )"
+    r"(?<!borrower )(?<!farmer )(?<!family )(?<!widow )(?<!employee )(?<!pensioner )"
+    r"(?<!depositor )(?<!investor )(?<!buyer )(?<!student )"
+    r"\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+([\w₹.,-]+\s+){0,4}?relief\b|"
+    # a court's stay: "Bombay High Court Stays Rs 9,292 Cr Penalty Proceedings Against IIFL"
+    r"\b(court|HC|SC|tribunal|NCLAT|CESTAT|ITAT|SAT)\s+(stays?|stayed|halts?|halted)\s+"
+    r"(the\s+|a\s+)?([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|proceedings|orders?|bans?|"
+    r"recovery|attachment|FIRs?|probe|investigation)\b|"
     # a case against it quashed: "High Court Quashes Cheating FIR Against Kotak Mahindra Bank"
     r"\b(quash\w*|sets? aside|setting aside|dismiss\w*|drops?|dropped|withdraws?|withdrawn|"
     r"withdrew|closes?|closed)\s+(the\s+)?([\w'’-]+\s+){0,2}?(FIRs?|cases?|proceedings|"

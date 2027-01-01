@@ -765,6 +765,31 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             "good",
             False,
         ),
+        # a court's stay of a penalty, a tax demand cut; not the market's demand, nor a customer's
+        # relief from the company
+        (
+            "Bombay High Court Stays Rs 9,292 Cr Penalty Proceedings Against IIFL Finance",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "SBI Life's Tax Demand Cut 76% to ₹129 Crore After Rectification",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        ("Maruti shares drop as demand slows", 1, "price", "bad", False),
+        (
+            "PNB failed to deduct LIC premiums despite sufficient funds, woman gets Rs 70,000"
+            " relief",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
         # a case against the company quashed is good news, a class action or graft bad news
         ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
         (
