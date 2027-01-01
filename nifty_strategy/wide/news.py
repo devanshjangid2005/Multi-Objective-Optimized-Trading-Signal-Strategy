@@ -1070,6 +1070,26 @@ LEGAL_ORDER = re.compile(
     r"(merger|amalgamation|demerger|scheme)",
     re.I,
 )
+# a change at the top or trouble of the people there, not their word on something else: "Tata
+# Power CEO Sees Demand", "SMBC deal to help Yes Bank grow faster: CEO Vinay Tonse" are not news
+# of the management
+_TOP = (
+    r"(CEO|CFO|COO|MD|managing director|chairman|chairperson|chief\s+\w+(\s+officer)?|"
+    r"director|president|head|auditors?|boss|board)"
+)
+MANAGEMENT_CHANGE = re.compile(
+    r"\b(resign\w*|steps? down|stepping down|step down|quit\w*|appoint\w*|names?|named|elevat\w*|"
+    r"promot\w*|takes? (over|charge)|took (over|charge)|assum\w* (charge|office)|joins?|joined|"
+    r"exit\w*|leaves?|leaving|ousted|sacked|fired|remov\w*|succession|successors?|succeed\w*|"
+    r"superannuat\w*|cessation|ceases?|ceased|retir\w*|re-?designat\w*|tenure|vacat\w*|"
+    r"relinquish\w*|bows? out|hires?|hired|ropes? in|roped in|inducts?|inducted|onboard\w*|"
+    r"re-?elect\w*|elected|nominat\w*|nominee|independent directors?|auditors?|"
+    r"rejig\w*|shake-?up|reshuffle\w*|overhaul\w*|transition|"
+    r"probe|investigation|inquiry|allegations?|alleged|accused|charged|arrest\w*|misconduct|"
+    r"(new|interim|acting|joint|now|as)\s+(the\s+)?(\w+\s+)?" + _TOP + r"|" + _TOP + r"\s+changes?|"
+    r"changes? (of|in|at) (the\s+)?(\w+\s+)?" + _TOP + r")\b",
+    re.I,
+)
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|rises?|rising|rose|"
@@ -1656,7 +1676,9 @@ def rule_tags(
         (
             name
             for name, rx in EVENTS
-            if _event_search(rx, title) and not (name == "order" and LEGAL_ORDER.search(title))
+            if _event_search(rx, title)
+            and not (name == "order" and LEGAL_ORDER.search(title))
+            and not (name == "management" and not MANAGEMENT_CHANGE.search(title))
         ),
         "regulator" if LEGAL_ORDER.search(title) else "other",
     )

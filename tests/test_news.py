@@ -701,6 +701,35 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        # a word from the top on something else is not news of the management
+        (
+            "Indian Hotels CEO sees demand outpacing room supply in 2027",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Public EV chargers need 12-13% utilisation to turn profitable: Tata Power CEO",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Jaideep Hansraj and Paritosh Kashyap now joint MD of Kotak Mahindra Bank",
+            1,
+            "management",
+            "neutral",
+            False,
+        ),
+        (
+            "IndiGo CEO Willie Walsh Faces IATA Investigation Over Alleged Workplace Relationship",
+            1,
+            "management",
+            "bad",
+            False,
+        ),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
