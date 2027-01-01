@@ -1338,6 +1338,32 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Maruti raises demand outlook for FY27", 1, "other", "neutral", False),
+        # a court's order to undo what it did, a consumer commission's ruling; an order for a
+        # probe of it set aside
+        (
+            "Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account frozen over"
+            " suspicious ₹1 transaction",
+            1,
+            "court",
+            "bad",
+            False,
+        ),
+        (
+            "Swiggy customer paid Rs 720 for 3 full plates but received half portions; Delhi"
+            " consumer commission holds",
+            1,
+            "court",
+            "bad",
+            False,
+        ),
+        (
+            "Punjab and Haryana High Court Allows Petition, Quashes Cheating FIR Against Kotak"
+            " Mahindra Bank and Sets Aside Magistrate's Order Directing Further Investigation",
+            1,
+            "court",
+            "good",
+            False,
+        ),
         # a regulator's warning, a probe agency's questions (an employee's case, or an old one,
         # is not serious)
         (

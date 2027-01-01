@@ -1586,6 +1586,10 @@ BAD_RISE = re.compile(
 # a setback told in good words: a share far below its high ("Down 32% From Its 52-Week High"),
 # a customer's win against the company ("Mumbai Man Wins Consumer Case Against Paytm") and the
 # company told to pay ("Consumer Commission Orders IndiGo To Pay Rs 60,583")
+_UNDO = (
+    r"(pay|refund|compensate|reimburse|unfreeze|defreeze|de-freeze|unlock|release|reinstate|"
+    r"restore|return)"
+)
 SETBACK = re.compile(
     r"\b(down|off|fell|falls?|fallen|slipped|crashed|plunged|tumbled|corrected|declined|lost|"
     r"lower|slumped|dropped|eroded|shed)\s+(\w+\s+)?\d+(\.\d+)?\s?(%|pc|per ?cent)\s+"
@@ -1599,8 +1603,13 @@ SETBACK = re.compile(
     r"(wins?|won|gets?|got|secures?|secured|awarded|receives?|received)\s+"
     r"([\w₹$.,'-]+\s+){0,4}?(case|suit|battle|fight|plea|dispute|compensation|refund|relief|"
     r"damages|claim)\b|"
-    r"\b(ordered|told|directed|asked|made)\s+to\s+(pay|refund|compensate)\b|"
-    r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+(pay|refund|compensate)\b|"
+    # or to undo what it did: "Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account"
+    r"\b(ordered|told|directed|asked|made)\s+to\s+" + _UNDO + r"\b|"
+    r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+" + _UNDO + r"\b|"
+    # a consumer commission's ruling, always on a customer's case against the company
+    r"\bconsumer\s+(disputes?\s+redressal\s+)?(commission|court|forum|panel)\s+(\w+\s+){0,2}?"
+    r"(orders?|ordered|directs?|directed|holds?|held|penalis\w*|penaliz\w*|fines?|fined|slaps?|"
+    r"slapped|raps?|rapped)\b|"
     r"\b(orders?|ordered|directs?|directed|upholds?|upheld)\s+([\w₹$.,-]+\s+){0,4}?"
     r"(compensation|refund|damages|award|payout)\b|"
     r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|\b(held|found)\s+liable\b|"
@@ -1638,6 +1647,11 @@ RELIEF = re.compile(
     r"\b(court|HC|SC|tribunal|NCLAT|CESTAT|ITAT|SAT)\s+(stays?|stayed|halts?|halted)\s+"
     r"(the\s+|a\s+)?([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|proceedings|orders?|bans?|"
     r"recovery|attachment|FIRs?|probe|investigation)\b|"
+    # an order for a probe of it set aside: "Sets Aside Magistrate's Order Directing Further
+    # Investigation"
+    r"\b(quash\w*|sets? aside|setting aside|stays?|stayed)\s+(the\s+|a\s+)?([\w'’-]+\s+){0,2}?"
+    r"orders?\s+(directing|ordering|for|seeking)\s+(\w+\s+){0,2}?(investigation|probe|inquiry|"
+    r"prosecution|recovery|attachment|arrest)\b|"
     # a case against it quashed: "High Court Quashes Cheating FIR Against Kotak Mahindra Bank"
     r"\b(quash\w*|sets? aside|setting aside|dismiss\w*|drops?|dropped|withdraws?|withdrawn|"
     r"withdrew|closes?|closed)\s+(the\s+)?([\w'’-]+\s+){0,2}?(FIRs?|cases?|proceedings|"
