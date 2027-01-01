@@ -839,8 +839,8 @@ It is one static page, [`dashboard/index.html`](dashboard/index.html), with no l
 browser reads the CSV and JSON files of the daily branch and draws every chart and table from them,
 at any screen size. Beside it in [`dashboard/`](dashboard) are the app's manifest, its icons, the
 preview card and the service worker. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
-publishes the folder with the daily branch's files on GitHub Pages after each daily run. To see it
-on your own results:
+publishes the folder with the daily branch's files on GitHub Pages after each daily run (all but
+the news record's monthly files, which the page does not read). To see it on your own results:
 
 ```bash
 python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
