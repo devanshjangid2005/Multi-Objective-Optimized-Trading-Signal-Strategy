@@ -1127,6 +1127,7 @@ GOOD = re.compile(
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
+    r"(lifetime|multi-year|\d+-(day|week|month|year)) highs?|"
     r"strong(?![- ]?rooms?\b)|robust|wins?|won|turn(s|ed)?[- ]?around|rebound\w*|"
     # services back, not a threat ("virtual threat to banks resumes")
     r"restored|back online|resum(e|es|ed|ption)\s+(\w+\s+){0,2}?(services?|operations?|"
@@ -1165,6 +1166,9 @@ BAD = re.compile(
     r"(rating )?watch (with )?negative|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?negative|"
     r"negative outlook|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
+    r"(record|lifetime|multi-year|\d+-(day|week|month|year)) lows?|"
+    r"worr(y|ies|ied)\s+(investors|markets?|the street|analysts)|spook(s|ed)?|rattl(es|ed)|"
+    r"jolt(s|ed)?|batter(ed|ing)|hammer(ed|ing)|pummel\w*|bruised|beaten[- ]down|rout|"
     r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
@@ -1570,10 +1574,14 @@ DESPITE = re.compile(
 
 # the move before the news is not the news: "Yes Bank shares slips after rally"
 PAST_MOVE = re.compile(
-    r"\bafter\s+(a\s+|the\s+|its\s+|their\s+)?(recent\s+|sharp\s+|strong\s+|big\s+|massive\s+|"
-    r"early\s+|initial\s+|\d+(\.\d+)?\s?%\s+|[\w-]+-(day|session|week|month)\s+)?(rally|rallies|"
-    r"gains|surge|run-?up|upmove|fall|falls|decline|slump|drop|losses|sell-?off|correction|"
-    r"crash)\b",
+    r"\bafter\s+(a\s+|the\s+|its\s+|their\s+)?((recent|sharp|strong|big|massive|early|initial|"
+    r"multibagger|stellar|blistering|record|steep|brief|January|February|March|April|May|June|July|"
+    r"August|September|October|November|December|\d+(\.\d+)?\s?%|[\w-]+-(day|session|week|month|"
+    r"year))\s+){0,2}(rally|rallies|gains|surge|run-?up|upmove|fall|falls|decline|slump|drop|"
+    r"losses|sell-?off|correction|crash)\b|"
+    # "Groww Shares Slip a Day After Hitting Record High"
+    r"\bafter\s+(hitting|touching|scaling|reaching|a)\s+(a\s+)?(fresh\s+|new\s+)?(record|all-time|"
+    r"52-week|lifetime)\s+(highs?|peaks?|lows?)\b",
     re.I,
 )
 

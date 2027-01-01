@@ -867,6 +867,13 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
+        # a slip after a rally or a high is a slip; a record low, worried investors and a battered
+        # stock are bad news
+        ("Groww Shares Slip a Day After Hitting Record High", 1, "price", "bad", False),
+        ("Data Patterns Shares Slip After Sharp December Rally", 1, "price", "bad", False),
+        ("HAL Stock Drops as Growth Outlook Worries Investors", 1, "price", "bad", False),
+        ("Record sales, battered stock: What drove TMPV's 32% slide", 1, "price", "bad", False),
+        ("Jio Financial shares hit record low", 1, "price", "bad", False),
         # a broker's call to buy or sell
         ("Buy Dixon Technologies; target of Rs 14,900: Motilal Oswal", 1, "rating", "good", False),
         (
