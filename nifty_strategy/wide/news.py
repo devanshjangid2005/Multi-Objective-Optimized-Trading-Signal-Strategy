@@ -1181,6 +1181,9 @@ _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA
 # a company's bonds and other debt, whose trading stops before they are repaid
 _DEBT = r"(debentures?|bonds?|NCDs?|commercial papers?|CPs?|preference shares)"
 # those whose approval is news for a company, not its own board or members
+# a cut or a hike in rates or taxes, not in a company's outlook or targets: "RBI rate cut outlook
+# boosts banks"
+_NOT_RATE = r"(?<!rate )(?<!rates )(?<!repo )(?<!tax )(?<!price )(?<!duty )(?<!GST )(?<!tariff )"
 _APPROVERS = (
     r"(SEBI|RBI|CCI|DGCA|US ?FDA|FDA|EMA|CDSCO|DCGI|IRDAI|PFRDA|TRAI|FSSAI|DoT|NCLT|NCLAT|CERC|"
     r"PNGRB|courts?|HC|SC|tribunal|Cabinet|government|govt|Centre|ministry|lenders|CoC|"
@@ -1219,7 +1222,10 @@ GOOD = re.compile(
     r"bags?|bagged|secures?|secured|growth|grows|outperform\w*|overweight|bullish|"
     r"(?<!no )(?<!little )improv(e|es|ed|ing|ement|ements)|"  # "Asset Quality Improves"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
-    r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
+    # what lifts it, not a stake another lifts in it ("SMBC to lift Yes Bank stake to 62%")
+    r"(?<!fails to )(?<!failed to )(boost(s|ed|ing)?|lift(s|ed)?)(?!\s+([\w'’.-]+\s+){0,3}?stake)|"
+    + _NOT_RATE
+    + r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
     r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest)[- ]bid(der)?s?|"
     r"(profits?|revenues?|EBITDA|sales|income|PAT|earnings|margins?|volumes?|deposits?|"
     r"advances|loans|AUM|NII|orders?|premiums?|disbursements?|collections?|bookings?|GMV|"
@@ -1301,7 +1307,9 @@ BAD = re.compile(
     r"pulls? up|pulled up)|under\s+(the\s+)?(\w+\s+)?(lens|scanner|scrutiny|cloud)|"
     r"(CBI|ED|SFIO|police|I-T department|income[- ]tax department)\s+(questions?|questioned|"
     r"quizz\w*|grills?|grilled|summons?|summoned|books?|booked)|"
-    r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
+    r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|"
+    + _NOT_RATE
+    + r"cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
     r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
     r"target (price )?cuts?|\d+(\.\d+)?\s?(%|per ?cent) downside|nosediv\w*|"
@@ -1870,14 +1878,20 @@ _GUIDE_FOR = (
     r"after|despite|by)\b)[A-Za-z][\w&%.+-]*,?\s+){0,4}?"
 )
 GUIDANCE_UP = re.compile(
-    r"\b(rais(e|es|ed|ing)|hik(e|es|ed|ing)|lift(s|ed|ing)?|ups|upped|upgrad(e|es|ed|ing)|"
+    r"\b"
+    + _NOT_RATE
+    + r"(rais(e|es|ed|ing)|hik(e|es|ed|ing)|lift(s|ed|ing)?|ups|upped|upgrad(e|es|ed|ing)|"
     r"increas(e|es|ed|ing)|boost(s|ed|ing)?|revis(e|es|ed|ing)\s+up(wards?)?)\s+(its\s+|the\s+)?"
     + _GUIDE_FOR
     + _GUIDE
     + r"\b|"
     r"\b" + _NOT_COST + _GUIDE + r"\s+(\w+\s+)?(raised|raise|hiked|hike|lifted|upped|upgraded|"
     r"upgrade|increased|rises|rose|revised\s+up(wards?)?)\b|"
-    r"\b(higher|raised|upgraded|improved|better)\s+" + _GUIDE_FOR + r"(guidance|forecasts?)\b|"
+    r"\b"
+    + _NOT_RATE
+    + r"(higher|raised|upgraded|improved|better)\s+"
+    + _GUIDE_FOR
+    + r"(guidance|forecasts?)\b|"
     r"\b(positive|upward)\s+revisions?\s+(in|of|to)\s+(its\s+|the\s+)?"
     + _GUIDE_FOR
     + _GUIDE
@@ -1888,7 +1902,9 @@ GUIDANCE_UP = re.compile(
     re.I,
 )
 GUIDANCE_DOWN = re.compile(
-    r"\b(cut(s|ting)?|lower(s|ed|ing)?|slash(es|ed|ing)?|trim(s|med|ming)?|reduc(e|es|ed|ing)|"
+    r"\b"
+    + _NOT_RATE
+    + r"(cut(s|ting)?|lower(s|ed|ing)?|slash(es|ed|ing)?|trim(s|med|ming)?|reduc(e|es|ed|ing)|"
     r"pare(s|d)?|paring|downgrad(e|es|ed|ing)|revis(e|es|ed|ing)\s+down(wards?)?|"
     r"withdr(aw|aws|awn|ew)|scrap(s|ped)?|drop(s|ped)?|temper(s|ed)?)\s+(its\s+|the\s+)?"
     + _GUIDE_FOR
@@ -1896,7 +1912,11 @@ GUIDANCE_DOWN = re.compile(
     + r"\b|"
     r"\b" + _NOT_COST + _GUIDE + r"\s+(\w+\s+)?(cut|cuts|lowered|slashed|trimmed|reduced|pared|"
     r"downgraded|downgrade|revised\s+down(wards?)?|withdrawn|falls?|fell)\b|"
-    r"\b(lower|reduced|weaker|softer|cut)\s+" + _GUIDE_FOR + r"(guidance|forecasts?)\b|"
+    r"\b"
+    + _NOT_RATE
+    + r"(lower|reduced|weaker|softer|cut)\s+"
+    + _GUIDE_FOR
+    + r"(guidance|forecasts?)\b|"
     r"\b(negative|downward)\s+revisions?\s+(in|of|to)\s+(its\s+|the\s+)?"
     + _GUIDE_FOR
     + _GUIDE

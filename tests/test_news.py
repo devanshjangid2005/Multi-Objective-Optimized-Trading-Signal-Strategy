@@ -548,7 +548,7 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),  # profit, not the price
         ("ED raids premises of Cupid promoters", 1, "regulator", "bad", True),
-        ("Ed Sheeran concert boosts Cupid sales", 1, "other", "neutral", False),
+        ("Ed Sheeran concert boosts Cupid sales", 1, "other", "good", False),
         (
             "Glenmark gets USFDA warning letter for Goa plant",
             1,
@@ -1058,6 +1058,24 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("Coforge: Citi retains Sell rating with a target of Rs 1,950", 1, "rating", "bad", False),
         ("Buy or sell: Dixon Technologies after the JV news?", 1, "deal", "neutral", False),
+        # what lifts or boosts it, not a stake another lifts in it; a cut in rates, not in its
+        # outlook
+        (
+            "Coal India Opens Road Route to Boost Power Plant Supplies",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "Sumitomo Mitsui Financial to boost stake in India's Yes Bank to at least 62%",
+            1,
+            "deal",
+            "neutral",
+            False,
+        ),
+        ("HDFC Bank shares rise on rate cut forecast", 1, "price", "good", False),
+        ("RBI rate cut outlook boosts bank stocks", 1, "regulator", "good", False),
         # a mark its business crosses, not a low it hits
         (
             "Tata Motors PV annual sales cross 7 lakh units for the first time",

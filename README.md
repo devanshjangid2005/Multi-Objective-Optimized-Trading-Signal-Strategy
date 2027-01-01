@@ -719,9 +719,10 @@ fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headlines that lis
 count as market roundups, and in one that tells of two, each takes its tags from its own part: in
 "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the share's own
 move ("Yes Bank shares fall 7% after board approves SMBC deal"), its close ("shares end nearly 6%
-lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A company's
-profit and its guidance for the year count for more than its sales: "Profit falls 7% YoY to ₹6,106
-crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net profit rises 6.2%"
+lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A cut in
+rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut forecast"), and
+its profit and its guidance for the year count for more than its sales: "Profit falls 7% YoY to
+₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net profit rises 6.2%"
 neither way. What a headline holds against itself does not count ("BofA cuts its target despite a
 strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70 Bps Expansion
 Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a Day After
@@ -742,18 +743,20 @@ gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders 
 aside or stayed, a tax tribunal's ruling for the company, a case against the company quashed or
 thrown out, its case upheld, its promoters buying its shares ("HFCL promoter group acquires 7 lakh
 shares"), a contract given to it or signed with it for its work ("Defence Ministry signs ₹440-crore
-contract with BEL"), a share up from its low, a mark its business crosses ("Tata Motors PV annual
-sales cross 7 lakh units"), a fall in something bad ("NPAs fall", "on lower provisions"), a loss
-narrowed or turned into a profit ("Swiggy Q3 net loss narrows"), an approval or a clearance from a
-regulator, a court or a government or a broker's call to buy ("Buy Dixon Technologies; target of Rs
-14,900", "Broker's Call: Solar Industries (Add)") good news ("tax department drops ₹164 crore GST
-demand"), and an order another company won from or for the stock ("SPML Infra wins ₹532 crore order
-from Power Grid") or an award another won from it ("School Wins Prestigious Wipro Earthian National
-Award") is not the stock's. Its own board's or members' approvals and a count of the visas its staff
-got ("H-1B approvals rise for Infosys and TCS") cut neither way. Word rules do the tagging. With an
-`ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
-fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
-and the word rules stay for the rest and for any it cannot tag.
+contract with BEL"), a share up from its low, what lifts or boosts it ("HAL's 2026 push lifts
+indigenous aerospace manufacturing"; not a stake another lifts in it), a mark its business crosses
+("Tata Motors PV annual sales cross 7 lakh units"), a fall in something bad ("NPAs fall", "on lower
+provisions"), a loss narrowed or turned into a profit ("Swiggy Q3 net loss narrows"), an approval or
+a clearance from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
+Technologies; target of Rs 14,900", "Broker's Call: Solar Industries (Add)") good news ("tax
+department drops ₹164 crore GST demand"), and an order another company won from or for the stock
+("SPML Infra wins ₹532 crore order from Power Grid") or an award another won from it ("School Wins
+Prestigious Wipro Earthian National Award") is not the stock's. Its own board's or members'
+approvals and a count of the visas its staff got ("H-1B approvals rise for Infosys and TCS") cut
+neither way. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
+(`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
+headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
+for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
 reports in a day. The headlines that tell one story are grouped (they came within two days of each
@@ -961,7 +964,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 567 tests, under a minute
+python -m pytest                    # 571 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1023,7 +1026,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    567 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    571 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
