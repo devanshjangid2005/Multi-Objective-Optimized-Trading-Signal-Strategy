@@ -503,7 +503,7 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             "HDFC Bank faces US investor class action over alleged payments",
             1,
             "court",
-            "neutral",
+            "bad",
             False,
         ),
         (
@@ -701,6 +701,17 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        # a case against the company quashed is good news, a class action or graft bad news
+        ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
+        (
+            "Dutch fund to lead US class action against HDFC Bank over MSRDC payments",
+            1,
+            "court",
+            "bad",
+            False,
+        ),
+        ("Odisha: Two Nalco officers booked for graft", 1, "other", "bad", False),
+        ("SC dismisses Vodafone Idea plea against AGR dues", 1, "court", "neutral", False),
         # a fire or a glitch is bad news, a blast furnace is not
         (
             "Maruti Suzuki sees production impact of up to 35,000 units in FY27 due to a fire at"

@@ -1130,6 +1130,8 @@ BAD = re.compile(
     # at its supplier's facility", "production impact of up to 35,000 units", "Mine Tragedy"
     r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"
     r"under fire|traged(y|ies)|hit by|hard[- ]hit|hit hard|collaps\w*|"
+    r"brib(e|es|ed|ery|ing)|graft|kickbacks?|disproportionate assets|class[- ]actions?|"
+    r"lead plaintiffs?|"
     r"production (impact|loss(es)?|hit|halt\w*|disruption\w*|cuts?))\b",
     re.I,
 )
@@ -1381,7 +1383,11 @@ RELIEF = re.compile(
     r"fines?)\b|"
     r"\b(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|fines?)\s+(\w+\s+){0,2}?"
     r"(dropped|withdrawn|quashed|set aside|waived|cancelled|revoked|lifted|dismissed|scrapped|"
-    r"deleted)\b|\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+(\w+\s+)?relief\b",
+    r"deleted)\b|\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+(\w+\s+)?relief\b|"
+    # a case against it quashed: "High Court Quashes Cheating FIR Against Kotak Mahindra Bank"
+    r"\b(quash\w*|sets? aside|setting aside|dismiss\w*|drops?|dropped|withdraws?|withdrawn|"
+    r"withdrew|closes?|closed)\s+(the\s+)?([\w'’-]+\s+){0,2}?(FIRs?|cases?|proceedings|"
+    r"complaints?|charge-?sheets?|prosecution)\s+against\b",
     re.I,
 )
 

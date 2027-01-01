@@ -714,12 +714,12 @@ count as market roundups, and in one that tells of two, each takes its tags from
 move ("Yes Bank shares fall 7% after board approves SMBC deal"), that is the way it cuts. What a
 headline holds against itself does not count ("BofA cuts its target despite a strong growth outlook"
 is bad news), and a rise in something bad is bad news ("RBI flags rising gold loan NPAs") and a
-demand dropped or a penalty set aside good news ("tax department drops ₹164 crore GST demand"), and
-an order another company won from the stock ("SPML Infra wins ₹532 crore order from Power Grid") is
-not the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
-(`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
-headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
-for any it cannot tag.
+demand dropped, a penalty set aside or a case against the company quashed good news ("tax department
+drops ₹164 crore GST demand"), and an order another company won from the stock ("SPML Infra wins
+₹532 crore order from Power Grid") is not the stock's. Word rules do the tagging. With an
+`ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
+fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
+and the word rules stay for the rest and for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew
 31 reports in a day. The headlines that tell one story are grouped (they came within two days of
@@ -926,7 +926,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 388 tests, under a minute
+python -m pytest                    # 392 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -988,7 +988,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    388 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    392 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
