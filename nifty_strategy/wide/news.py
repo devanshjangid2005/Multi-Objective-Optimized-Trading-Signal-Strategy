@@ -1484,7 +1484,12 @@ NOT_NEWS = re.compile(
     r"\b(PO|apprentice|clerk|exam)( 20\d\d)? (final )?results?\b|"
     r"\bselected candidates\b|\bcandidates (provisionally )?selected\b|"
     # a society of the company's staff: "Canara Bank Employees Co-operative Society"
-    r"\b(employees'?|staff)\s+co-?operative\b",
+    r"\b(employees'?|staff)\s+co-?operative\b|"
+    # a fund's page and the banks' holidays: "Bajaj Finserv Large Cap Fund - Regular Plan -
+    # Growth", "Bank Holiday Today: Are SBI, HDFC Bank, ICICI Bank open"
+    r"\b(Regular|Direct)\s+Plan\b|\bIDCW\b|\b(Small|Mid|Large|Flexi|Multi)\s?cap mutual funds?\b|"
+    r"\bbank holidays?\b|\bbanks?\s+(\w+\s+){0,2}?(open|closed)\s+(or\s+(open|closed)\s+)?"
+    r"(today|tomorrow|on)\b",
     re.I,
 )
 _LETTERS = re.compile(r"[^\W\d_]")

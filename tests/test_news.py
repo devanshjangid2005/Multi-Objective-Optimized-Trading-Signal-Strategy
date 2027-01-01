@@ -1555,8 +1555,13 @@ def test_pages_that_are_not_news_and_other_languages():
         "Honda Alpha vs Maruti e Vitara: All Specifications Compared",
         "Maruti Brezza vs Kia Syros turbo-petrol MT: Real-world mileage compared",
         "ITAT Chennai Allows Section 80P Deduction: Canara Bank Employees Co-operative Society",
+        "Bajaj Finserv Large Cap Fund - Regular Plan - Growth",
+        "Groww Large Cap Fund - Regular Plan - IDCW Payout",
+        "Bank Holiday Today: Are SBI, HDFC Bank, ICICI Bank, and Other Banks Open On December 31",
+        "Are SBI, HDFC and ICICI banks open or closed today on New Year's Eve, 31 December?",
     ]:
         assert news.NOT_NEWS.search(title), title
+    assert not news.NOT_NEWS.search("Bajaj Finserv's fund arm files for two new schemes")
     assert not news.NOT_NEWS.search(
         "Maruti Victoris vs Grand Vitara: Did Arena's wider reach drive sales?"
     )
