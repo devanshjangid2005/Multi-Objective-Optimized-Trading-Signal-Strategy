@@ -1058,6 +1058,22 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("Coforge: Citi retains Sell rating with a target of Rs 1,950", 1, "rating", "bad", False),
         ("Buy or sell: Dixon Technologies after the JV news?", 1, "deal", "neutral", False),
+        # the call in brackets
+        ("Broker’s Call: Solar Industries (Add)", 1, "rating", "good", False),
+        ("Broker's Call: Titan (Sell)", 1, "rating", "bad", False),
+        ("Broker's Call: Titan (Hold)", 1, "rating", "neutral", False),
+        # a clearance got, refused or taken back, and a regulator's move against it
+        ("GAIL receives environment clearance for MP power plant", 1, "other", "good", False),
+        ("Kotak Mahindra Bank's New Joint MDs Cleared by RBI", 1, "regulator", "good", False),
+        ("Govt rejects clearance given to Vedanta's project", 1, "other", "bad", False),
+        ("SEBI cancels registration of broker", 1, "regulator", "bad", False),
+        (
+            "Fssai moves against KRBL and DMart over unsafe rice samples",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
         # a deal called off, an app down, concerns flagged, the day's close, top picks; the move
         # before the news is not the news
         ("Dixon Technologies calls off proposed JV with HKC affiliate", 1, "deal", "bad", False),

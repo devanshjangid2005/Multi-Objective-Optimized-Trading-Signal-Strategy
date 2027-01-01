@@ -1078,7 +1078,7 @@ EVENTS = [
     ),
     (
         "regulator",
-        r"\b(SEBI|RBI|CCI|DGCA|USFDA|US ?FDA|FDA|CDSCO|IRDAI|TRAI|ED|Enforcement Directorate|"
+        r"\b(SEBI|RBI|CCI|DGCA|USFDA|US ?FDA|FDA|CDSCO|IRDAI|TRAI|FSSAI|ED|Enforcement Directorate|"
         r"CBI|income[- ]tax|I-T department|GST|tax demand|show[- ]cause|penalt(y|ies)|fined|"
         r"ITAT|CESTAT|GSTAT|AAR|AAAR|service tax|tax refunds?|input tax credits?|"
         r"probe|raids?|search operation|warning letter|import alert|Form 483|observations?|"
@@ -1121,7 +1121,10 @@ EVENTS = [
         r"target price|price target|initiates? coverage|ratings?|"
         r"overweight|underweight|outperform|underperform|buy call|sell call|brokerages?|"
         r"Jefferies|Morgan Stanley|Goldman Sachs|CLSA|Nomura|Macquarie|Motilal Oswal|Citi|"
-        r"JPMorgan|UBS|HSBC|Bernstein|Nuvama|CRISIL|ICRA|CARE Ratings|Moody's|Fitch)\b",
+        r"JPMorgan|UBS|HSBC|Bernstein|Nuvama|CRISIL|ICRA|CARE Ratings|Moody's|Fitch)\b|"
+        # a broker's call in brackets: "Broker's Call: Solar Industries (Add)"
+        r"\((buy|add|accumulate|hold|sell|reduce|outperform|underperform|neutral|overweight|"
+        r"underweight|equal[- ]weight)\)",
     ),
     (
         "management",
@@ -1179,7 +1182,7 @@ _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA
 _DEBT = r"(debentures?|bonds?|NCDs?|commercial papers?|CPs?|preference shares)"
 # those whose approval is news for a company, not its own board or members
 _APPROVERS = (
-    r"(SEBI|RBI|CCI|DGCA|US ?FDA|FDA|EMA|CDSCO|DCGI|IRDAI|PFRDA|TRAI|DoT|NCLT|NCLAT|CERC|"
+    r"(SEBI|RBI|CCI|DGCA|US ?FDA|FDA|EMA|CDSCO|DCGI|IRDAI|PFRDA|TRAI|FSSAI|DoT|NCLT|NCLAT|CERC|"
     r"PNGRB|courts?|HC|SC|tribunal|Cabinet|government|govt|Centre|ministry|lenders|CoC|"
     r"creditors|regulators?|authorit(y|ies)|commission|India|US|UK|EU|China|Beijing|Japan|states?)"
 )
@@ -1225,6 +1228,9 @@ GOOD = re.compile(
     r"(gets?|got|lands?|landed|clinch\w*|receiv\w*|locks?|locked|books|booked)\s+"
     r"([\w₹$.,\u2013-]+\s+){0,4}?"
     r"(orders?|contracts?|LoA|LoI)|"
+    # a clearance it gets: "GAIL receives environment clearance", "Joint MDs Cleared by RBI"
+    r"(gets?|got|receiv\w*|grant\w*|obtain\w*)\s+([\w-]+\s+){0,2}?clearances?|"
+    r"(cleared|okayed)\s+by\s+(the\s+)?" + _APPROVERS + r"|"
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?losing "
     r"(streak|run))\b",
     re.I,
@@ -1255,7 +1261,7 @@ BAD = re.compile(
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|stepping down|stepped down|bans?|banned|"
-    r"suspend\w*|halt\w*|warning|"
+    r"suspend\w*|halt\w*|warning|(moves?|moved)\s+against|"
     r"suspensions?(?!\s+of\s+trading\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
@@ -1889,8 +1895,22 @@ GUIDANCE_DOWN = re.compile(
     + r"\b",
     re.I,
 )
+# an approval refused or taken back: "Govt rejects clearance given to Vedanta's project"
+DENIED = re.compile(
+    r"\b(rejects?|rejected|revokes?|revoked|cancels?|cancell?ed|withdraws?|withdrew|withdrawn|"
+    r"denies|denied|refuses?|refused)\s+([\w'-]+\s+){0,3}?(clearances?|approvals?|licen[cs]es?|"
+    r"permits?|permissions?|nods?|registrations?)\b|"
+    r"\b(clearances?|approvals?|licen[cs]es?|permits?|permissions?|nods?|registrations?)\s+"
+    r"((is|was|were|are|has been|have been|gets?|got)\s+)?"
+    r"(rejected|revoked|cancell?ed|denied|withdrawn|refused)\b",
+    re.I,
+)
+# a broker's call in brackets: "Broker's Call: Solar Industries (Add)", "Dixon Tech (Buy)"
+BROKER_UP = re.compile(r"\((buy|add|accumulate|outperform|overweight)\)", re.I)
+BROKER_DOWN = re.compile(r"\((sell|reduce|underperform|underweight)\)", re.I)
 # phrases that cut one way whatever their words, counted before the words and then left out
 PHRASES = [
+    *((BROKER_UP, 1), (BROKER_DOWN, -1), (DENIED, -1)),
     *((RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1), (BAD_FALL, 1)),
     *((GUIDANCE_UP, 2), (GUIDANCE_DOWN, -2)),
     *((PROFIT_UP, 2), (PROFIT_DOWN, -2), (LOSS_UP, -2)),
