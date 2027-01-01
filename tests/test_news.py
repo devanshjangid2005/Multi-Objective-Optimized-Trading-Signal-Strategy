@@ -935,6 +935,28 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Larsen & Toubro bags Letter of Acceptance from NHAI", 1, "order", "good", False),
+        # money raised or lent against security is no win
+        (
+            "Bajaj Finance Allots ₹1,120 Crore Secured NCDs via Private Placement",
+            1,
+            "fundraise",
+            "neutral",
+            False,
+        ),
+        (
+            "IRFC secures ₹8,000 crore loan agreements with NTPC Mining and Sinnar Thermal Power",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Cholamandalam Investment and Finance secures ₹5,000 crore through QIP",
+            1,
+            "fundraise",
+            "good",
+            False,
+        ),
         (
             "Bharat Forge-led consortium wins L1 bid for India's indigenous AMCA fighter jet"
             " programme",

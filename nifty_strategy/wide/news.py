@@ -1230,7 +1230,10 @@ GOOD = re.compile(
     # reclassification of promoter group entity", "Shareholders Approve Articles Change")
     r"(?<!board )(?<!board-)(?<!members )(?<!members' )(?<!shareholders )(?<!shareholders' )"
     r"(?<!shareholder )(approvals?|approved|nods?)|"
-    r"bags?|bagged|secures?|secured|growth|grows|outperform\w*|overweight|bullish|"
+    # a win secured, not a loan or debt ("Bajaj Finance Allots ₹1,120 Crore Secured NCDs")
+    r"bags?|bagged|(secures?|secured)(?!\s*,?\s+([\w₹$.,'-]+\s+){0,4}?(non-convertible|NCDs?|"
+    r"debentures?|bonds?|loans?|creditors?|lenders?|lending|debt|borrowings?|notes|finance|"
+    r"financing|(credit|loan)\s+facilit(y|ies))\b)|growth|grows|outperform\w*|overweight|bullish|"
     r"(?<!no )(?<!little )improv(e|es|ed|ing|ement|ements)|"  # "Asset Quality Improves"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     # what lifts it, not a stake another lifts in it ("SMBC to lift Yes Bank stake to 62%")
