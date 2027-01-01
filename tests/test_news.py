@@ -178,8 +178,13 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
             "VEDL": "Vedanta Ltd.",
             "KAYNES": "Kaynes Technology India Ltd.",
             "INFY": "Infosys Ltd.",
+            "BSE": "BSE Ltd.",
         }
     )
+    assert not m.names("BSE", "Stocks Under ₹500: NSE & BSE Stock Screener and Prices")
+    assert not m.names("BSE", "Stock market holiday: NSE, BSE stock trading shut today")
+    assert m.names("BSE", "BSE shares rise as NSE and BSE volumes hit a record")
+    assert m.names("BSE", "BSE Limited falls 6.3% to ₹3,966 amid profit booking")
     assert not m.names("SBIN", "SBI Holdings shares rise as XRP rallies")
     assert not m.names("SBIN", "Ripple and SBI VC Trade in a new pact")
     assert m.names("SBIN", "SBI rate cut to have a ripple effect on home loans")
