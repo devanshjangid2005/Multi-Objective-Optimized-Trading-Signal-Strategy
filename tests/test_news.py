@@ -449,6 +449,28 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             False,
         ),
         ("Strong demand and order inflows lift BEL", 1, "order", "good", False),
+        # a trader's stop loss is no loss; a class action is a court's; talent acquisition, a hire
+        (
+            "Religare Broking picks Meesho; check target price, stop loss",
+            1,
+            "rating",
+            "neutral",
+            False,
+        ),
+        (
+            "HDFC Bank faces US investor class action over alleged payments",
+            1,
+            "court",
+            "neutral",
+            False,
+        ),
+        (
+            "Chirag Agarwal Appointed Director - Talent Acquisition at Coforge",
+            1,
+            "management",
+            "neutral",
+            False,
+        ),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):

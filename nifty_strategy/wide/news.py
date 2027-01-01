@@ -971,7 +971,8 @@ EVENTS = [
     (
         "court",
         r"\b(court|Supreme Court|High Court|NCLT|NCLAT|tribunal|arbitration|lawsuit|sued|"
-        r"litigation|verdict|judgment|FIR|arrest\w*|insolvency|bankruptcy|IBC|winding up)\b",
+        r"litigation|verdict|judgment|FIR|arrest\w*|insolvency|bankruptcy|IBC|winding up|"
+        r"class[- ]actions?|lead plaintiffs?)\b",
     ),
     ("pledge", r"\bpledg\w*|\bencumb\w*"),
     (
@@ -985,7 +986,8 @@ EVENTS = [
     ),
     (
         "deal",
-        r"\b(acquir\w*|acquisition|merger|merges?|amalgamation|demerger|stake|joint venture|JV|"
+        r"\b(acquir\w*|(?<!talent )acquisition|merger|merges?|amalgamation|demerger|stake|"
+        r"joint venture|JV|"
         r"takeover|open offer|divest\w*|tie-?up|partnership|MoU|collaborat\w*)\b",
     ),
     (
@@ -1033,7 +1035,7 @@ BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
     r"declin\w*|dips?|dipped|slid(e|es|ing)?|slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
-    r"miss(es|ed)?|weak\w*|loss(es)?|"
+    r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|bans?|banned|suspend\w*|halt\w*|warning|"
