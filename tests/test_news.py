@@ -1072,6 +1072,20 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "bad",
             False,
         ),
+        (  # not what it is held against
+            "Tata Consumer Indicates No Q3 Margin Expansion Against 50-70 Bps Expansion Guidance",
+            1,
+            "results",
+            "bad",
+            False,
+        ),
+        (
+            "Why Dr Reddy's CEO Erez Israeli Is Stepping Down in March 2027",
+            1,
+            "management",
+            "bad",
+            True,
+        ),
         (
             "IT companies may see muted Q3 growth as seasonal softness weighs on TCS",
             1,

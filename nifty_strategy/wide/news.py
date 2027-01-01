@@ -1188,7 +1188,8 @@ BAD = re.compile(
     r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
-    r"bankrupt\w*|resign\w*|quits?|steps? down|bans?|banned|suspend\w*|halt\w*|warning|"
+    r"bankrupt\w*|resign\w*|quits?|steps? down|stepping down|stepped down|bans?|banned|"
+    r"suspend\w*|halt\w*|warning|"
     r"suspensions?(?!\s+of\s+trading\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
@@ -1608,7 +1609,10 @@ PHRASES = [(RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1)]
 # what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
 # its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
 DESPITE = re.compile(
-    r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b[^,;:|.?!\u2013\u2014]*",
+    r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b[^,;:|.?!\u2013\u2014]*|"
+    # and what it is held against: "No Q3 Margin Expansion Against 50-70 Bps Expansion Guidance"
+    r"\b(against|versus|vs\.?)\s+(a\s+|the\s+|its\s+)?([\w.%-]+\s+){0,4}?(guidance|estimates?|"
+    r"expectations?|forecasts?|consensus)\b",
     re.I,
 )
 
