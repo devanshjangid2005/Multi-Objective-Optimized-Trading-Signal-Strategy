@@ -390,10 +390,18 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
 
 
 def test_the_one_told_to_pay_is_not_the_one_paid():
-    m = news.Matcher({"NTPC": "NTPC Ltd.", "BHEL": "Bharat Heavy Electricals Ltd."})
+    m = news.Matcher(
+        {
+            "NTPC": "NTPC Ltd.",
+            "BHEL": "Bharat Heavy Electricals Ltd.",
+            "PNB": "Punjab National Bank",
+        }
+    )
     title = "Arbitral tribunal directs BHEL to pay ₹1,200 crore to NTPC"
     assert news.tags_for(title, "BHEL", m, set())["direction"] == "bad"
     assert news.tags_for(title, "NTPC", m, set())["direction"] == "good"
+    title = "CESTAT Rules in Favour of PNB"  # the side a ruling is for
+    assert news.tags_for(title, "PNB", m, set())["direction"] == "good"
 
 
 @pytest.mark.parametrize(
@@ -836,6 +844,38 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             False,
         ),
         ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
+        # a tax tribunal's ruling for the company is good news; a figure up is good news, weak
+        # growth or none bad news
+        (
+            "GSTAT allows ITC to Bharti Airtel for goods and services used at cell sites",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "ITAT Mumbai treats sales-tax and TUF subsidies as capital; directs MAT exclusion and"
+            " grants multiple deductions in Grasim Industries' case; Revenue's appeal dismissed",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        ("Key facts: JSW Steel EBITDA up 36%; joins capacity plan", 1, "results", "good", False),
+        (
+            "Tata Consumer Products Shares Slide as Management Signals No Margin Expansion in Q3",
+            1,
+            "results",
+            "bad",
+            False,
+        ),
+        (
+            "IT companies may see muted Q3 growth as seasonal softness weighs on TCS",
+            1,
+            "results",
+            "bad",
+            False,
+        ),
         # a case against the company quashed is good news, a class action or graft bad news
         ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
         (
@@ -1179,6 +1219,7 @@ def test_pages_that_are_not_news_and_other_languages():
         "New Royal Enfield Roadster Spotted Testing In India",
         "Honda Alpha vs Maruti e Vitara: All Specifications Compared",
         "Maruti Brezza vs Kia Syros turbo-petrol MT: Real-world mileage compared",
+        "ITAT Chennai Allows Section 80P Deduction: Canara Bank Employees Co-operative Society",
     ]:
         assert news.NOT_NEWS.search(title), title
     assert not news.NOT_NEWS.search(

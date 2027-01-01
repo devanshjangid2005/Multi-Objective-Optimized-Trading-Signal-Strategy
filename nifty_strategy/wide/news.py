@@ -1005,7 +1005,9 @@ EVENTS = [
         "results",
         # not a vote's result ("Postal Ballot Voting Results", "EGM Vote Result")
         r"\b(Q[1-4]|quarter(ly)?|(?<!vote )(?<!voting )(?<!ballot )(?<!poll )results?|"
-        r"earnings|net profit|PAT|EBITDA|revenue|guidance|"
+        # not the Revenue, the tax department, as a party: "Revenue's appeal dismissed"
+        r"earnings|net profit|PAT|EBITDA|revenue(?!'s\s+(appeal|plea|petition|challenge|case))|"
+        r"guidance|"
         r"business update|profit (rises|falls|jumps|drops|surges|declines|grows|slumps|"
         r"plunges|doubles|up|down))\b",
     ),
@@ -1023,6 +1025,7 @@ EVENTS = [
         "regulator",
         r"\b(SEBI|RBI|CCI|DGCA|USFDA|US ?FDA|FDA|CDSCO|IRDAI|TRAI|ED|Enforcement Directorate|"
         r"CBI|income[- ]tax|I-T department|GST|tax demand|show[- ]cause|penalt(y|ies)|fined|"
+        r"ITAT|CESTAT|GSTAT|AAR|AAAR|service tax|tax refunds?|input tax credits?|"
         r"probe|raids?|search operation|warning letter|import alert|Form 483|observations?|"
         r"debarr?ed|blacklist\w*)\b",
     ),
@@ -1128,6 +1131,10 @@ GOOD = re.compile(
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
     r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest)[- ]bid(der)?s?|"
+    r"(profits?|revenues?|EBITDA|sales|income|PAT|earnings|margins?|volumes?|deposits?|"
+    r"advances|loans|AUM|NII|orders?|premiums?|disbursements?|collections?|bookings?|GMV|"
+    r"output|production)\s+((is|are|was|were)\s+)?(up|higher)\s+(\w+\s+)?\d+(\.\d+)?"
+    r"(?=\s?(%|pc\b|per ?cent|bps|basis points))|"
     r"(gets?|got|lands?|landed|clinch\w*|receiv\w*|locks?|locked|books|booked)\s+"
     r"([\w₹$.,\u2013-]+\s+){0,4}?"
     r"(orders?|contracts?|LoA|LoI)|"
@@ -1152,6 +1159,10 @@ BAD = re.compile(
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
     r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
     r"target (price )?cuts?|\d+(\.\d+)?\s?(%|per ?cent) downside|nosediv\w*|"
+    r"(profits?|revenues?|EBITDA|sales|income|PAT|earnings|margins?|volumes?|deposits?|"
+    r"advances|loans|AUM|NII|orders?|premiums?|disbursements?|collections?|bookings?|GMV|"
+    r"output|production)\s+((is|are|was|were)\s+)?(down|lower)\s+(\w+\s+)?\d+(\.\d+)?"
+    r"(?=\s?(%|pc\b|per ?cent|bps|basis points))|"
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?winning "
     r"(streak|run)|"
     r"cyber[- ]?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|leak(s|ed)?|ransomware|"
@@ -1376,7 +1387,9 @@ NOT_NEWS = re.compile(
     r"\bmerit list\b|\bselection list\b|\bdocument verification\b|\bobituar(y|ies)\b|"
     r"\bexam (dates?|calendar|schedule)\b|"
     r"\b(PO|apprentice|clerk|exam)( 20\d\d)? (final )?results?\b|"
-    r"\bselected candidates\b|\bcandidates (provisionally )?selected\b",
+    r"\bselected candidates\b|\bcandidates (provisionally )?selected\b|"
+    # a society of the company's staff: "Canara Bank Employees Co-operative Society"
+    r"\b(employees'?|staff)\s+co-?operative\b",
     re.I,
 )
 _LETTERS = re.compile(r"[^\W\d_]")
@@ -1437,7 +1450,11 @@ SETBACK = re.compile(
     r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+(pay|refund|compensate)\b|"
     r"\b(orders?|ordered|directs?|directed)\s+([\w₹$.,-]+\s+){0,4}?(compensation|refund|damages)\b|"
     r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|"
-    r"\b(award|compensation|payout|penalty|order)\s+against\b",
+    r"\b(award|compensation|payout|penalty|order)\s+against\b|"
+    # weak growth or none: "may see muted Q3 growth", "Signals No Margin Expansion in Q3"
+    r"\b(muted|tepid|sluggish|subdued|lacklust\w*|weak(er)?|slow(er)?|soft(er)?|flat|dismal|no|"
+    r"nil|zero|without)\s+([\w-]+\s+){0,2}?(growth|expansion|gains?|improvement|recovery|upside|"
+    r"rally|pick-?up|revival|turnaround)\b",
     re.I,
 )
 
@@ -1468,7 +1485,16 @@ RELIEF = re.compile(
     # a case against it quashed: "High Court Quashes Cheating FIR Against Kotak Mahindra Bank"
     r"\b(quash\w*|sets? aside|setting aside|dismiss\w*|drops?|dropped|withdraws?|withdrawn|"
     r"withdrew|closes?|closed)\s+(the\s+)?([\w'’-]+\s+){0,2}?(FIRs?|cases?|proceedings|"
-    r"complaints?|charge-?sheets?|prosecution)\s+against\b",
+    r"complaints?|charge-?sheets?|prosecution|orders?|demands?|notices?|limitation|penalt\w*|"
+    r"assessments?|attachments?|recovery)\s+against\b|"
+    # a tax tribunal's ruling for it: "GSTAT allows ITC to Bharti Airtel", "Service Tax Refund
+    # Allowed", "Revenue's appeal dismissed" (the Revenue is the tax department)
+    r"\b(allows?|allowed|grants?|granted)\s+(the\s+|its\s+)?([\w'.-]+\s+){0,3}?(ITC|input tax "
+    r"credits?|refunds?|deductions?|tax credits?|exemptions?|rebates?)\b|"
+    r"\b(ITC|input tax credits?|refunds?|deductions?|exemptions?)\s+(\w+\s+)?(allowed|granted|"
+    r"upheld)\b|"
+    r"\b(Revenue|department|dept|taxman)('s)?\s+(appeal|plea|petition|challenge)s?\s+(\w+\s+){0,2}?"
+    r"(dismissed|rejected|quashed|set aside|turned down)\b",
     re.I,
 )
 
@@ -1674,6 +1700,10 @@ _PAID_BEFORE = re.compile(
     r"\bto\s+(pay|refund|compensate)\b([^,;:|]|(?<=\d),(?=\d)){0,60}"
     r"\b(to|in favou?r of)\s+(the\s+)?$",
     re.I,
+)
+# the stock named as the side a ruling is for: "CESTAT Rules in Favour of PNB"
+_FAVOUR_BEFORE = re.compile(
+    r"\b(rules?|ruled|ruling|verdict|order|award)\s+in favou?r of\s+$", re.I
 )
 
 
@@ -2472,8 +2502,11 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     if tags["event"] in ("order", "deal", "other") and customer(title, spans):  # another's win
         tags.update(event="other", direction="neutral", serious=False)
     read = _as_read(title)
-    if spans and all(_PAID_BEFORE.search(read[:start]) for start, _ in spans):
-        tags.update(direction="good", serious=False)  # the one paid, not the one paying
+    if spans and all(
+        _PAID_BEFORE.search(read[:start]) or _FAVOUR_BEFORE.search(read[:start])
+        for start, _ in spans
+    ):  # the one paid, not the one paying; the side a ruling is for
+        tags.update(direction="good", serious=False)
     return tags
 
 
