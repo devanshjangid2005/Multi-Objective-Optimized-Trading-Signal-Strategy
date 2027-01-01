@@ -389,7 +389,11 @@ ELSEWHERE = {
         re.compile(r"(?-i:\bNCC\b)(?:'s)?\s+(?:final\s+)?(?:approv\w*|nods?|grants?|clears?)\b"),
     ],
     "BHEL": ["bhel puri", "bhel-puri", "bhelpuri"],  # a snack
-    "HAL": ["HALO Technologies", "Halliburton", "HAL Holding"],
+    "HAL": [
+        *("HALO Technologies", "Halliburton", "HAL Holding"),
+        # its football club's matches: "National United SC vs Hindustan Aeronautics Limited"
+        re.compile(r"(?-i:\b[SF]C\b)\s+vs?\.?\s|\svs?\.?\s+.{0,40}(?-i:\b[SF]C\b)"),
+    ],
     "HINDUNILVR": ["Hull"],  # Hull City: "HUL v LIV"
     "KAYNES": ["Seven Deadly Sins", "Meliodas"],  # a game's hero
     # ITC in GST news is the input tax credit
@@ -1206,7 +1210,7 @@ QUOTE_PAGE = re.compile(
 # obituaries.
 NOT_NEWS = re.compile(
     r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\b(images?|colou?rs) \(\d{4}\)|"
-    r"\bprice, (mileage|specs|features)\b|#shorts?\b|"
+    r"\bprice, (mileage|specs|features)\b|#shorts?\b|^\s*#\w|(#\w+\s*){3}|"
     r"(?<!share )(?<!stock )\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+( [a-z]+){0,2}"
     r"(\s*[-|(]|\s*$)|"
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"

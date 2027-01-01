@@ -199,6 +199,8 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("TCS", "TCS bags a $1 billion deal")
     assert not m.names("PNB", "PNB Holdings cuts ASB dividend")
     assert not m.names("HAL", "HAL Holding posts a record profit")
+    assert not m.names("HAL", "National United SC vs Hindustan Aeronautics Limited")  # football
+    assert m.names("HAL", "SC upholds HAL's contract with the IAF")
     assert not m.names("BHARTIARTL", "NCC grants Airtel approval to acquire 20MHz NTEL spectrum")
     assert not m.names("BHARTIARTL", "Spectrum Race: MTN's Big ₦754bn Win, Airtel Takes 20MHz")
     assert not m.names("BHARTIARTL", "Airtel Mobile Commerce (LSE:AMC) dips on New Year's Eve")
@@ -653,6 +655,7 @@ def test_pages_that_are_not_news_and_other_languages():
         "Hero MotoCorp Xtreme 125R Colours (2026) - Colours & Images",
         "Ather Rizta Left Side View Image (2026)",
         "Royal Enfield Flying Flea C6: Hits and Misses #shorts #shortvideo",
+        "#BankOfIndia#Sbi life insurance#CyberSecurity #CyberIncident",
     ]:
         assert news.NOT_NEWS.search(title), title
     assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
