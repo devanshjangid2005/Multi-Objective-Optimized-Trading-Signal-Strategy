@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2027-01-01T21:04:00Z",
+  "generated_utc": "2027-01-01T21:45:47Z",
   "data_last_day": "2027-01-01",
   "book_decided_on": "2026-12-31",
   "go_live": "2026-12-15",
@@ -53,10 +53,12 @@
   "download": {
     "fetched": {
       "ok": 4,
-      "missing": 1,
-      "error": 0
+      "missing": 0,
+      "error": 1
     },
-    "not_downloaded": []
+    "not_downloaded": [
+      "bhav 2026-12-25"
+    ]
   },
   "paper": {
     "starts_on": "2026-12-15",
