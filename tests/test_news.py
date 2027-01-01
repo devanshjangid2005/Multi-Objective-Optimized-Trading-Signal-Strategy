@@ -1755,6 +1755,80 @@ def test_an_archive_of_older_columns_is_rewritten_before_new_lines_go_in(tmp_pat
     assert rows[0]["kinds"] == "" and rows[0]["id"] == "a" and rows[1]["kinds"] == "raid"
 
 
+def test_the_record_keeps_to_whole_lines(tmp_path, caplog):
+    folder, cols = tmp_path / "archive", ["id", "title", "kinds"]
+    path = folder / "2026-12.csv"
+    _write(path, [{"id": "a", "title": "L&T bags an order, again", "kinds": ""}], cols)
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        f.write('b,"Cupid falls 20%, then')  # a line cut short by a run stopped as it wrote
+    news.append_csv(folder, [{"id": "c", "title": "Trent, Zudio gain", "kinds": ""}], cols,
+                    lambda r: "2026-12")  # fmt: skip
+    assert [(r["id"], r["title"]) for r in news.read_csvs(folder, ["2026-12"])] == [
+        ("a", "L&T bags an order, again"),
+        ("c", "Trent, Zudio gain"),
+    ]
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        f.write("d,a line short of a column\r\n")  # left out, not read into the next one
+    news.append_csv(folder, [{"id": "e", "title": "HAL, BEL rise", "kinds": "order"}], cols,
+                    lambda r: "2026-12")  # fmt: skip
+    assert [r["id"] for r in news.read_csvs(folder, ["2026-12"])] == ["a", "c", "e"]
+    assert "broken lines left out: 1" in caplog.text
+
+    # a file is written whole or not at all
+    was = path.read_bytes()
+
+    def half(self, rows):
+        self.writerow(rows[0])
+        raise OSError("No space left on device")
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(csv.DictWriter, "writerows", half)
+        with pytest.raises(OSError):
+            news.append_csv(folder, [{"id": "f"}, {"id": "g"}], cols, lambda r: "2026-12")
+        with pytest.raises(OSError):
+            news._write_csv(path, [{"id": "f"}, {"id": "g"}], cols)
+    assert path.read_bytes() == was and not list(folder.glob("*.tmp"))
+
+
+def test_a_run_that_fails_midway_leaves_the_files_as_they_were(tmp_path):
+    wide = _wide(tmp_path)
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    order = ("L&T bags a mega order from NHAI", "BS", "business-standard.com",
+             "Wed, 30 Dec 2026 09:00:00 GMT")  # fmt: skip
+    google, nse, _ = _sources(
+        {"Larsen": _feed([order])}, {"bulk.csv": BULK, "block.csv": BLOCK, "fo_mktlots.csv": FO}
+    )
+    news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    folder = wide / "news"
+    files = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+    # the next day a stock joins F&O and a deal and a headline come in, but the run fails
+    fo = FO + b"TRENT LIMITED                       ,TRENT     ,100        ,100\n"
+    bulk = BULK + b"31-DEC-2026,LT,Larsen & Toubro Ltd,A FUND,BUY,90000,3900.00,-\n"
+    bonds = ("Larsen & Toubro to raise Rs 2,000 crore through bonds", "BS",
+             "business-standard.com", "Thu, 31 Dec 2026 09:00:00 GMT")  # fmt: skip
+    google, nse, _ = _sources(
+        {"Larsen": _feed([bonds, order])},
+        {"bulk.csv": bulk, "block.csv": BLOCK, "fo_mktlots.csv": fo},
+    )
+    later = now + timedelta(days=1)
+
+    def broken(*a, **k):
+        raise RuntimeError("no one foresaw this")
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(news, "build_latest", broken)
+        with pytest.raises(RuntimeError):
+            news.collect(tmp_path, now=later, google=google, nse=nse, use_claude=False)
+    assert {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()} == files
+
+    # so the next run finds all of it anew
+    latest = news.collect(tmp_path, now=later, google=google, nse=nse, use_claude=False)
+    assert len(latest["new"]) == 2 and latest["stocks"]["TRENT"]["items"][0]["ev"] == "fo"
+    assert [d["client"] for d in latest["stocks"]["LT"]["deals"]] == ["A FUND"]
+    assert latest["stocks"]["LT"]["count"] == 2
+
+
 def test_a_failed_news_step_is_reported():
     m = alerts.failure_message("0", "success", "success", None, datetime(2026, 12, 31).date(),
                                news="failure")  # fmt: skip

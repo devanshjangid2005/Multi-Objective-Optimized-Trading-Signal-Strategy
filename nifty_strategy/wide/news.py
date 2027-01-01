@@ -51,6 +51,10 @@ Writes OUT/wide/news/:
   its tags, never rewritten, so a forward test can use it later;
 * ``deals/YYYY-MM.csv``: the bulk and block deals in those stocks;
 * ``fo.csv``: the F&O list as last seen, to spot a stock joining it.
+
+The files are written at the end of the run, each whole or not at all, so a
+run that fails or is stopped midway leaves the last run's, and the next run
+finds the same news anew.
 """
 
 from __future__ import annotations
@@ -69,6 +73,7 @@ import time
 import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -1734,12 +1739,18 @@ def _months(now: datetime, back: int) -> list[str]:
 
 
 def read_csvs(folder: Path, months: list[str]) -> list[dict]:
+    """The rows of the month files, without any line cut short or run
+    together with another (a run stopped while it wrote)."""
     rows = []
     for month in sorted(months):
         path = folder / f"{month}.csv"
         if path.exists():
             with open(path, newline="", encoding="utf-8") as f:
-                rows.extend(csv.DictReader(f))
+                part = list(csv.DictReader(f))
+            whole = [r for r in part if None not in r and None not in r.values()]
+            if len(whole) < len(part):
+                log.warning("%s: broken lines left out: %d", path, len(part) - len(whole))
+            rows.extend(whole)
     return rows
 
 
@@ -1758,32 +1769,41 @@ def append_csv(folder: Path, rows: list[dict], columns: list[str], month_of) -> 
             with open(path, newline="", encoding="utf-8") as f:
                 header = next(csv.reader(f), [])
             if header != columns:
-                with open(path, newline="", encoding="utf-8") as f:
-                    old = list(csv.DictReader(f))
-                _write_csv(path, old, columns)
-        new = not path.exists()
-        with open(path, "a", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
-            if new:
-                w.writeheader()
-            w.writerows(part)
+                _write_csv(path, read_csvs(folder, [month]), columns)
+        old = path.read_bytes() if path.exists() else b""
+        old = old[: old.rfind(b"\n") + 1]  # a last line cut short would run into the next
+        with whole(path) as tmp:
+            tmp.write_bytes(old)
+            with open(tmp, "a", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
+                if not old:
+                    w.writeheader()
+                w.writerows(part)
 
 
 def _write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", newline="", encoding="utf-8") as f:
+    with whole(path) as tmp, open(tmp, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore", restval="")
         w.writeheader()
         w.writerows(rows)
-    os.replace(tmp, path)
+
+
+@contextmanager
+def whole(path: Path):
+    """Write a file whole or not at all: the caller writes the file this
+    gives, which then takes ``path``'s place. A run stopped halfway leaves
+    the last complete file."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        yield tmp
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def write_text(path: Path, text: str) -> None:
-    """Write a file whole or not at all: a run stopped halfway leaves the
-    last complete one."""
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    with whole(path) as tmp:
+        tmp.write_text(text, encoding="utf-8")
 
 
 def stock_names(wide: Path) -> dict[str, str]:
@@ -1878,8 +1898,8 @@ def cut_short(now_fo: set[str], before) -> bool:
 
 
 def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list[dict], dict]:
-    """Stocks that joined or left the F&O list since the last run; keeps
-    fo.csv (symbol, since) up to date."""
+    """Stocks that joined or left the F&O list since the last run (fo.csv),
+    and the list now with since when each is on it, for fo.csv."""
     path = folder / "fo.csv"
     before: dict[str, str] = {}
     if path.exists():  # a file without its columns counts as none, and is written anew
@@ -1893,14 +1913,12 @@ def _fo_entries(folder: Path, now_fo: set[str] | None, today: str) -> tuple[list
         changes += [{"symbol": s, "event": "fo_in"} for s in sorted(now_fo - set(before))]
         changes += [{"symbol": s, "event": "fo_out"} for s in sorted(set(before) - now_fo)]
     since = {s: before.get(s, today if before else "") for s in sorted(now_fo)}
-    _write_csv(path, [{"symbol": k, "since": v} for k, v in since.items()], ["symbol", "since"])
     return changes, since
 
 
 def read_deals(nse, folder: Path, names: dict[str, str], now: datetime) -> tuple[dict, list, list]:
     """NSE's bulk and block deals in the stocks: (each file's status, the
-    deals on record this month and last, the new ones), adding the new ones
-    to deals/."""
+    deals on record this month and last, the new ones for deals/)."""
     status, deals = {}, []
     for kind in ("bulk", "block"):
         body = nse(NSE_FILES[kind])
@@ -1919,7 +1937,6 @@ def read_deals(nse, folder: Path, names: dict[str, str], now: datetime) -> tuple
         if key not in have:
             have.add(key)
             fresh.append(d)
-    append_csv(folder / "deals", fresh, DEAL_COLS, lambda d: d["date"][:7])
     return status, old, fresh
 
 
@@ -2349,7 +2366,6 @@ def collect(
     for it in new:
         it["serious"] = int(bool(it["serious"]))
         it["about"] = int(bool(it["about"]))
-    append_csv(folder / "archive", new, ARCHIVE_COLS, lambda r: r["first_seen"][:7])
 
     week = (now - timedelta(days=WEEK)).strftime("%Y-%m-%dT%H:%M:%SZ")
     latest = build_latest(
@@ -2388,6 +2404,13 @@ def collect(
             },
         }
     )
+    # the files last, once the run has all it found: a run that fails before
+    # this leaves them as they were, and the next one finds the same news anew
+    append_csv(folder / "deals", fresh_deals, DEAL_COLS, lambda d: d["date"][:7])
+    append_csv(folder / "archive", new, ARCHIVE_COLS, lambda r: r["first_seen"][:7])
+    if nse_status["fo"] == "ok":
+        fo = [{"symbol": k, "since": v} for k, v in fo_since.items()]
+        _write_csv(folder / "fo.csv", fo, ["symbol", "since"])
     write_week(folder, latest)
     return latest
 
