@@ -405,6 +405,17 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
     assert news.tags_for(title, "PNB", m, set())["direction"] == "good"
 
 
+def test_the_one_beaten_is_not_the_one_that_beat_it():
+    m = news.Matcher(
+        {"TCS": "Tata Consultancy Services Ltd.", "INFY": "Infosys Ltd.", "SWIGGY": "Swiggy Ltd."}
+    )
+    title = "Infosys discloses $1 billion cybersecurity revenue, outpaces rival TCS"
+    assert news.tags_for(title, "TCS", m, set())["direction"] == "bad"
+    assert news.tags_for(title, "INFY", m, set())["direction"] != "bad"
+    title = "Zomato Retains Edge Over Swiggy In Quick Commerce: CLSA"
+    assert news.tags_for(title, "SWIGGY", m, set())["direction"] == "bad"
+
+
 @pytest.mark.parametrize(
     "title, named, event, direction, serious",
     [

@@ -1773,6 +1773,15 @@ _PAID_BEFORE = re.compile(
     r"\b(to|in favou?r of)\s+(the\s+)?$",
     re.I,
 )
+# the stock named as the one beaten: "Jio Beats Airtel on Network Latency", "Zomato Retains
+# Edge Over Swiggy", "cybersecurity business overtakes TCS"
+_BEATEN_BEFORE = re.compile(
+    r"\b(beats?|beaten|outpaces?|outpaced|outpace|overtakes?|overtook|overtaken|pips?|pipped|"
+    r"outshines?|outshone|outperforms?|outperformed|trumps?|edges? out|dethrones?|dethroned|"
+    r"displaces?|displaced|replaces?|replaced|(retains?|keeps?|has|holds?|widens?|extends?)\s+"
+    r"(its\s+|an?\s+)?(edge|lead)\s+over)\s+(rivals?\s+|the\s+|its\s+rival\s+)?$",
+    re.I,
+)
 # the stock named as the side a ruling is for: "CESTAT Rules in Favour of PNB"
 _FAVOUR_BEFORE = re.compile(
     r"\b(rules?|ruled|ruling|verdict|order|award)\s+in favou?r of\s+$", re.I
@@ -2587,6 +2596,8 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
         for start, _ in spans
     ):  # the one paid, not the one paying; the side a ruling is for
         tags.update(direction="good", serious=False)
+    if spans and all(_BEATEN_BEFORE.search(read[:start]) for start, _ in spans):
+        tags.update(direction="bad", serious=False)  # the one beaten, not the one that beat it
     return tags
 
 
