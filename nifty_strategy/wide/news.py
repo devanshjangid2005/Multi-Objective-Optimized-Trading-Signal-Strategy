@@ -1446,6 +1446,15 @@ _FALL = re.compile(
     r"\s+(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)",
     re.I,
 )
+# or told as a noun: "extend losses with another 30% fall", "record 23% single-day fall" (not
+# "a 30% fall in profit")
+_FALL_NOUN = re.compile(
+    r"\b(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)\s+((single|one)[- ]day\s+|intraday\s+)?"
+    r"(fall|drop|crash|plunge|slump|decline|slide|tumble|nosedive|sell-?off)\b"
+    r"(?!\s+(in|of)\s+(its\s+|the\s+)?(net\s+)?(profit|revenue|sales|income|earnings|margins?|"
+    r"volumes?|output|production|orders?|PAT|EBITDA|prices?|demand|exports?|imports?)\b)",
+    re.I,
+)
 # a fall over three days or more, months, from a peak or this year is not the day's news (in
 # the same clause: "crash over 44% in two days, stock hits 5-month low" and "crashes 18% in
 # record intraday fall" are)
@@ -1738,8 +1747,17 @@ def big_fall(title: str) -> bool:
     "down 12.5 per cent"), not in profit or sales ("profit falls 30%"), not
     over months ("down 38% in 3 months") and not a range over a group of
     stocks ("jewellery stocks fall up to 10%")."""
-    for m in _FALL.finditer(title):
-        if float(m.group(3)) < 10:
+    falls = [(m, m.group(3), m.group(2)) for m in _FALL.finditer(title)]
+    for m in _FALL_NOUN.finditer(title):
+        clause = re.split(r"[:;|]", title[: m.start()])[-1]
+        if not re.search(r"\b(shares?|stocks?|scrip|share price)\b", clause, re.I) or re.search(
+            r"\bafter\s+(\w+\s+){0,2}$", clause, re.I
+        ):
+            continue  # a fall of the share's, told in its clause, and not the one before the news
+        filler = re.search(r"((up ?to|upto|as much as|nearly|over|about)\s+)?$", clause)
+        falls.append((m, m.group(1), filler.group(0)))
+    for m, size, filler in falls:
+        if float(size) < 10:
             continue
         before = title[max(0, m.start() - 40) : m.start()]
         # what fell is named in the same clause: "Volume shocker: Kaynes tanks 10%" is the share's
@@ -1747,7 +1765,7 @@ def big_fall(title: str) -> bool:
             continue
         if _YEAR_BEFORE.search(before):
             continue
-        if re.search(r"up ?to", m.group(2), re.I) and re.search(r"\bstocks\b|,", before, re.I):
+        if re.search(r"up ?to", filler, re.I) and re.search(r"\bstocks\b|,", before, re.I):
             continue
         return True
     return False

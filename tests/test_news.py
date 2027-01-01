@@ -1521,6 +1521,19 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Volume shocker: Kaynes tanks 10% on trades of 4 mn shares; hits 3-year low", True),
         ("Patanjali Foods Share Price Crashes 18% in Record Intraday Fall", True),
         ("Dixon Technologies (India) Ltd Slips 10%", True),
+        # or told as a noun, of the share in its clause, not the one before the news
+        (
+            "Stock Crash: Cupid shares extend losses with another 30% fall after biggest drop on"
+            " record",
+            True,
+        ),
+        ("TCS, Infosys see over 90% drop in H-1B registrations", False),
+        ("Tata Steel shares see 30% fall in profit", False),
+        (
+            "Patanjali Foods share price today jumps 8% after brutal 23% single-day fall, stock"
+            " down 38% in month",
+            False,
+        ),
         ("Axis Bank detects cybersecurity incident, shares slip 1%", False),
         ("Tata Elxsi shares down 66% from record high; what's next?", False),
         # a forensic audit, not a figure of speech
