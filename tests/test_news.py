@@ -220,6 +220,15 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("INFY", "Infosys bags a $1.5 billion deal")
     assert m.names("HINDUNILVR", "HUL Q3: a hullabaloo over price cuts")  # whole words
     assert not m.names("ITC", "Karnataka HC: ITC Blocked Without Hearing Set Aside")
+    # the country's oil companies and hotels, not Indian Oil's or Indian Hotels'
+    india = news.Matcher(
+        {"IOC": "Indian Oil Corporation Ltd.", "INDHOTEL": "The Indian Hotels Company Ltd."}
+    )
+    assert not india.names("IOC", "Indian oil companies face rising debt risks in FY27")
+    assert india.names("IOC", "Indian Oil Q3 profit jumps 40%")
+    assert not india.names("INDHOTEL", "Domestic travel cushions Indian hotels from headwinds")
+    assert not india.names("INDHOTEL", "Indian hotel industry sees record occupancy")
+    assert india.names("INDHOTEL", "Indian Hotels shares rise 3% on Taj expansion")
     # the hotels of ITC Hotels
     assert not m.names("ITC", "ITC Narmada Ahmedabad Appoints New Executive Chef")
     assert not m.names("ITC", "Exporters' Meet at ITC Royal Bengal, Kolkata")

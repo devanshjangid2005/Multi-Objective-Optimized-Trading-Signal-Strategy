@@ -410,6 +410,17 @@ ELSEWHERE = {
         re.compile(r"(?-i:\b[SF]C\b)\s+vs?\.?\s|\svs?\.?\s+.{0,40}(?-i:\b[SF]C\b)"),
     ],
     "HINDUNILVR": ["Hull"],  # Hull City: "HUL v LIV"
+    # the country's hotels and oil companies, not the company's: "Domestic travel cushions Indian
+    # hotels from global headwinds", "Indian oil companies face rising debt risks in FY27"
+    "INDHOTEL": [
+        re.compile(r"(?-i:\bIndian hotels\b)|\bIndian hotels? (industry|sector|market)\b")
+    ],
+    "IOC": [
+        re.compile(
+            r"\bIndian oil (companies|firms|refiners|importers|imports|demand|consumption|sector|"
+            r"industry|majors|PSUs|marketing companies|retailers)\b"
+        )
+    ],
     "KAYNES": ["Seven Deadly Sins", "Meliodas"],  # a game's hero
     # ITC in GST news is the input tax credit
     "ITC": [
