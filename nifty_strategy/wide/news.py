@@ -66,6 +66,7 @@ import random
 import re
 import sys
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
 from datetime import date, datetime, timedelta, timezone
@@ -601,9 +602,17 @@ def terms_for(symbol: str, name: str = "") -> list[str]:
     return [cleaned] if cleaned else [symbol]
 
 
-def _quote_marks(text: str) -> str:
+# letters with accents as the plain letter, one for one: "Nestlé India" is "Nestle India"
+_LATIN = "àáâãäåèéêëìíîïòóôõöùúûüçñýÿ"
+_ACCENTS = str.maketrans({c: unicodedata.normalize("NFD", c)[0] for c in _LATIN + _LATIN.upper()})
+
+
+def _as_read(text: str) -> str:
+    """The text as the rules read it, of the same length: straight quote marks
+    and letters without their accents."""
     return (
-        text.replace("\u2019", "'")
+        text.translate(_ACCENTS)
+        .replace("\u2019", "'")
         .replace("\u2018", "'")
         .replace("\u201c", '"')
         .replace("\u201d", '"')
@@ -659,7 +668,7 @@ class Matcher:
         """The headline with other exchanges' tickers and the other companies
         of the stock's name taken out; None if it is about another thing of
         the same name (``ELSEWHERE``)."""
-        text = FOREIGN_TICKER.sub(" ", _quote_marks(title))
+        text = FOREIGN_TICKER.sub(" ", _as_read(title))
         if symbol in self.elsewhere and self.elsewhere[symbol].search(text):
             return None
         for other in self.nots.get(symbol, []):
@@ -692,14 +701,14 @@ class Matcher:
         written as "its unit", so that their people at the top are not taken
         for the stock's: "CFOs of Vedanta Oil & Gas and Vedanta Aluminium
         resign"."""
-        text = _quote_marks(title)
+        text = _as_read(title)
         for other in self.nots.get(symbol, []):
             text = other.sub("its unit", text)
         return text
 
     def spans(self, symbol: str, title: str) -> list[tuple[int, int]]:
         """Where the headline names the stock."""
-        text = _quote_marks(title)  # the same length as the title
+        text = _as_read(title)  # the same length as the title
         return sorted(m.span() for p in self.patterns.get(symbol, []) for m in p.finditer(text))
 
 
@@ -1315,7 +1324,7 @@ def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str
     defrauded or the lender a borrower did not repay. ``spans``: where the
     headline names the stock. When it names the people at the top, nothing is
     set aside."""
-    title = _quote_marks(title)
+    title = _as_read(title)
     if TOP.search(title):
         return set()
     out = set()
@@ -1378,15 +1387,15 @@ def rule_tags(
     of the stock's own move ("Groww hits new high; Cupid tanks 10%"), that
     part gives its direction and its falls. ``others``: kinds of serious news
     in it that are another's (others_case)."""
-    title = _quote_marks(title)
+    title = _as_read(title)
     roundup = (
         named >= 3 or bool(ROUNDUP.search(title)) or (named >= 2 and bool(LISTS.search(title)))
     )
     moves = None
     if part is not None and named > 1:
-        title = _quote_marks(part)
+        title = _as_read(part)
     elif part is not None and _MOVE.search(part):
-        moves = _quote_marks(part)
+        moves = _as_read(part)
     event = next((name for name, rx in EVENTS if _event_search(rx, title)), "other")
     if event == "pledge" and PLEDGE_OFF.search(title):
         score = 1  # promoters releasing pledged shares
@@ -2307,7 +2316,7 @@ def _story_words(title: str, own: set[str]) -> set[str]:
     """The telling words of a headline (the first six letters of each, so
     "resigns" and "resignation" agree), without the stock's own name."""
     out = set()
-    for w in re.findall(r"\d+(?:\.\d+)?|[a-z][a-z&']*", _quote_marks(title).lower()):
+    for w in re.findall(r"\d+(?:\.\d+)?|[a-z][a-z&']*", _as_read(title).lower()):
         w = w.removesuffix("'s").strip("'")
         if not w or w in _STORY_STOP or w in own or re.fullmatch(r"20\d\d", w):
             continue
@@ -2322,9 +2331,7 @@ def _story_words(title: str, own: set[str]) -> set[str]:
 def own_words(terms: list[str], symbol: str) -> set[str]:
     words = {symbol.lower()}
     for t in terms:
-        words |= {
-            w.removesuffix("'s") for w in re.findall(r"[a-z][a-z&']*", _quote_marks(t).lower())
-        }
+        words |= {w.removesuffix("'s") for w in re.findall(r"[a-z][a-z&']*", _as_read(t).lower())}
     return words
 
 

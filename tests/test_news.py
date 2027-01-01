@@ -94,6 +94,9 @@ def test_clean_name_and_search_terms():
     assert m.names("TORNTPHARM", "Torrent Pharmaceuticals shares rise 2%")
     assert m.names("BDL", "HAL, BEL, BDL shares decline up to 6%")
     assert not m.names("BDL", "Fortinet FortiGate 30G FG 30G BDL 809 12 DC Power Input")
+    nestle = news.Matcher({"NESTLEIND": "Nestle India Ltd."})  # with or without the accent
+    assert nestle.names("NESTLEIND", "NCLT questions firm’s ownership of Nestlé India shares")
+    assert nestle.spans("NESTLEIND", "Nestlé India Q3 profit rises") == [(0, 12)]
     q = news.search_query(["Larsen & Toubro", "L&T"], 2)
     assert q == '("Larsen & Toubro" OR "L&T") when:2d'
     q = news.search_query(["IndiGo", "InterGlobe", "Indigo"], 2)  # Google reads them as one
