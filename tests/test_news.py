@@ -1316,6 +1316,15 @@ def test_claude_tags_replace_the_rules_and_a_refusal_keeps_them(tmp_path):
     assert (item["dir"], item["by"]) == ("bad", "rules")
     assert latest["tagger"] == "rules" and "refusal" in latest["claude"]["problems"][0]
 
+    # an answer no one foresaw stops only Claude's tags: the run goes on with the rules'
+    other = tmp_path / "once more"
+    _wide(other)
+    claude = _Claude(lambda lines: ["not a tag"])
+    latest = news.collect(other, now=now, google=google, nse=nse, use_claude=True,
+                          claude_client=claude)  # fmt: skip
+    assert latest["stocks"]["LT"]["items"][0]["by"] == "rules" and latest["tagger"] == "rules"
+    assert latest["claude"]["problems"][0].startswith("Claude's tags stopped: AttributeError")
+
 
 def _news_file(wide, run_at, serious=True, new=True, held=("momentum",), story=True):
     item = {

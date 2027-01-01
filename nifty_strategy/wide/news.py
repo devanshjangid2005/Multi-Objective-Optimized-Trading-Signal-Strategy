@@ -2365,7 +2365,11 @@ def collect(
             per[it["symbol"]] = per.get(it["symbol"], 0) + 1
             chosen.append(it)
         deadline = started + 60 * max_minutes if max_minutes else None
-        tagged, problems = claude_tags(chosen, names, claude_client, deadline)
+        try:
+            tagged, problems = claude_tags(chosen, names, claude_client, deadline)
+        except Exception as e:  # the rule tags stay for those not yet tagged
+            tagged = sum(1 for it in chosen if it["tagger"] != "rules")
+            problems = [f"Claude's tags stopped: {e.__class__.__name__}: {str(e)[:200]}"]
         for p in problems:
             log.warning("%s", p)
 
