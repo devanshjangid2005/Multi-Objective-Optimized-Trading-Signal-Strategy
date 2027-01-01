@@ -1197,7 +1197,8 @@ _APPROVERS = (
     r"creditors|regulators?|authorit(y|ies)|commission|India|US|UK|EU|China|Beijing|Japan|states?)"
 )
 GOOD = re.compile(
-    r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|rises?|rising|rose|"
+    r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|rises?|rising|rose|"
+    r"(?<!hackers )(?<!attackers )(?<!fraudsters )gains?|"  # not "as hackers gain AI tools"
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
@@ -1329,7 +1330,13 @@ BAD = re.compile(
     r"(streak|run)|"
     r"cyber[- ]?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|leak(s|ed)?|ransomware|"
     r"glitch(es)?|intrusions?|"
-    r"outages?|cyber ?(security )?incidents?|"
+    r"outages?|cyber ?(security )?(incidents?|alerts?|scares?|storms?)|unauthori[sz]ed access|"
+    # a cyber attack it tells of: "SBI Life flags security event", "Info Edge Discloses Data
+    # Security Incident", "Bandhan Bank detects cyber threat", "SBI Life spots suspicious activity"
+    r"(reports?|reported|flags?|flagged|detects?|detected|spots?|spotted|discloses?|disclosed|"
+    r"confirms?|confirmed)\s+(an?\s+|fresh\s+|new\s+|another\s+)?((cyber ?(security )?|data "
+    r"(security )?|security )?(incidents?|threats?)|(cyber ?|data )?security events?|"
+    r"suspicious activit(y|ies))|"
     # a fire, a blast or an accident at a plant, a mine or a supplier's, and what it costs: "a fire
     # at its supplier's facility", "production impact of up to 35,000 units", "Mine Tragedy"
     r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"

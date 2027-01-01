@@ -778,6 +778,31 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "bad",
             False,
         ),
+        # and so is one it tells of or flags, however it puts it
+        (
+            "Info Edge reports unauthorized access at Jeevansathi and Zwayam",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Bandhan Bank detects cyber threat, says digital banking services remain unaffected",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Cyber scare leaves Bank of India customers without certain digital services this"
+            " Christmas",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("Fresh cyber scare as BOI, SBI Life flag suspicious activity", 2, "other", "bad", False),
+        ("Axis Bank latest to be hit as hackers gain AI tools", 1, "other", "bad", False),
         (
             "SBI data breach affected 4,280 customers, govt tells Lok Sabha",
             1,
