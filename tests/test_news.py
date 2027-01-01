@@ -405,6 +405,9 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Infosys H-1B approvals rise, but filings plunge 90%", False),
         ("Bank of India shares fall 10% in 10 days after cyber attack disclosure", False),
         ("Godrej Properties Share Price: Why It Fell, Profit Down 62%", False),
+        ("Volume shocker: Kaynes tanks 10% on trades of 4 mn shares; hits 3-year low", True),
+        ("Patanjali Foods Share Price Crashes 18% in Record Intraday Fall", True),
+        ("Tata Elxsi shares down 66% from record high; what's next?", False),
         # a resignation or an arrest at the top, not below it
         ("Vedanta Aluminium shares fall 3% as CFO quits", True),
         ("Persistent Systems accepts resignation of senior admin executive", False),

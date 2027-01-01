@@ -1094,10 +1094,11 @@ _FALL = re.compile(
     re.I,
 )
 # a fall over three days or more, months, from a peak or this year is not the day's news (in
-# the same clause: "crash over 44% in two days, stock hits 5-month low" is)
+# the same clause: "crash over 44% in two days, stock hits 5-month low" and "crashes 18% in
+# record intraday fall" are)
 _OVER_TIME = re.compile(
     r"^\s*(in|over|since|from|this|so far|YTD|during)\b[^,;:|]{0,25}?\b(months?|years?|quarters?|"
-    r"YTD|peaks?|highs?|record|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)|"
+    r"YTD|peaks?|highs?|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)|"
     r"^\s*(in|over)( the past| the last| last)? ((\d{2,}|[3-9]|three|four|five|six|seven|eight|"
     r"nine|ten) (days|sessions|trading sessions)|(\d+|a|one|two|three|four) weeks?)\b",
     re.I,
@@ -1211,7 +1212,8 @@ def big_fall(title: str) -> bool:
         if float(m.group(3)) < 10:
             continue
         before = title[max(0, m.start() - 40) : m.start()]
-        if NOT_PRICE.search(before) or _OVER_TIME.search(title[m.end() :]):
+        # what fell is named in the same clause: "Volume shocker: Kaynes tanks 10%" is the share's
+        if NOT_PRICE.search(re.split(r"[:;|]", before)[-1]) or _OVER_TIME.search(title[m.end() :]):
             continue
         if _YEAR_BEFORE.search(before):
             continue
