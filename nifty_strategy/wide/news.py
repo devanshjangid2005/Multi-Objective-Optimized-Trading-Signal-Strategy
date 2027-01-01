@@ -1498,6 +1498,22 @@ RELIEF = re.compile(
     re.I,
 )
 
+# a share up from its low: "Up 492% from 52-week low", "rebounds from day's low"
+COMEBACK = re.compile(
+    r"\b(up|rose|ris(e|es|en)|rall(y|ies|ied)|gain(s|ed)?|jump\w*|surg\w*|climb\w*|soar\w*|"
+    r"rebound\w*|recover\w*|zoom\w*|bounce[ds]?)\s+(\w+\s+)?\d+(\.\d+)?\s?(%|pc|per ?cent|x|"
+    r"times)\s+(from|off)\s+(its\s+|the\s+|their\s+|a\s+)?([\w-]+\s+){0,2}?(lows?|bottoms?)\b|"
+    r"\b(rebound\w*|recover\w*|bounce[ds]?)\s+(\w+\s+){0,2}?from\s+([\w'-]+\s+){0,3}?"
+    r"(lows?|bottoms?|losses|falls?|declines?|slump|dips?|sell-?offs?|correction)\b|"
+    # losses trimmed, not losses cut to a figure ("pares losses to 5%" is still a fall)
+    r"\b(pare[ds]?|paring|trim(s|med|ming)?|erase[ds]?|erasing|recoup\w*)\s+(\w+\s+){0,4}?"
+    r"(losses|falls?|declines?)\b(?!\s+to\s+\d)|"
+    r"\bbuying\s+(interest\s+|support\s+)?in\b",
+    re.I,
+)
+# phrases that cut one way whatever their words, counted before the words and then left out
+PHRASES = [(RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1)]
+
 # what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
 # its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
 DESPITE = re.compile(
@@ -1822,8 +1838,9 @@ def rule_tags(
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
         rest = DESPITE.sub(" ", own)
-        score = len(RELIEF.findall(rest)) - len(BAD_RISE.findall(rest) + SETBACK.findall(rest))
-        rest = SETBACK.sub(" ", BAD_RISE.sub(" ", RELIEF.sub(" ", rest)))
+        score = sum(sign * len(rx.findall(rest)) for rx, sign in PHRASES)
+        for rx, _ in PHRASES:
+            rest = rx.sub(" ", rest)
         legal = [m.span() for m in LEGAL_ORDER.finditer(rest)]  # a tax order got is no win
         good = [
             m

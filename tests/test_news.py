@@ -844,6 +844,23 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             False,
         ),
         ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
+        # a share up from its low or recovering from losses is good news; one still down is not
+        (
+            "Cupid stock: Up 492% from 52-week low in 2026, where's the multibagger headed?",
+            1,
+            "price",
+            "good",
+            False,
+        ),
+        ("HDFC Bank shares recover from early losses", 1, "other", "good", False),
+        (
+            "Stock markets trim most of sharp early losses amid buying in SBI",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        ("Dixon Tech pares losses to 5% after HKC JV ends", 1, "deal", "bad", False),
         # a tax tribunal's ruling for the company is good news; a figure up is good news, weak
         # growth or none bad news
         (
