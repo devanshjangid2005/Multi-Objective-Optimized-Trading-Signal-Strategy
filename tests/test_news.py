@@ -412,6 +412,43 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
         ),
         ("Cupid shares see profit booking at year end", 1, "other", "bad", False),
         ("Axis Bank detects cybersecurity incident, shares slip 1%", 1, "price", "bad", False),
+        # a tax office's or a court's order is not a customer's
+        (
+            "Dr. Reddy's Receives ₹18,82,366 GST Penalty Order for FY 2022-23",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "HDFC Life Receives Tax Order From Deputy Commissioner Of State Tax",
+            1,
+            "regulator",
+            "neutral",
+            False,
+        ),
+        (
+            "UltraTech Cement Receives Order Confirming INR 132 Million Tax Demand",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "Tata Steel receives NCLT order copy approving Neelachal Ispat merger",
+            1,
+            "court",
+            "good",
+            False,
+        ),
+        (
+            "BHEL bags final order for 97 locomotives from a tax-free zone",
+            1,
+            "order",
+            "good",
+            False,
+        ),
+        ("Strong demand and order inflows lift BEL", 1, "order", "good", False),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):

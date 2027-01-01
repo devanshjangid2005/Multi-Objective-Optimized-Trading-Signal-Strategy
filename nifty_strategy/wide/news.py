@@ -1009,6 +1009,16 @@ EVENTS = [
     ),
 ]
 EVENTS = [(name, re.compile(rx, re.I)) for name, rx in EVENTS]
+# an order of a tax office, a regulator or a court, not a customer's: "receives GST penalty
+# order", "order confirming tax demand", "appellate order dismissing penalties"
+LEGAL_ORDER = re.compile(
+    r"\b(tax|GST|CGST|SGST|IGST|VAT|excise|customs|penalty|assessment|rectification|appellate|"
+    r"adjudicat\w*|attachment|court|tribunal|NCLT|NCLAT|CESTAT|ITAT|SEBI|RBI|regulator\w*|"
+    r"interim|stay|arbitral)(\s+(?!and\b|or\b)[\w-]+){0,2}\s+orders?\b|\bdemand orders?\b|"
+    r"\borders?\s+(confirming|imposing|levying|setting aside|dismissing|quashing|upholding|"
+    r"reducing|with (a )?(tax )?demand|of (tax )?demand)",
+    re.I,
+)
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA"}
 GOOD = re.compile(
     r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|gained|rises?|rising|rose|"
@@ -1496,7 +1506,14 @@ def rule_tags(
         title = _as_read(part)
     elif part is not None and _MOVE.search(part):
         moves = _as_read(part)
-    event = next((name for name, rx in EVENTS if _event_search(rx, title)), "other")
+    event = next(
+        (
+            name
+            for name, rx in EVENTS
+            if _event_search(rx, title) and not (name == "order" and LEGAL_ORDER.search(title))
+        ),
+        "regulator" if LEGAL_ORDER.search(title) else "other",
+    )
     if event == "pledge" and PLEDGE_OFF.search(title):
         score = 1  # promoters releasing pledged shares
     else:
