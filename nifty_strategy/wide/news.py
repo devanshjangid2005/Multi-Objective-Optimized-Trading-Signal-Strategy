@@ -542,6 +542,30 @@ BUSINESS = re.compile(
     re.I,
 )
 
+# A name that two of the stocks have: "Tata Motors" is Tata Motors Ltd (TMCV), the trucks and
+# buses, and Tata Motors Passenger Vehicles (TMPV), the cars and Jaguar Land Rover. A headline
+# that calls one of them only "Tata Motors" is about the cars one when it tells of cars and
+# not of trucks or buses ("Tata Motors to launch 1st 3-row Safari EV"), and about the other
+# one otherwise. The first one's search finds these headlines for both.
+SPLIT_NAMES = {"Tata Motors": ("TMCV", "TMPV")}
+_CARS = re.compile(
+    r"\b(cars?|SUVs?|hatchbacks?|sedans?|passenger\s+(vehicles?|cars?)|(?-i:PVs?|EVs?)|JLR|"
+    r"Jaguar|Land\s+Rover|Range\s+Rover|Shailesh\s+Chandra|"
+    r"(?-i:Nexon|Harrier|Safari|Sierra|Curvv|Avinya|Altroz|Tiago|Tigor))\b",
+    re.I,
+)
+_TRUCKS = re.compile(
+    r"\b(trucks?|bus|buses|(?-i:CVs?|SCVs?|LCVs?|MHCVs?|M&HCVs?)|commercial\s+vehicles?|"
+    r"tippers?|lorr(y|ies)|Iveco|Girish\s+Wagh|(?-i:Ace|Intra|Yodha|Prima|Signa|Winger))\b",
+    re.I,
+)
+
+
+def tells_of_cars(text: str) -> bool:
+    """A headline about cars, not about trucks or buses (``SPLIT_NAMES``)."""
+    return bool(_CARS.search(text)) and not _TRUCKS.search(text)
+
+
 # Terms that match only as written: "Indian Bank" but not "a major Indian bank", "IndiGo"
 # (written otherwise it is SHARED), "Lupin" but not the plant.
 CASED = {"Indian Bank", "Union Bank", "IndiGo", "Lupin"}
@@ -805,6 +829,16 @@ class Matcher:
             for s in self.terms
             if s in WORD_NAMES
         }
+        # a name two stocks have (SPLIT_NAMES): for each, the name, and whether it means
+        # the stock in a headline about cars; and the stock whose search finds the other's
+        self.split: dict[str, tuple[str, re.Pattern, bool]] = {}
+        self.also: dict[str, list[str]] = {}
+        for name, (other, cars) in SPLIT_NAMES.items():
+            for s, about_cars in ((other, False), (cars, True)):
+                if s in self.terms:
+                    self.split[s] = (name, _pattern(name), about_cars)
+            if other in self.terms and cars in self.terms:
+                self.also[other] = [cars]
 
     def _plain(self, symbol: str, title: str) -> str | None:
         """The headline with other exchanges' tickers and the other companies
@@ -817,11 +851,25 @@ class Matcher:
             text = other.sub(" ", text)
         return text
 
+    def _found(self, symbol: str, text: str) -> list[str]:
+        """The stock's terms in the text; a name it has with another stock
+        (``SPLIT_NAMES``) only in the headlines that mean it."""
+        found = [
+            t for t, p in zip(self.terms.get(symbol, []), self.patterns.get(symbol, []))
+            if p.search(text)
+        ]  # fmt: skip
+        if symbol in self.split:
+            name, pattern, about_cars = self.split[symbol]
+            found = [t for t in found if t != name]
+            if tells_of_cars(text) == about_cars and pattern.search(text):
+                found.append(name)
+        return found
+
     def names(self, symbol: str, title: str) -> bool:
         text = self._plain(symbol, title)
         if text is None:
             return False
-        if any(p.search(text) for p in self.patterns.get(symbol, [])):
+        if self._found(symbol, text):
             return True
         word = self.words.get(symbol)  # a name that is also a word: in business news only
         return bool(word and word.search(text) and BUSINESS.search(text))
@@ -834,10 +882,7 @@ class Matcher:
         if text is None:
             return False
         caps = in_capitals(title)
-        found = [
-            t for t, p in zip(self.terms.get(symbol, []), self.patterns.get(symbol, []))
-            if p.search(text)
-        ]  # fmt: skip
+        found = self._found(symbol, text)
         return bool(found) and all(t in SHARED or (caps and _short(t)) for t in found)
 
     def named(self, title: str) -> set[str]:
@@ -859,6 +904,10 @@ class Matcher:
         found = list(self.patterns.get(symbol, []))
         if symbol in self.words and BUSINESS.search(text):
             found.append(self.words[symbol])
+        if symbol in self.split:  # the name it has with another stock, where it means this one
+            name, pattern, about_cars = self.split[symbol]
+            if name not in self.terms[symbol] and tells_of_cars(text) == about_cars:
+                found.append(pattern)
         return sorted(m.span() for p in found for m in p.finditer(text))
 
 
@@ -2975,14 +3024,15 @@ def collect(
 
     def take(symbol: str, feed: list[dict]) -> None:
         for it in feed:
-            if not kept(it, symbol, match):
-                continue
-            key = item_id(symbol, it["title"], it["source"])
-            if key in seen:
-                continue
-            seen.add(key)
-            tags = tags_for(it["title"], symbol, match, banks)
-            new.append({"first_seen": stamp, "symbol": symbol, "id": key, **it, **tags})
+            for s in (symbol, *match.also.get(symbol, [])):  # "Tata Motors" finds both's
+                if not kept(it, s, match):
+                    continue
+                key = item_id(s, it["title"], it["source"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                tags = tags_for(it["title"], s, match, banks)
+                new.append({"first_seen": stamp, "symbol": s, "id": key, **it, **tags})
 
     def read(url: str) -> list[dict] | None:
         body = google(url)

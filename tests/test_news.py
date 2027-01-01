@@ -105,7 +105,7 @@ def test_clean_name_and_search_terms():
 
 
 def test_matcher_keeps_other_companies_out():
-    m = news.Matcher({s: "" for s in ("SBIN", "LT", "HAL", "ITC", "TMCV", "M&M")} | {
+    m = news.Matcher({s: "" for s in ("SBIN", "LT", "HAL", "ITC", "TMCV", "TMPV", "M&M")} | {
         "BANKINDIA": "Bank of India", "LTF": "L&T Finance Ltd."})  # fmt: skip
     assert not m.names("BANKINDIA", "State Bank of India Q3 results beat estimates")
     assert m.names("BANKINDIA", "Bank of India shares rise 3%")
@@ -116,6 +116,15 @@ def test_matcher_keeps_other_companies_out():
     assert m.names("HAL", "HAL bags Rs 10,000 crore order") and not m.names("HAL", "Hal Leonard")
     assert not m.names("ITC", "ITC Hotels Q3") and m.names("ITC", "ITC’s shares fall")
     assert not m.names("TMCV", "Tata Motors Passenger Vehicles Q3")
+    # "Tata Motors" alone is the trucks company, or the cars one in a headline about cars
+    assert m.named("Tata Motors to launch 1st 3-row Safari EV in 2027") == {"TMPV"}
+    assert m.named("Tata Motors Car and SUV Sales Cross 700,000 for the First Time") == {"TMPV"}
+    assert m.named("Tata Motors, Suryoday SFB sign commercial vehicle finance MoU") == {"TMCV"}
+    assert m.named("Tata Motors shares fall 3% as Iveco deal nears") == {"TMCV"}
+    assert m.named("Tata Motors launches Ace EV and Intra pickups") == {"TMCV"}
+    assert m.named("Tata Motors CV and Tata Motors PV shares rise") == {"TMCV", "TMPV"}
+    assert m.spans("TMPV", "Tata Motors to launch a Safari EV") == [(0, 11)]
+    assert m.also == {"TMCV": ["TMPV"]}  # the trucks company's search finds the cars one's
     assert not m.names("M&M", "Hackettstown tests M&M’S Ball Drop for New Year’s Eve")
     assert m.names("M&M", "M&M's Q3 profit rises 20%")
     assert m.named("SBI, L&T and HAL lead the gains") == {"SBIN", "LT", "HAL"}
@@ -2170,6 +2179,37 @@ def test_collect_writes_the_week_and_never_repeats_a_headline(tmp_path):
     assert latest["stocks"]["CUPID"]["count"] == 0 and latest["new"] == []
     assert latest["sources"]["bulk"] == "failed" and latest["sources"]["fo"] == "failed"
     assert latest["stocks"]["TRENT"]["fo"] is True  # the F&O list is kept when NSE fails
+
+
+def test_collect_gives_the_cars_company_the_headlines_that_call_it_tata_motors(tmp_path):
+    wide = _wide(tmp_path)
+    _write(wide / "ranking.csv", [{"symbol": "TMCV"}, {"symbol": "TMPV"}], ["symbol"])
+    _write(wide / "stocks" / "names.csv", [
+        {"symbol": "TMCV", "name": "Tata Motors Ltd."},
+        {"symbol": "TMPV", "name": "Tata Motors Passenger Vehicles Ltd."},
+    ], ["symbol", "name"])  # fmt: skip
+    sales = ("Tata Motors PV annual sales cross 7 lakh units for the first time", "Mint",
+             "livemint.com", "Thu, 31 Dec 2026 08:00:00 GMT")  # fmt: skip
+    feeds = {
+        "TMCV": _feed([
+            ("Tata Motors to launch 1st 3-row Safari EV in 2027", "ET", "economictimes.com",
+             "Wed, 30 Dec 2026 09:00:00 GMT"),
+            ("Tata Motors, Suryoday SFB sign commercial vehicle finance MoU", "BS",
+             "business-standard.com", "Wed, 30 Dec 2026 10:00:00 GMT"),
+            sales,
+        ]),
+        "TMPV": _feed([sales]),
+    }  # fmt: skip
+    google, nse, _ = _sources(feeds, {})
+    now = datetime(2026, 12, 31, 13, 45, tzinfo=timezone.utc)
+    latest = news.collect(tmp_path, now=now, google=google, nse=nse, use_claude=False)
+    items = {s: sorted(it["t"] for it in latest["stocks"][s]["items"]) for s in ("TMCV", "TMPV")}
+    assert items == {
+        "TMCV": ["Tata Motors, Suryoday SFB sign commercial vehicle finance MoU"],
+        "TMPV": ["Tata Motors PV annual sales cross 7 lakh units for the first time",
+                 "Tata Motors to launch 1st 3-row Safari EV in 2027"],
+    }  # fmt: skip
+    assert len(latest["new"]) == 3  # the sales headline once, though both searches found it
 
 
 def test_collect_stops_on_time_and_reports_what_failed(tmp_path):
