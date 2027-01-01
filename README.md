@@ -713,26 +713,26 @@ company of its group) or the auditor leaving, a lower circuit or a fall of 10% o
 two in its share price (not in its debt, its costs, its bad loans, its loss or the funds' holding of
 it). A fraud on a bank's customers, a scam aimed at a company's users ("Rs. 399 Annual Recharge
 Scam: Jio, Airtel, Vi, BSNL Users Warned"), a cyber attack (or a threat or suspicious activity it
-flags), a glitch, a fire at a plant or a case against an employee is bad news, not serious, and so
-is the other side's case: an insolvency plea the company brings against a borrower, a notice it
-sends, its goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by
-others and the police's and agencies' work against them ("ED attaches properties in Bank of Baroda
-fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headlines that list several stocks
-count as market roundups, and in one that tells of two, each takes its tags from its own part: in
-"Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the share's own
-move ("Yes Bank shares fall 7% after board approves SMBC deal"), its close ("shares end nearly 6%
-lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A cut in
-rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut forecast"), and
-its profit and its guidance for the year count for more than its sales: "Profit falls 7% YoY to
-₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net profit rises 6.2%"
-neither way. What a headline holds against itself does not count ("BofA cuts its target despite a
-strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70 Bps Expansion
-Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a Day After
-Hitting Record High"), a rise in something bad ("GNPA rises to 1.4%"), a margin squeezed ("NIM
-contracts") or a loss that widens, weak growth or none, growth that fades, growth short of guidance,
-a share far below its high, a theft, a deal called off, an app or service down, an airline's
-incident ("AAIB finds IndiGo jet landed short"), a failure of its own ("ICICI Bank app and net
-banking fail for many users") or its users' trouble with its app ("SBI customers flag app and
+flags; not a breach it denies), a glitch, a fire at a plant or a case against an employee is bad
+news, not serious, and so is the other side's case: an insolvency plea the company brings against a
+borrower, a notice it sends, its goods stolen or copied, a borrower's default on a bank's loan, or a
+fraud on a bank by others and the police's and agencies' work against them ("ED attaches properties
+in Bank of Baroda fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headlines that list
+several stocks count as market roundups, and in one that tells of two, each takes its tags from its
+own part: in "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the
+share's own move ("Yes Bank shares fall 7% after board approves SMBC deal"), its close ("shares end
+nearly 6% lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A
+cut in rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut
+forecast"), and its profit and its guidance for the year count for more than its sales: "Profit
+falls 7% YoY to ₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net
+profit rises 6.2%" neither way. What a headline holds against itself does not count ("BofA cuts its
+target despite a strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70
+Bps Expansion Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a
+Day After Hitting Record High"), a rise in something bad ("GNPA rises to 1.4%"), a margin squeezed
+("NIM contracts") or a loss that widens, weak growth or none, growth that fades, growth short of
+guidance, a share far below its high, a theft, a deal called off, an app or service down, an
+airline's incident ("AAIB finds IndiGo jet landed short"), a failure of its own ("ICICI Bank app and
+net banking fail for many users") or its users' trouble with its app ("SBI customers flag app and
 digital transaction issues"), a customer's win against the company or a consumer commission's
 ruling, a tax demand or a tax order that carries one, a regulator's warning ("SEBI Warns Aegis
 Logistics Over Non-Disclosure"), an approval refused or taken back ("Govt rejects clearance given to
@@ -967,7 +967,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 589 tests, under a minute
+python -m pytest                    # 591 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1029,7 +1029,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    589 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    591 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

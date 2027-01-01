@@ -810,6 +810,22 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("Fresh cyber scare as BOI, SBI Life flag suspicious activity", 2, "other", "bad", False),
         ("Axis Bank latest to be hit as hackers gain AI tools", 1, "other", "bad", False),
+        # but not one it denies or rules out; its services' disruption still counts
+        (
+            "Bank of Baroda says no fresh data leak, links reports to July 2026 incident",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "ICICI Bank denies cyber breach after mobile app, internet banking services face"
+            " disruption",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
         (
             "SBI data breach affected 4,280 customers, govt tells Lok Sabha",
             1,

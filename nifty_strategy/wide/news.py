@@ -1387,6 +1387,9 @@ BAD = re.compile(
     r"(?<!weather )(?<!fog )(?<!rain )(?<!snow )(?<!storm )(?<!flood )disrupted|"
     r"(services?|supply|operations?|flights?|banking|digital|production|network|payments?|UPI|"
     r"apps?|IT|systems?|merchant|hours-long|hours of|major|widespread|outage)\s+disruptions?|"
+    # "internet banking services face disruption", "merchant services face disruption"
+    r"(services?|apps?|banking|operations?|systems?|platforms?)\s+(face[ds]?|facing|hit by|"
+    r"suffer\w*|see|sees|saw)\s+(an?\s+|major\s+|brief\s+|technical\s+)?disruptions?|"
     r"(edges?|edged|inch(es|ed)?)\s+(down|lower)|"
     # a broker's call to sell: "Citi retains Sell rating"
     r"(recommends?|recommended|suggests?|advises?)\s+(selling|to sell|a sell|reducing)|"
@@ -1967,9 +1970,20 @@ DENIED = re.compile(
 # a broker's call in brackets: "Broker's Call: Solar Industries (Add)", "Dixon Tech (Buy)"
 BROKER_UP = re.compile(r"\((buy|add|accumulate|outperform|overweight)\)", re.I)
 BROKER_DOWN = re.compile(r"\((sell|reduce|underperform|underweight)\)", re.I)
+# a breach or a leak it denies or rules out, which counts neither way: "Bank of Baroda says no
+# fresh data leak", "ICICI Bank outage: Internal technical issue, not cyber breach"
+NO_BREACH = re.compile(
+    r"\b((denies|denied|deny|dismiss(es|ed)?|rules?\s+out|ruled\s+out|ruling\s+out)\s+"
+    r"(any\s+|a\s+|the\s+|reports?\s+of\s+(an?\s+)?)?|"
+    r"(says|said|confirms?|confirmed|clarifies|clarified)\s+(there\s+(is|was|has\s+been)\s+)?no\s+"
+    r"(fresh\s+|new\s+|further\s+)?|\bnot\s+(a\s+)?|\bno\s+)"
+    r"(cyber\s*(security\s+)?)?(data\s+)?(breach(es)?|leaks?|hacks?|hacking|cyber[- ]?attacks?|"
+    r"intrusions?)\b",
+    re.I,
+)
 # phrases that cut one way whatever their words, counted before the words and then left out
 PHRASES = [
-    *((BROKER_UP, 1), (BROKER_DOWN, -1), (DENIED, -1)),
+    *((BROKER_UP, 1), (BROKER_DOWN, -1), (DENIED, -1), (NO_BREACH, 0)),
     *((RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1), (BAD_FALL, 1)),
     *((GUIDANCE_UP, 2), (GUIDANCE_DOWN, -2)),
     *((PROFIT_UP, 2), (PROFIT_DOWN, -2), (LOSS_UP, -2)),
