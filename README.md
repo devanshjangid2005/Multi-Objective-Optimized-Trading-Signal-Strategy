@@ -654,6 +654,169 @@ another version of XGBoost, so the books and predictions behind the paper accoun
 kept once published (`decisions.csv`) and reused by every later run: a published decision never
 changes.
 
+## News on the stocks
+
+Every weekday evening the daily job also gathers the news on the stocks the dashboard shows
+([`nifty_strategy/wide/news.py`](nifty_strategy/wide/news.py)):
+
+* **Google News**, one search per stock for its name and the short names headlines use (L&T, HUL,
+  Zomato for Eternal), in Indian English news, keeping the headlines that name it. Other companies
+  with similar names are kept apart: L&T Finance's headlines are not L&T's, nor SBI Life's the State
+  Bank of India's, nor City Union Bank's Union Bank of India's, and headlines about other things of
+  a stock's name (Northern Powergrid in Britain, the Vedanta Kalinga Lancers hockey team, the Tata
+  Steel Chess tournament, the hotels of ITC Hotels, the country's oil companies for Indian Oil, the
+  country's banks for Indian Bank, a bank's economists' reports on the economy, DLF's golf course)
+  are left out. A headline that calls one of the two Tata Motors only "Tata Motors" is the cars
+  company's (Tata Motors Passenger Vehicles) when it tells of cars and not of trucks or buses ("Tata
+  Motors to launch 1st 3-row Safari EV"), and the trucks and buses company's (Tata Motors Ltd)
+  otherwise. A name that is also a word (Cupid, Titan, Eternal) counts only in a headline about
+  business. A headline that names a stock only by a short name other things share (SBI is also a
+  bureau of investigation in Ukraine and in US states, ITC a US trade body, HUL and UPL football
+  teams and leagues, Indigo a colour) counts when it shows that it means the Indian company: it
+  comes from a site of Indian news (an .in address, or a site with two or more headlines placed in
+  India in this month's and last month's record), has a word that places it in India (rupees, crore,
+  the Sensex, an Indian city or state) or names another of the stocks by its own name. Left out too:
+  quote and price pages, live blogs, videos and posts on social networks (shared through a link on X
+  too), members' own posts on forums, car model and variant pages, spy shots and spec comparisons,
+  pages' addresses or tags in place of headlines, job notices and exam results, obituaries, pages of
+  prices and figures written by machine, mutual fund scheme pages, the banks' holiday lists, the
+  day's gold prices at the jewellers, old pages under new dates, sites and newspapers abroad (where
+  Union Bank or PNB is another bank) and headlines not in English;
+* **NSE's company announcements** of each day (the `an` file in NSE's daily PR zip), read for
+  the few that report bad news: a default on debt, insolvency proceedings against the company, a
+  raid or search, a fraud or forensic audit, an order or show-cause notice from SEBI, the RBI or
+  the NFRA, a US drug regulator's warning letter or import alert, a rating downgrade, late
+  results, a promoter's pledge being invoked, or the managing director, chief executive, chief
+  financial officer or statutory auditor leaving
+  ([`filings.py`](nifty_strategy/wide/filings.py)). They count as serious news, and a story told
+  both in the headlines and in a filing is sent once. In the filings of 2012 to 2026, a stock
+  whose top executive left lagged five similar stocks by about 2% over the next month; the other
+  kinds showed no clear difference. The notable others are shown beside the headlines but never
+  sent: an order, a deal, results, a fund-raise, a dividend, a rating, a new managing director or
+  chief executive, a press release. Routine filings (trading windows, debenture interest, the
+  machine-readable copy of a filing) are left out, and so is any that says no more than its
+  subject. So a stock's main events show even on a day Google News does not answer;
+* **NSE's closing prices** (the adjusted closes in `wide/stocks/prices.csv`): a fall of 10% or
+  more in a day is serious news even when no headline tells of it, and joins the headlines of
+  that day's fall as one story;
+* **NSE's bulk and block deals** of the day in those stocks (`bulk.csv` and `block.csv`);
+* **NSE's list of stocks with futures and options** (`fo_mktlots.csv`), to catch a stock joining
+  or leaving it.
+
+Each headline is tagged with what happened (results, a customer's order (a letter of award or a
+notice to proceed too), a deal, a broker's or a rating agency's call, a regulator or tax office, a
+court, a change in management (not its chief's word on something else), a pledge, a fund-raise, a
+dividend or split, F&O, a price move), which way it cuts (good, bad or neutral), and whether it is
+**serious**: bad news of the kinds that have hit stocks hard, such as fraud, a default, a raid or a
+regulator's order, a promoter's pledge, a top executive of the company (not of a unit or of another
+company of its group) or the auditor leaving, a lower circuit or a fall of 10% or more in a day or
+two in its share price (not in its debt, its costs, its bad loans, its loss or the funds' holding of
+it). A fraud on a bank's customers, a scam aimed at a company's users ("Rs. 399 Annual Recharge
+Scam: Jio, Airtel, Vi, BSNL Users Warned"), a cyber attack (or a threat or suspicious activity it
+flags; not a breach it denies), a glitch, a fire at a plant, a plant shut down, a strike by its
+staff (not one called off) or a case against an employee is bad news, not serious, and so is the
+other side's case: an insolvency plea the company brings against a borrower, a notice it sends, its
+goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by others and
+the police's and agencies' work against them ("ED attaches properties in Bank of Baroda fraud
+probe"), unless the fraud is of Rs 1,000 crore or more. A drug regulator's findings ("USFDA issues 7
+observations") are bad news and its official action ("OAI") serious; an inspection closed clean
+("zero observations", "VAI status", an inspection report) is good news. Headlines that list several
+stocks count as market roundups, and in one that tells of two, each takes its tags from its own
+part: in "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the
+share's own move ("Yes Bank shares fall 7% after board approves SMBC deal"), its close ("shares end
+nearly 6% lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A
+cut in rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut
+forecast"), and its profit and its guidance for the year count for more than its sales: "Profit
+falls 7% YoY to ₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net
+profit rises 6.2%" neither way. A rating outlook raised, or back to stable from negative ("changes
+outlook for Vodafone Idea to positive from stable"), is good news, and one lowered, or down to
+stable from positive, bad news. What a headline holds against itself does not count ("BofA cuts its
+target despite a strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70
+Bps Expansion Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a
+Day After Hitting Record High"), a rise in something bad ("GNPA rises to 1.4%"), a margin squeezed
+("NIM contracts") or a loss that widens, weak growth or none, growth that fades, growth short of
+guidance, a share far below its high, a theft, a deal called off, an app or service down, an
+airline's incident ("AAIB finds IndiGo jet landed short"), a failure of its own ("ICICI Bank app and
+net banking fail for many users") or its users' trouble with its app ("SBI customers flag app and
+digital transaction issues"), a customer's win against the company or a consumer commission's
+ruling, a tax demand or a tax order that carries one, a regulator's warning ("SEBI Warns Aegis
+Logistics Over Non-Disclosure"), an approval refused or taken back ("Govt rejects clearance given to
+Vedanta's project"), a case it lost ("SC dismisses Vodafone Idea plea against AGR dues"), a rival's
+win over it or its lag behind one ("Jio Beats Airtel on Network Latency", "Reliance Jio Loses Ground
+to Airtel"; the one ahead takes it as good news) or the company told to pay or to undo what it did
+("Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account") is bad news ("RBI flags rising
+gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs
+60,583"; the one to be paid takes it as good news) and a tax demand dropped or cut, a penalty set
+aside or stayed, a tax tribunal's ruling for the company, a case against the company quashed or
+thrown out, its case upheld, its promoters buying its shares ("HFCL promoter group acquires 7 lakh
+shares", "Promoter Rashesh Shah Buys 375,000 Shares"), a contract given to it or signed with it for
+its work ("Defence Ministry signs ₹440-crore contract with BEL"), a share up from its low, what
+lifts or boosts it ("HAL's 2026 push lifts indigenous aerospace manufacturing"; not a stake another
+lifts in it), a mark its business crosses ("Tata Motors PV annual sales cross 7 lakh units"), a fall
+in something bad ("NPAs fall", "on lower provisions"), a loss narrowed or turned into a profit
+("Swiggy Q3 net loss narrows"), an approval or a clearance from a regulator, a court or a government
+or a broker's call to buy ("Buy Dixon Technologies; target of Rs 14,900", "Broker's Call: Solar
+Industries (Add)", "Motilal Oswal Sticks To 'Buy'") good news ("tax department drops ₹164 crore GST
+demand"), and an order another company won from or for the stock ("SPML Infra wins ₹532 crore order
+from Power Grid"), an award another won from it ("School Wins Prestigious Wipro Earthian National
+Award") or money another raised from it ("NDTV secures Rs 287 crore from Adani Enterprises") is not
+the stock's. Its own board's or members' approvals and a count of the visas its staff got ("H-1B
+approvals rise for Infosys and TCS") cut neither way. Word rules do the tagging. With an
+`ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
+fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
+and the word rules stay for the rest and for any it cannot tag.
+
+A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
+reports in a day. The headlines that tell one story are grouped (they came within two days of each
+other and share its telling words, or report the stock's move on the same day), so each story shows
+once, by its first serious headline or else the one that tells it best (the one with most of the
+story's words), with how many reports told it, and the counts of good, bad and serious news count
+stories.
+
+The dashboard shows each stock's week of stories, deals and F&O status on its page, and the paper
+tab lists the holdings in the news, serious and bad news first. A story on a stock a paper account
+holds is sent as an [alert](#alerts) on the day it turns serious, once; a later story that tells
+the same kind of serious news again within the week (the chief executive's exit, with a broker's
+view of it) shows on the page but is not sent again, while a new fall is, and serious news first
+found more than four days after it came out is shown but not sent. Each source stands on its
+own: when one does not answer, or sends a file that cannot be read, the others still run and the
+news found before stays on the dashboard, which says so. NSE's files are read first and Google
+News is searched in the rest of the run's 18 minutes, so a slow source cannot keep the step past
+its time limit. A stock Google News does not answer for is asked again at the end of the search.
+Five in a row without an answer are taken as a block: the search waits two and a half minutes,
+tries once more and stops if there is still no answer, and a run whose every search comes back
+without a single headline is taken as one Google News did not answer. Each stock is searched back
+to a day before Google News last answered for it, so a run it refused leaves no gap in the record.
+The holdings and the books are searched first, then the stocks searched longest ago, so that runs
+cut short (when Google News asks to slow down, which the log counts) take turns at the end.
+Google News gives at most 100 headlines a search, the most relevant first, so a busy stock whose
+search comes back full is searched again a day at a time, holdings first, in the time left. An
+F&O list that drops more than a fifth of its names at once is taken as a broken file, not as
+stocks leaving F&O, and an announcement file in another form than NSE's have had is left out and
+reported, not read as a quiet day. The job fails only when no source answers. Files are written at the end of
+the run, each whole or not at all, so a run that fails midway leaves them as they were and the
+next run finds its news again. On the daily branch,
+`wide/news/latest.json` has the past week in short (each stock's counts and F&O status, its
+serious stories and a holding's first stories), and `wide/news/stocks/SYMBOL.json` each stock's
+week in full, which its page loads when it opens. Every headline also goes into a monthly file,
+`wide/news/archive/YYYY-MM.csv`, with the time it was first seen and its tags, and a line once
+written never changes: a record a later test can use without hindsight. The week the dashboard
+shows is tagged anew each day by the rules as they are then, so a rule made better shows at once.
+Bulk and block deals are kept the same way in `wide/news/deals/`.
+
+**The strategies do not trade on news.** Most of what headlines say is in the price within a day
+or two, and what research finds left after that is small and, for the broad sentiment of
+headlines, gone after trading costs. The rules a news filter would need are being tested on past
+years first, written down before each test, like every idea above.
+
+To run it on your own results (after `python -m nifty_strategy.wide`):
+
+```bash
+python -m nifty_strategy.wide.news --out live            # about 10 minutes for 200 stocks
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+python -m nifty_strategy.wide.news --out live --claude   # with Claude's tags
+```
+
 ## Dashboard
 
 The [dashboard](https://devanshjangid2005.github.io/Multi-Objective-Optimized-Trading-Signal-Strategy/) puts the daily branch on one page, refreshed after every
@@ -673,8 +836,8 @@ device's own.
 * **Paper account:** its value, profit and lead over equal weight, a sparkline and where the money
   sits (stocks and cash); cards for equal weight on the same terms, cash, worst fall and costs paid;
   the orders waiting for the next open; its value at each close; a map of the holdings, sized by
-  value and colored by gain or loss, with the full table below; every trade, searchable; and the
-  corporate actions it received.
+  value and colored by gain or loss, with the full table below; the holdings in the news this week,
+  serious and bad news first; every trade, searchable; and the corporate actions it received.
 * **ML ranking:** the machine-learned ranking's return a year since 2014 as the headline, against
   equal weight, with cards for the live record, its worst fall against momentum's and the recent
   periods; the book and its month-end orders; today's ranking of the 200, with what the book would
@@ -695,11 +858,12 @@ holds of it; its price over the past month, three months, six months or year, wi
 month, which the 12-1 return leaves out, shaded and the price a paper account paid marked; the
 year's return, the 12-1 return, the fall from the year's high, the value traded a day, volatility
 and the best and worst day; its rank at each of the last twelve month ends against the top 30 the
-book buys from and the top 60 it keeps; and the paper accounts' orders and trades in it. The
-arrows, or the ← and → keys, step through the list it was opened from; each page has its own
-link, such as `#momentum/STLTECH`, and the browser's Back button closes it. Where there is room,
-the tables of the books, the rankings and the holdings also show each stock's past year as a small
-line, and sort by it.
+book buys from and the top 60 it keeps; its headlines of the past week, with each one's tags, its
+bulk and block deals and whether it has futures and options; and the paper accounts' orders and
+trades in it. The arrows, or the ← and → keys, step through the list it was opened from; each page
+has its own link, such as `#momentum/STLTECH`, and the browser's Back button closes it. Where there
+is room, the tables of the books, the rankings and the holdings also show each stock's past year as
+a small line, and sort by it.
 
 ![A stock's page on the dashboard](results/stock-page.png)
 
@@ -735,8 +899,8 @@ It is one static page, [`dashboard/index.html`](dashboard/index.html), with no l
 browser reads the CSV and JSON files of the daily branch and draws every chart and table from them,
 at any screen size. Beside it in [`dashboard/`](dashboard) are the app's manifest, its icons, the
 preview card and the service worker. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
-publishes the folder with the daily branch's files on GitHub Pages after each daily run. To see it
-on your own results:
+publishes the folder with the daily branch's files on GitHub Pages after each daily run (all but
+the news record's monthly files, which the page does not read). To see it on your own results:
 
 ```bash
 python -m nifty_strategy.lab && python -m nifty_strategy.wide   # writes live/
@@ -753,6 +917,7 @@ After each run the daily job sends ([`nifty_strategy/alerts.py`](nifty_strategy/
 | **Trades at today's open** | The day the paper account trades, with the prices it got |
 | **A fall** | The paper account is 10% below its high, then 15%, 20% and so on |
 | **The week** | Fridays: the week and the start-to-date return against equal weight, and in a month's last week the trades the review would make |
+| **Serious news** | A story on a stock a paper account holds, on the day it turns serious, once (see [News on the stocks](#news-on-the-stocks)) |
 | **A failure** | Any step of the run failed, with a link to it |
 
 The machine-learned ranking's paper orders and trades come in messages of their own, and the
@@ -807,7 +972,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 163 tests, under a minute
+python -m pytest                    # 627 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -864,10 +1029,12 @@ nifty_strategy/
         ml.py             the machine-learned ranking: features, yearly models, book, files
         report.py         the files in wide/ on the daily branch
         stocks.py         the files behind the dashboard's stock pages
+        news.py           the daily news: Google News, NSE's filings, deals and F&O list, tags
+        filings.py        NSE's company announcements and the rules for bad news in them
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    163 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    627 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
@@ -917,3 +1084,6 @@ LICENSE                   MIT
   interest; for the momentum section, the daily equity bhavcopy of every listed stock (2010 to
   today), the book-closure lists in NSE's daily reports and NSE's list of symbol changes.
 * NSE Indices factsheets (November 2026): NIFTY200 Momentum 30 and NIFTY 200 returns.
+* News: Google News search feeds (headlines, sources and links; the articles stay on their
+  publishers' sites), the company announcements in NSE's daily PR zips, and NSE's daily bulk and
+  block deals and F&O lot-size list.

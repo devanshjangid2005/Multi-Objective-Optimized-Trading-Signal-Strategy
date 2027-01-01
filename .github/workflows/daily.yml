@@ -66,6 +66,14 @@ jobs:
         continue-on-error: true
         run: python -m nifty_strategy.wide --out live --max-minutes 70
 
+      - name: News on the stocks (Google News, NSE's bulk and block deals, F&O list)
+        id: news
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional: Claude tags the headlines
+        run: python -m nifty_strategy.wide.news --out live --max-minutes 18
+
       - name: Save the NSE files
         if: always() && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
@@ -77,16 +85,19 @@ jobs:
         working-directory: live
         run: |
           git add -A
-          if [ -z "$(git diff --cached --name-only | grep -Ev '^(wide/(ml/)?)?status\.json$')" ]; then
+          changed=$(git diff --cached --name-only | grep -Ev '^(wide/(ml/)?)?status\.json$' || true)
+          if [ -z "$changed" ]; then
             echo "No new trading day to publish"
             exit 0
           fi
           day=$(python -c "import json; print(json.load(open('status.json'))['ranking_date'])")
           wide=$(python -c "import json; print(json.load(open('wide/status.json'))['data_last_day'])" 2>/dev/null || true)
           if [ -n "$wide" ] && [ "$wide" \> "$day" ]; then day="$wide"; fi
+          message="Ranking for $day"
+          if ! echo "$changed" | grep -qv '^wide/news/'; then message="News for $(TZ=Asia/Kolkata date +%F)"; fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "Ranking for $day"
+              commit -q -m "$message"
           git push origin HEAD:daily
 
       - name: Fail when the index list has changed
@@ -135,5 +146,6 @@ jobs:
           --previous-day "${{ steps.before.outputs.day }}"
           --lab-code "${{ steps.lab.outputs.code }}"
           --wide "${{ steps.wide.outcome }}"
+          --news "${{ steps.news.outcome }}"
           --job "${{ job.status }}"
           --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

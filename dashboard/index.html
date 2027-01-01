@@ -45,6 +45,7 @@
   --wash: rgba(11, 11, 11, 0.045); --wash-2: rgba(11, 11, 11, 0.08);
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --other: #8f8f8f;
   --up: #006c10; --down: #dc3c3d; --good: #0aac23; --warn: #fbb315;
+  --serious-bg: #b3261e; --serious-ink: #ffffff;
   --up-tint: rgba(10, 172, 35, 0.13); --down-tint: rgba(220, 60, 61, 0.12); --accent-tint: rgba(37, 125, 224, 0.12); --accent-solid: color-mix(in srgb, var(--s1) 12%, var(--surface));
   --gain: #0aac23; --loss: #dc3c3d; --mid: #efefef;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px -6px rgba(16, 24, 40, 0.08);
@@ -68,6 +69,7 @@
   --wash: rgba(255, 255, 255, 0.05); --wash-2: rgba(255, 255, 255, 0.10);
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --other: #6b6b6b;
   --up: #53c556; --down: #eb6263;
+  --serious-bg: #f2b8b5; --serious-ink: #601410;
   --up-tint: rgba(83, 197, 86, 0.15); --down-tint: rgba(235, 98, 99, 0.16); --accent-tint: rgba(51, 140, 237, 0.18); --accent-solid: color-mix(in srgb, var(--s1) 18%, var(--surface));
   --mid: #383838;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -14px rgba(0, 0, 0, 0.7);
@@ -265,6 +267,24 @@ main.wrap { padding-top: 26px; padding-bottom: 48px; }
 .tag.down { background: var(--down-tint); }
 .tag.accent { background: var(--accent-tint); }
 .tag.quiet { background: none; color: var(--ink-2); font-weight: 500; padding-left: 0; }
+.tag.serious { background: var(--serious-bg); color: var(--serious-ink); }
+.tag.serious svg { flex: none; }
+
+/* ------------------------------------------------------------ news */
+.news-list { list-style: none; margin: 0; padding: 0; }
+.news-item { display: grid; gap: 5px; padding: 11px 0; border-top: 1px solid var(--grid); }
+.news-item:first-child { border-top: 0; padding-top: 2px; }
+.news-title { color: var(--ink); font-weight: 580; line-height: 1.42; text-decoration: none; overflow-wrap: anywhere; }
+.news-title:hover { text-decoration: underline; text-underline-offset: 2px; }
+.news-title:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
+.news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; color: var(--ink-2); }
+.news-meta .tag { font-size: 12px; padding: 1px 8px; }
+.news-meta .tag.quiet { padding: 0; }
+.news-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.news-more { margin-top: 10px; }
+.news-health { margin: 0 0 10px; }
+.news-cell { display: grid; gap: 3px; min-width: 0; }
+.news-cell .news-title { font-weight: 560; }
 .rank { display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 7px; border-radius: 8px; font-size: 12.5px; font-weight: 650; background: var(--wash); font-variant-numeric: tabular-nums; }
 .rank.top { background: var(--accent-tint); }
 .rank.below, .rank.out { background: var(--down-tint); }
@@ -957,6 +977,11 @@ footer { border-top: 1px solid var(--ring); margin-top: 24px; background: var(--
     <article class="card">
       <div class="card-head"><div><h3 class="card-title">Holdings</h3><p class="card-sub">Largest first.<span class="opt-m"> Bought at is the average price paid, costs included.</span></p></div></div>
       <div class="card-body table-wrap" id="p-holdings"></div>
+    </article>
+    <article class="card" id="p-news-card" hidden>
+      <div class="card-head"><div><h3 class="card-title">The holdings in the news</h3><p class="card-sub" id="p-news-sub"></p></div></div>
+      <div class="card-body table-wrap" id="p-news"></div>
+      <p class="note news-more" id="p-news-note"></p>
     </article>
 
     <div class="section-head"><div><h2>Trades</h2><p id="p-trades-meta"></p></div></div>
@@ -4118,7 +4143,7 @@ function renderLab(d) {
 // rankings (ranks.csv), its name and industry (names.csv), and what the books and the paper
 // accounts are doing with it. Those files load once the rest is drawn; the tables' lines of the past
 // year fill in when they arrive, and their column goes away when the files are not there.
-const stocks = { prices: null, ranks: new Map(), months: [], names: new Map(), promise: null };
+const stocks = { prices: null, ranks: new Map(), months: [], names: new Map(), news: null, promise: null };
 let DATA = null, dataIn = null;
 const dataReady = new Promise((r) => { dataIn = r; });
 
@@ -4126,7 +4151,8 @@ function loadStocks() {
   if (stocks.promise) return stocks.promise;
   stocks.promise = Promise.allSettled([
     fetchFile("wide/stocks/prices.csv", "series"), fetchFile("wide/stocks/ranks.csv"), fetchFile("wide/stocks/names.csv"),
-  ]).then(([p, r, n]) => {
+    fetchFile("wide/news/latest.json", "json"),
+  ]).then(([p, r, n, news]) => {
     if (p.status === "fulfilled" && p.value.dates.length > 1) stocks.prices = p.value;
     if (r.status === "fulfilled") {
       const months = new Set();
@@ -4138,6 +4164,7 @@ function loadStocks() {
       stocks.months = [...months].sort();
     }
     if (n.status === "fulfilled") for (const row of n.value) stocks.names.set(row.symbol, row);
+    if (news.status === "fulfilled" && news.value && news.value.stocks) stocks.news = news.value;
     document.documentElement.classList.toggle("no-years", !stocks.prices);
     for (const box of document.querySelectorAll(".yr[data-year]")) if (!box.firstChild) drawYear(box);
     return stocks;
@@ -4195,6 +4222,140 @@ const yearColumn = () => ({
   key: "year", label: "Past year", cls: "yr-col", opt: true, fit: true, desc: true, value: (r) => yearChange(r.symbol), render: (r) => yearLine(r.symbol),
   title: "The closing price over the past year; sorts by the change over the year",
 });
+
+// ---------------------------------------------------------------- news
+// The past week's headlines that name each stock, written by the daily job's news step: Google
+// News searches, NSE's notable company filings, falls of 10% or more at NSE's close, NSE's bulk
+// and block deals and changes to NSE's F&O list, each headline tagged with what happened, which
+// way it cuts and whether it is serious, and the reports of one story grouped. wide/news/latest.json (loaded with the page) has each stock's counts and the
+// holdings' first stories; wide/news/stocks/SYMBOL.json (loaded when its page opens) has all
+// of a stock's stories and deals. Shown here and sent as alerts; the strategies do not trade on it.
+const NEWS_EVENTS = {
+  results: "Results", order: "Order", deal: "Deal", rating: "Rating", regulator: "Regulator", court: "Court",
+  management: "Management", pledge: "Pledge", fundraise: "Fund-raise", dividend: "Dividend or split", fo: "F&O",
+  deals: "Bulk or block deal", price: "Price move", roundup: "Roundup", filing: "NSE filing", other: "News",
+};
+const newsDayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+function newsDay(at) {
+  const t = Date.parse(at);
+  return Number.isFinite(t) ? newsDayFmt.format(new Date(t)) : "";
+}
+function newsTags(it) {
+  return [
+    h("span", { class: "tag quiet", text: NEWS_EVENTS[it.ev] || "News" }),
+    it.dir === "good" ? tag("up", "Good") : it.dir === "bad" ? tag("down", "Bad") : null,
+    it.serious ? h("span", { class: "tag serious", title: "Bad news of a kind that has hit share prices hard" }, icon("alert", 12), "Serious") : null,
+  ];
+}
+function newsLink(it) {
+  return it.url && /^https:\/\//.test(it.url)
+    ? h("a", { class: "news-title", href: it.url, target: "_blank", rel: "noopener noreferrer", text: it.t })
+    : h("span", { class: "news-title", text: it.t });
+}
+function newsMeta(it) {
+  const told = it.n > 1 ? `${it.n} reports` : "";
+  return h("div", { class: "news-meta" }, h("span", { text: [newsDay(it.at), it.src, told].filter(Boolean).join(" · "),
+    title: told ? `${it.n} headlines told this story; the first${it.serious ? " serious" : ""} one is shown` : null }), newsTags(it));
+}
+// A stock's week of news, fetched once when its page first opens.
+const newsPages = new Map();
+function newsPage(sym) {
+  if (!newsPages.has(sym)) newsPages.set(sym, fetchFile(`wide/news/stocks/${encodeURIComponent(sym)}.json`, "json").catch(() => null));
+  return newsPages.get(sym);
+}
+function newsTagger(news) {
+  return news.tagger && news.tagger !== "rules"
+    ? `Tags by Claude (${news.tagger}) for the newest headlines and by word rules for the rest`
+    : "Tags by word rules";
+}
+function dealWords(x) {
+  const crore = x.value / 1e7;
+  return `${x.kind === "block" ? "Block" : "Bulk"} deal, ${fmtDate(x.date, "short")}: ${x.client} ${x.side === "buy" ? "bought" : "sold"} ` +
+    `${inr0.format(x.shares)} shares at ${rs2(x.price)} (₹${crore >= 100 ? inr0.format(crore) : crore.toFixed(1)} crore)`;
+}
+// What the last search could not do for a stock: its headlines are then those found before.
+function newsHealth(news, sym) {
+  const g = (news.sources || {}).google_news || {};
+  if (!g.searched && (g.failed || []).length) return "Google News did not answer in the last search, so the headlines here are from the searches before.";
+  if ((g.failed || []).includes(sym)) return "Google News did not answer for it in the last search; the next one looks back over the days missed.";
+  if ((g.not_reached || []).includes(sym)) return "The last search stopped before it; the next one looks back over the days missed.";
+  return "";
+}
+// The stock page's card: its stories, deals and F&O status.
+function newsCard(sym) {
+  const news = stocks.news;
+  if (!news) return null;
+  const e = news.stocks[sym];
+  const health = newsHealth(news, sym);
+  const facts = [];
+  if (e) {
+    const c = e.counts || {};
+    const told = e.stories && e.stories < e.count ? ` in ${e.stories} stor${e.stories === 1 ? "y" : "ies"}` : "";
+    facts.push(h("span", { class: "chip", text: `${e.count || 0} headline${e.count === 1 ? "" : "s"}${told} this week` }));
+    if (c.good) facts.push(tag("up", `${c.good} good`));
+    if (c.bad) facts.push(tag("down", `${c.bad} bad`));
+    if (c.serious) facts.push(h("span", { class: "tag serious" }, icon("alert", 12), `${c.serious} serious`));
+    if (e.fo !== undefined) facts.push(h("span", { class: "chip", text: e.fo ? (e.fo_since ? `Futures and options since ${fmtDate(e.fo_since)}` : "Has futures and options") : "No futures and options" }));
+  }
+  const deals = e ? (typeof e.deals === "number" ? e.deals : (e.deals || []).length) : 0;
+  const body = h("div", { class: "news-body" }, h("p", { class: "card-sub", text: !e ? "Not among the stocks searched today."
+    : e.count || deals ? "Loading the headlines…" : "No headline named it in the past week." }));
+  if (e && (e.count || deals)) newsPage(sym).then((page) => body.replaceChildren(...newsBody(page || { items: e.items || [], deals: [], partial: true }, e)));
+  return h("article", { class: "card" },
+    h("div", { class: "card-head" }, h("div", null, h("h3", { class: "card-title", text: "In the news" }),
+      h("p", { class: "card-sub", text: `The past week's headlines that name it, from Google News, with the reports of one story shown once, ` +
+        `its notable NSE filings, its falls of 10% or more in a day, and NSE's bulk and block deals. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}. ` +
+        `Shown for reading; the strategies do not trade on news.` }))),
+    facts.length ? h("div", { class: "news-facts" }, facts) : null, health ? h("p", { class: "note news-health", text: health }) : null, body);
+}
+function newsBody(page, e) {
+  const items = page.items || [], out = [];
+  out.push(items.length ? h("ul", { class: "news-list" }, items.map((it) => h("li", { class: "news-item" }, newsLink(it), newsMeta(it))))
+    : h("p", { class: "card-sub", text: e.count ? "Its headlines could not be loaded." : "No headline named it in the past week." }));
+  if ((page.deals || []).length) out.push(h("ul", { class: "news-list news-more" }, page.deals.map((x) => h("li", { class: "news-item" },
+    h("span", { class: "news-title", text: dealWords(x) }), h("div", { class: "news-meta" }, h("span", { text: "NSE" }),
+      h("span", { class: "tag quiet", text: NEWS_EVENTS.deals }))))));
+  const stories = e.stories || e.count || 0;
+  const note = [
+    page.partial && items.length ? "Only its first stories could be loaded." : stories > items.length && items.length ? `The latest ${items.length} of ${stories} stories.` : "",
+    e.roundups ? `${e.roundups} market roundup${e.roundups === 1 ? "" : "s"} also named it.` : "",
+  ].filter(Boolean).join(" ");
+  if (note) out.push(h("p", { class: "note news-more", text: note }));
+  return out;
+}
+// The paper tab's card: each holding's most telling headline of the week, serious and bad news first.
+function drawNews() {
+  const news = stocks.news, card = $("p-news-card");
+  const hold = (DATA && DATA.pHoldings) || [];
+  if (!card || !news || !hold.length) { if (card) card.hidden = true; return; }
+  const rows = hold.map((r) => {
+    const e = news.stocks[r.symbol] || { items: [], counts: {}, count: 0, roundups: 0, deals: [] };
+    const c = e.counts || {};
+    const items = e.items || [];
+    return { symbol: r.symbol, top: items.find((x) => x.serious) || items.find((x) => x.dir === "bad") || items[0],
+      count: e.count || 0, good: c.good || 0, bad: c.bad || 0, serious: c.serious || 0,
+      deals: typeof e.deals === "number" ? e.deals : (e.deals || []).length };
+  });
+  const quiet = rows.filter((r) => !r.count && !r.deals).map((r) => r.symbol);
+  const shown = rows.filter((r) => r.count || r.deals)
+    .sort((a, b) => b.serious - a.serious || b.bad - a.bad || b.count - a.count || a.symbol.localeCompare(b.symbol));
+  card.hidden = false;
+  const serious = rows.reduce((t, r) => t + r.serious, 0);
+  const g = (news.sources || {}).google_news || {};
+  const down = !g.searched && (g.failed || []).length ? " Google News did not answer in the last search, so its headlines are from the searches before." : "";
+  $("p-news-sub").textContent = `Each holding's most telling story of the past week from Google News and NSE filings, serious and bad news first` +
+    `${serious ? ` (${serious} serious)` : ""}. ${newsTagger(news)}; searched ${fmtIST(news.run_at)}.${down} The account does not trade on news.`;
+  const t = dataTable($("p-news"), [
+    { key: "symbol", label: "Stock", head: true, render: (r) => stockLink(r.symbol, "paper") },
+    { key: "top", label: "Headline", cls: "wrapcell", sortable: false,
+      render: (r) => (r.top ? h("div", { class: "news-cell" }, newsLink(r.top), newsMeta(r.top)) : `${r.deals} bulk or block deal${r.deals === 1 ? "" : "s"}: see its page`) },
+    { key: "count", label: "This week", num: true, desc: true, title: "Headlines that named it in the past week" },
+    { key: "bad", label: "Bad", num: true, desc: true, opt: true, title: "Stories that are bad news" },
+    { key: "good", label: "Good", num: true, desc: true, opt: true, title: "Stories that are good news" },
+  ], { caption: "The paper account's holdings in the news", empty: "No headline named a holding in the past week." });
+  t.rows = shown;
+  $("p-news-note").textContent = quiet.length ? `No headline named ${quiet.length === 1 ? quiet[0] : `${quiet.length} holdings (${quiet.join(", ")})`} in the past week.` : "";
+}
 
 // ---------------------------------------------------------------- the day's moves
 // The latest close and the move on the day of a stock that traded on the last day of the price file
@@ -4794,6 +4955,10 @@ function renderStock(sym, tab, flip) {
     t.rows = dates.map((x, i) => Object.fromEntries([["date", x], ["today", !!today && i === dates.length - 1], ...series.map((sr) => [sr.key, sr.words(i)])])).reverse();
   }
 
+  // in the news
+  const nc = newsCard(sym);
+  if (nc) parts.push(nc);
+
   // what the paper accounts did with it
   for (const [label, row, trades, orders] of [["Paper account", hold, only(d.pTrades), only(d.pOrders)], ["ML paper account", xHold, only(d.mTrades), only(d.mOrders)]]) {
     if (!row && !trades.length && !orders.length) continue;
@@ -5189,7 +5354,7 @@ async function main() {
   if (open) enter(open);
   dataIn();
   setupTape();
-  setupInstall(loadStocks().then(() => { drawTape(); drawMovers(); }));
+  setupInstall(loadStocks().then(() => { drawTape(); drawMovers(); drawNews(); }));
 }
 main();
 </script>

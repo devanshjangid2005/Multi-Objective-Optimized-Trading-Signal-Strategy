@@ -43,12 +43,14 @@ jobs:
             echo "::notice::GitHub Pages is not set to publish from GitHub Actions yet (Settings > Pages > Source: GitHub Actions), so nothing was deployed."
           fi
 
+      # The news record (wide/news/archive and deals, monthly files the page does not read,
+      # some 150 MB a year) stays on the daily branch, so the site keeps well under Pages' 1 GB.
       - name: Put the dashboard next to the daily files
         if: steps.pages.outputs.source == 'workflow'
         run: |
           git fetch --depth 1 origin daily
           mkdir site
-          git archive FETCH_HEAD | tar -x -C site
+          git archive FETCH_HEAD | tar -x -C site --exclude=wide/news/archive --exclude=wide/news/deals
           cp -R dashboard/. site/
 
       - name: Upload the site
