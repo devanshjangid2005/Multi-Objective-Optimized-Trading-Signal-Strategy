@@ -357,6 +357,10 @@ NOT = {
         "SBI Research",  # its economists on the economy
     ],
     "SUNPHARMA": ["Sun Pharma Advanced"],
+    "TITAN": [
+        *("Titan Intech", "Titan Biotech", "Titan Securities", "Titan Machinery"),
+        *("Titan Acquisition", "Titan International", "Titan Cement", "Titan Mining"),
+    ],
     "TMCV": ["Tata Motors Passenger", "Tata Motors PV"],
     "UNIONBANK": ["City Union Bank"],
     "VEDL": [
@@ -453,9 +457,34 @@ ELSEWHERE = {
         "TCS deposit",
         "tax collected at source",
     ],  # fmt: skip
-    "TRENT": ["Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent"],
+    "TITAN": ["OceanGate", "submersible", "Saturn", "Tech Titan"],
+    "TRENT": [
+        *("Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent", "Nottingham"),
+        *("Alexander-Arnold", "Trent Bridge", "River Trent", "Reznor"),
+    ],
     "UNIONBANK": ["Union Bank of Nigeria", "EFCC", "Nigeria", "Naira", "Arik Air"],
 }
+
+# Names that are also words, searched for only with "Ltd" or "shares" (the bare word would fill
+# a search with Valentine's Day and Saturn's moon): written as they are, they count in a
+# headline about business ("Multibagger Cupid jumps 8% ahead of F&O entry", "Eternal gets Rs
+# 98.51 crore GST demand"), not elsewhere ("Cupid's arrow", "the eternal question").
+WORD_NAMES = {
+    "CUPID": "Cupid",
+    "TITAN": "Titan",
+    "TRENT": "Trent",
+    "ETERNAL": "Eternal",
+    "LODHA": "Lodha",
+}
+BUSINESS = re.compile(
+    r"₹|\b(shares?|stocks?|scrip|Sensex|Nifty|NSE|BSE|F&O|circuits?|multibaggers?|brokerages?|"
+    r"target price|price target|m-?cap|market cap\w*|Q[1-4]|FY\s?'?\d\d|results|revenue|profits?|"
+    r"EBITDA|PAT|margins?|earnings|guidance|crores?|cr|lakhs?|Rs|INR|GST|tax|IPO|stake|dividends?|"
+    r"ratings?|top gainers?|top losers?)\b|"
+    r"\b(jump|surg|soar|rall|gain|ris|rose|climb|slip|fall|fell|drop|declin|plung|crash|tank|"
+    r"slump|slid|sink|sank|tumbl)\w*\s+(\w+\s+){0,2}\d+(\.\d+)?\s?(%|per ?cent)",
+    re.I,
+)
 
 # Terms that match only as written: "Indian Bank" but not "a major Indian bank", "IndiGo"
 # (written otherwise it is SHARED), "Lupin" but not the plant.
@@ -696,6 +725,11 @@ class Matcher:
             for s in self.terms
             if s in ELSEWHERE
         }
+        self.words = {
+            s: re.compile(rf"(?<![\w&]){re.escape(WORD_NAMES[s])}(?![\w&])")
+            for s in self.terms
+            if s in WORD_NAMES
+        }
 
     def _plain(self, symbol: str, title: str) -> str | None:
         """The headline with other exchanges' tickers and the other companies
@@ -710,7 +744,12 @@ class Matcher:
 
     def names(self, symbol: str, title: str) -> bool:
         text = self._plain(symbol, title)
-        return text is not None and any(p.search(text) for p in self.patterns.get(symbol, []))
+        if text is None:
+            return False
+        if any(p.search(text) for p in self.patterns.get(symbol, [])):
+            return True
+        word = self.words.get(symbol)  # a name that is also a word: in business news only
+        return bool(word and word.search(text) and BUSINESS.search(text))
 
     def by_shared(self, symbol: str, title: str) -> bool:
         """The headline names the stock only by short names that other things
@@ -742,7 +781,10 @@ class Matcher:
     def spans(self, symbol: str, title: str) -> list[tuple[int, int]]:
         """Where the headline names the stock."""
         text = _as_read(title)  # the same length as the title
-        return sorted(m.span() for p in self.patterns.get(symbol, []) for m in p.finditer(text))
+        found = list(self.patterns.get(symbol, []))
+        if symbol in self.words and BUSINESS.search(text):
+            found.append(self.words[symbol])
+        return sorted(m.span() for p in found for m in p.finditer(text))
 
 
 def _any_of(terms: list[str]) -> str:
@@ -943,7 +985,7 @@ EVENTS = [
         "price",
         r"\b(upper|lower) circuit\b|\b52-week (high|low)\b|\b(all-time|record) (high|low)\b|"
         r"\b(shares?|stocks?|scrip)\b.{0,40}\b(surg|soar|jump|rall|zoom|gain|ris|rose|climb|"
-        r"spurt|rocket|plung|crash|tank|slump|fall|fell|drop|declin|dip|slid|sink|sank|tumbl|"
+        r"spurt|rocket|plung|crash|tank|slump|fall|fell|drop|declin|dip|slid|slip|sink|sank|tumbl|"
         r"plummet|crack)\w*",
     ),
 ]
@@ -960,7 +1002,7 @@ GOOD = re.compile(
 )
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
-    r"declin\w*|dips?|dipped|slid(e|es|ing)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
+    r"declin\w*|dips?|dipped|slid(e|es|ing)?|slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
     r"miss(es|ed)?|weak\w*|loss(es)?|"
     r"profit[- ]?booking|"
@@ -1087,7 +1129,7 @@ NOT_PRICE = re.compile(
 # "crashes 20%", "down nearly 12.5 per cent", "sink another 20%": only filler words
 # between the fall and the number
 _FALL = re.compile(
-    r"\b(fall|fell|drop|crash|plung|tank|slump|slid|tumbl|sink|sank|declin|lose|lost|shed|"
+    r"\b(fall|fell|drop|crash|plung|tank|slump|slid|slip|tumbl|sink|sank|declin|lose|lost|shed|"
     r"down|cracks?|plummet|erod|wipe|nosediv)\w*"
     r"((?:\s+(?:by|over|nearly|almost|about|around|up to|upto|more than|as much as|another|"
     r"sharply|further|steeply|close to|roughly|a|an|whopping|massive))*)"

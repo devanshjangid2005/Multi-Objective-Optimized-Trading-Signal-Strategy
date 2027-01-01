@@ -257,6 +257,34 @@ def test_a_name_other_things_share_is_the_stock_s_when_the_headline_shows_it():
     assert ok("SBIN", "State Bank of India hikes lending rates", "wlos.com")  # its own name
 
 
+def test_a_name_that_is_also_a_word_counts_in_business_news():
+    m = news.Matcher(
+        {
+            "CUPID": "Cupid Ltd.",
+            "TITAN": "Titan Company Ltd.",
+            "TRENT": "Trent Ltd.",
+            "ETERNAL": "Eternal Ltd.",
+            "TFCILTD": "Tourism Finance Corporation of India Ltd.",
+        }
+    )
+    # searched for only as "Cupid Ltd", "Cupid shares" and the like
+    assert '"Cupid"' not in news.search_query(m.terms["CUPID"], 7)
+    assert m.names("CUPID", "Multibagger Cupid jumps over 8% ahead of F&O entry")
+    assert m.names("CUPID", "Cupid expects FY27 revenue to breach Rs 880 crore guidance")
+    assert m.names("ETERNAL", "Eternal Gets Rs 98.51 Cr GST Demand For FY23")
+    assert m.names("TITAN", "Kalyan Jewellers Falls Nearly 4%, Titan Slips Over 2%")
+    assert m.names("TRENT", "Nifty 50 Top Gainers & Losers: Trent Up 1.87%")
+    assert not m.names("CUPID", "Cupid's arrow: how to find love this Valentine's Day")
+    assert not m.names("ETERNAL", "The eternal question of love and loss")
+    assert not m.names("TITAN", "Titan unveils a new campaign with Sobhita Dhulipala")
+    assert not m.names("TITAN", "Titan Biotech shares hit upper circuit")  # another company
+    assert not m.names("TITAN", "Tech Titan Musk sells $5 billion of Tesla stock")
+    assert not m.names("TRENT", "Trent Alexander-Arnold shares an emotional message")
+    # and a headline of two stocks names both
+    title = "Cupid hits 28% lower circuit: TFCI, other Halwasiya stocks crash up to 20%"
+    assert m.named(title) == {"CUPID", "TFCILTD"} and m.spans("CUPID", title) == [(0, 5)]
+
+
 def test_old_pages_and_foreign_sites_are_left_out():
     assert news.skip_site("scanx.trade") and news.skip_site("youtu.be")
     assert news.skip_site("leadership.ng") and news.skip_site("kalkine.com.au")
@@ -376,6 +404,7 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             True,
         ),
         ("Cupid shares see profit booking at year end", 1, "other", "bad", False),
+        ("Axis Bank detects cybersecurity incident, shares slip 1%", 1, "price", "bad", False),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):
@@ -407,6 +436,8 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Godrej Properties Share Price: Why It Fell, Profit Down 62%", False),
         ("Volume shocker: Kaynes tanks 10% on trades of 4 mn shares; hits 3-year low", True),
         ("Patanjali Foods Share Price Crashes 18% in Record Intraday Fall", True),
+        ("Dixon Technologies (India) Ltd Slips 10%", True),
+        ("Axis Bank detects cybersecurity incident, shares slip 1%", False),
         ("Tata Elxsi shares down 66% from record high; what's next?", False),
         # a forensic audit, not a figure of speech
         ("SEBI orders forensic audit of Gensol Engineering", True),
