@@ -471,6 +471,32 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             "neutral",
             False,
         ),
+        # a deal signed, sized or between two named parties; not one in passing
+        (
+            "Japan's SMBC to take control of Yes Bank in Rs 70,000 crore deal",
+            1,
+            "deal",
+            "neutral",
+            False,
+        ),
+        ("Yes Bank-SMBC deal: What investors need to know", 1, "deal", "neutral", False),
+        (
+            "Zydus, Formycon sign licensing deal for a biosimilar in Europe",
+            1,
+            "deal",
+            "neutral",
+            False,
+        ),
+        ("TCS bags a $1 billion deal from a UK insurer", 1, "order", "good", False),
+        ("Nomura names Infosys top IT pick as firm exits bad deals", 1, "rating", "neutral", False),
+        ("IHCL Unveils Festive Offers and December Stay Deals", 1, "other", "neutral", False),
+        (
+            "G V Prasad To Oversee Leadership Transition At Dr. Reddy's",
+            1,
+            "management",
+            "neutral",
+            False,
+        ),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):

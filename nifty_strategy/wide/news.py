@@ -958,8 +958,8 @@ EVENTS = [
     (
         "order",
         r"\b(bags?|bagged|wins?|won|secures?|secured|receives?|received|grabs?|bag)\b.{0,60}"
-        r"\b(orders?|contracts?|projects?|LoA|letters? of (award|intent))\b|\border (win|book|"
-        r"inflows?)s?\b|\bnew orders?\b",
+        r"\b(orders?|contracts?|deals?|projects?|LoA|letters? of (award|intent))\b|"
+        r"\border (win|book|inflows?)s?\b|\bnew orders?\b",
     ),
     (
         "regulator",
@@ -987,8 +987,13 @@ EVENTS = [
     (
         "deal",
         r"\b(acquir\w*|(?<!talent )acquisition|merger|merges?|amalgamation|demerger|stake|"
-        r"joint venture|JV|"
-        r"takeover|open offer|divest\w*|tie-?up|partnership|MoU|collaborat\w*)\b",
+        r"joint venture|JV|takeover|open offer|divest\w*|tie-?up|partnership|MoU|collaborat\w*|"
+        r"(take|takes|taking|took|get|gets|buy|buys|acquire|acquires) control)\b|"
+        # a deal signed or sized, or two parties' ("Yes Bank-SMBC deal"), not "exits bad deals"
+        r"\b(sign|ink|seal|strike|struck|clinch|announc|complet|finali[sz]|enter|clear|approv)\w*"
+        r"\b.{0,50}\bdeals?\b|\bdeals? (with|for|worth|to buy|to acquire|to sell)\b|"
+        r"\b(crore|cr|bn|billion|million|mn)\b.{0,20}\bdeals?\b|\w[-\u2013]\w+ deals?\b|"
+        r"\bdeal (announcement|value|size|talks?)\b",
     ),
     (
         "rating",
@@ -1000,7 +1005,8 @@ EVENTS = [
     (
         "management",
         r"\b(CEO|CFO|COO|MD|managing director|chairman|chairperson|chief executive|director|"
-        r"resign\w*|steps? down|quits?|appoint\w*|auditor)\b",
+        r"resign\w*|steps? down|quits?|appoint\w*|auditor|succession|"
+        r"leadership (transition|change|rejig|shake-?up|reshuffle)\w*)\b",
     ),
     (
         "price",
