@@ -475,7 +475,7 @@ FOREIGN_TICKER = re.compile(
     r"\s*[A-Z0-9.-]+"
 )
 
-# Sources left out: videos and reposts, sites that put old pages under new dates, and sites
+# Sources left out: videos, reposts and posts, sites that put old pages under new dates, and sites
 # whose pages on Indian stocks are written by machine from the day's prices ("X climbs
 # Wednesday, outperforms competitors", "X Share Price Today: 5.08% Drop and Valuation View").
 SKIP_SITES = {
@@ -483,6 +483,15 @@ SKIP_SITES = {
     "youtu.be",
     "m.youtube.com",
     "linkedin.com",
+    # posts on social networks
+    "facebook.com",
+    "m.facebook.com",
+    "instagram.com",
+    "x.com",
+    "twitter.com",
+    "threads.net",
+    "threads.com",
+    "reddit.com",
     "steady.page",
     "scanx.trade",
     "bfsi.eletsonline.com",
@@ -1042,9 +1051,10 @@ _FALL = re.compile(
     r"\s+(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)",
     re.I,
 )
-# a fall over three days or more, months, from a peak or this year is not the day's news
+# a fall over three days or more, months, from a peak or this year is not the day's news (in
+# the same clause: "crash over 44% in two days, stock hits 5-month low" is)
 _OVER_TIME = re.compile(
-    r"^\s*(in|over|since|from|this|so far|YTD|during)\b.{0,25}?\b(months?|years?|quarters?|"
+    r"^\s*(in|over|since|from|this|so far|YTD|during)\b[^,;:|]{0,25}?\b(months?|years?|quarters?|"
     r"YTD|peaks?|highs?|record|top|listing|IPO|20\d\d|year)\b|^\s*(YTD|year to date|so far)|"
     r"^\s*(in|over)( the past| the last| last)? ((\d{2,}|[3-9]|three|four|five|six|seven|eight|"
     r"nine|ten) (days|sessions|trading sessions)|(\d+|a|one|two|three|four) weeks?)\b",

@@ -378,6 +378,7 @@ def test_rule_tags(title, named, event, direction, serious):
             "RR Kabel shares fall 38% in 3 months - Is cable stock a value buy now?",
             False,
         ),
+        ("Cupid shares crash over 44% in two days, stock hits 5-month low after F&O debut", True),
         ("Why Jewellery Stocks Fall Up To 10% In Today's Trade", False),
         ("ICICI Bank card machines drop 91% in RBI data", False),
         ("Infosys H-1B approvals rise, but filings plunge 90%", False),
@@ -602,6 +603,7 @@ def test_pages_that_are_not_news_and_other_languages():
     assert news.NOT_NEWS.search("Ronald Paul King Obituary (2026) - Benton, ME")
     assert not news.NOT_NEWS.search("SBI Q3 results: net profit rises 20% to Rs 21,000 crore")
     assert news.skip_site("newsbreak.com") and news.skip_site("transfermarkt.com")
+    assert news.skip_site("facebook.com") and news.skip_site("instagram.com")
     assert news.skip_site("unian.ua") and news.skip_site("monitor.co.ug")
 
 

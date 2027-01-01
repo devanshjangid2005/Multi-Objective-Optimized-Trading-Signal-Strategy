@@ -659,19 +659,19 @@ changes.
 Every weekday evening the daily job also gathers the news on the stocks the dashboard shows
 ([`nifty_strategy/wide/news.py`](nifty_strategy/wide/news.py)):
 
-* **Google News**, one search per stock for its name and the short names headlines use (L&T,
-  HUL, Zomato for Eternal), in Indian English news, keeping the headlines that name it. Other
-  companies with similar names are kept apart: L&T Finance's headlines are not L&T's, nor SBI
-  Life's the State Bank of India's, nor City Union Bank's Union Bank of India's. A headline that
-  names a stock only by a short name other things share (SBI is also a bureau of investigation
-  in Ukraine and in US states, ITC a US trade body, HUL and UPL football teams and leagues,
-  Indigo a colour) counts when it shows that it means the Indian company: it comes from a site of
-  Indian news (an .in address, or a site with two or more headlines placed in India in this
-  month's and last month's record), has a word that places it in India (rupees, crore, the
-  Sensex, an Indian city or state) or names another of the stocks by its own name. Left out too:
-  quote and price pages, live blogs, videos, job notices and exam results, obituaries, pages of
-  prices and figures written by machine, old pages under new dates, sites abroad (where Union
-  Bank or PNB is another bank) and headlines not in English;
+* **Google News**, one search per stock for its name and the short names headlines use (L&T, HUL,
+  Zomato for Eternal), in Indian English news, keeping the headlines that name it. Other companies
+  with similar names are kept apart: L&T Finance's headlines are not L&T's, nor SBI Life's the
+  State Bank of India's, nor City Union Bank's Union Bank of India's. A headline that names a
+  stock only by a short name other things share (SBI is also a bureau of investigation in Ukraine
+  and in US states, ITC a US trade body, HUL and UPL football teams and leagues, Indigo a colour)
+  counts when it shows that it means the Indian company: it comes from a site of Indian news (an
+  .in address, or a site with two or more headlines placed in India in this month's and last
+  month's record), has a word that places it in India (rupees, crore, the Sensex, an Indian city
+  or state) or names another of the stocks by its own name. Left out too: quote and price pages,
+  live blogs, videos, posts on social networks, job notices and exam results, obituaries, pages of
+  prices and figures written by machine, old pages under new dates, sites abroad (where Union Bank
+  or PNB is another bank) and headlines not in English;
 * **NSE's company announcements** of each day (the `an` file in NSE's daily PR zip), read for
   the few that report bad news: a default on debt, insolvency proceedings against the company, a
   raid or search, a fraud or forensic audit, an order or show-cause notice from SEBI, the RBI or
@@ -910,7 +910,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 310 tests, under a minute
+python -m pytest                    # 311 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -972,7 +972,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    310 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    311 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
