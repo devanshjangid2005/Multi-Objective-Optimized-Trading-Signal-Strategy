@@ -1631,6 +1631,12 @@ def test_rule_tags(title, named, event, direction, serious):
         ("Mutual fund inflows into Cupid drop 30%", False),
         ("Debt-laden Vodafone Idea shares crash 12%", True),
         ("Cupid shares crash 20% after promoter stake sale", True),
+        ("Yes Bank's slippages fall 20% in Q3; NIM improves", False),
+        ("Ola Electric's net loss falls 40%", False),
+        # the share's fall, told after another's
+        ("Cupid Q2 profit falls 30%, stock crashes 15%", True),
+        ("Revenue misses estimates, Cupid stock falls 12%", True),
+        ("Cupid shares extend losses and fall 12%", True),
         (
             "IIFL Finance Reports Tax Show-Cause Notice Over Rs 9,292 Crore Penalty",
             True,

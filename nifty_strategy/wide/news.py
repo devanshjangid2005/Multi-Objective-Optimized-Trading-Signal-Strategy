@@ -1525,13 +1525,19 @@ _OVER_TIME = re.compile(
     re.I,
 )
 # what fell, named just before the fall, is not the share: "Adani Group's net debt falls 10%",
-# "FII holding in HDFC Bank falls 11%", "Mutual fund inflows into Cupid drop 30%"
+# "FII holding in HDFC Bank falls 11%", "Mutual fund inflows into Cupid drop 30%", "Yes Bank's
+# slippages fall 20%", "Ola Electric's net loss falls 40%"
 _NOT_SHARE_BEFORE = re.compile(
     r"\b(debt|borrowings?|stakes?|holdings?|shareholding|premiums?|collections?|capex|spending|"
     r"inflows?|outflows?|costs?|expenses|provisions?|investments?)\s+((in|into|of|from)\s+)?"
-    r"([\w&'.-]+\s+){0,2}?$",
+    r"([\w&'.-]+\s+){0,2}?$|"
+    # right before it (not "shares extend losses with another 30% fall")
+    r"\b(loss(es)?|NPAs?|GNPAs?|NNPAs?|bad loans|slippages?|delinquenc\w*|defaults?|attrition)\s+"
+    r"((in|for)\s+(Q[1-4]|the\s+quarter)\s+)?$",
     re.I,
 )
+# the share, named after what else fell: "Cupid Q2 profit falls 30%, stock crashes 15%"
+_SHARE_WORD = re.compile(r"\b(shares?|stocks?|scrip|share price)\b", re.I)
 # "first annual loss since 2013; stock ends 2026 down over 14%": the year's fall
 _YEAR_BEFORE = re.compile(
     r"\b(annual|yearly|ends? 20\d\d|ended 20\d\d|20\d\d so far|this year|YTD|year[- ]to[- ]date|"
@@ -1957,8 +1963,13 @@ def big_fall(title: str) -> bool:
         if float(size) < 10:
             continue
         before = title[max(0, m.start() - 40) : m.start()]
-        # what fell is named in the same clause: "Volume shocker: Kaynes tanks 10%" is the share's
-        if NOT_PRICE.search(re.split(r"[:;|]", before)[-1]) or _OVER_TIME.search(title[m.end() :]):
+        # what fell is named in the same clause, and the share not after it ("Volume shocker:
+        # Kaynes tanks 10%" and "Revenue misses estimates, Cupid stock falls 12%" are the share's)
+        clause = re.split(r"[:;|]", before)[-1]
+        named = [w.end() for w in NOT_PRICE.finditer(clause)]
+        if named and not _SHARE_WORD.search(clause, named[-1]):
+            continue
+        if _OVER_TIME.search(title[m.end() :]):
             continue
         if _YEAR_BEFORE.search(before) or _NOT_SHARE_BEFORE.search(before):
             continue
