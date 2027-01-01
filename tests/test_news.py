@@ -1654,6 +1654,8 @@ def test_serious_news_is_rare(title, serious):
             "good",
         ),  # fmt: skip
         ("Cupid Shares Fall 20% Despite 133% Profit Growth", "bad"),
+        ("TCS Q3 net profit at ₹12,380 crore, up 12% YoY", "good"),
+        ("TCS Q3 results: Profit at ₹12,380 crore, down 2% YoY", "bad"),
         # a loss narrowed or turned into a profit is good news, a loss that grows bad news
         ("Swiggy Q3 net loss narrows to ₹799 crore", "good"),
         ("Ola Electric narrows loss to ₹362 crore in Q2", "good"),

@@ -1777,7 +1777,10 @@ BAD_FALL = re.compile(
 # a company's profit says more of its quarter than its sales do: "Profit falls 7% YoY to
 # ₹6,106 crore; revenue up 2%" is bad news, "Net profit up 5%, revenue down 1.2%" good
 _PROFIT = r"(profits?|PAT|net income|earnings|EBITDA|bottom ?line)"
-_THEN = r"\s+((?!margins?\b)\w+\s+){0,2}?"  # its margin is another thing: "EBITDA margin contracts"
+_THEN = (  # its margin is another thing ("EBITDA margin contracts"); a sum may come first
+    r"(\s+((?!margins?\b)\w+\s+){0,2}?|\s+(at|of)\s+(Rs\.?\s?|₹\s?|INR\s?)?\d[\d,.]*\s*"
+    r"(crores?|cr|lakhs?|million|billion|mn|bn)?\s*,?\s+)"
+)
 PROFIT_UP = re.compile(
     r"\b" + _PROFIT + _THEN + r"(rises?|rose|risen|jumps?|jumped|surges?|surged|soars?|"
     r"soared|climbs?|climbed|grows?|grew|up|higher|increases?|increased|doubles?|doubled|"
