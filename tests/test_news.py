@@ -1465,6 +1465,10 @@ def test_each_stock_takes_its_own_part_of_a_headline():
     assert news.own_part("Infosys, TCS see H-1B approvals rise | FE", "TCS", match) == (
         "Infosys, TCS see H-1B approvals rise"
     )
+    # the gains are in visas, told in another part of the headline
+    title = "Amazon tops FY26 H-1B approvals; Google, Infosys, TCS post sharp gains"
+    assert tags(title, "INFY") == ("neutral", False)
+    assert tags(title, "TCS") == ("neutral", False)
 
 
 def test_the_sum_a_headline_names():

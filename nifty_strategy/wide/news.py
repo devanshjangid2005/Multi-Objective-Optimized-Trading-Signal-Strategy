@@ -2031,7 +2031,7 @@ def rule_tags(
     of the stock's own move ("Groww hits new high; Cupid tanks 10%"), that
     part gives its direction and its falls. ``others``: kinds of serious news
     in it that are another's (others_case)."""
-    title = _as_read(title)
+    title = whole = _as_read(title)
     roundup = (
         named >= 3 or bool(ROUNDUP.search(title)) or (named >= 2 and bool(LISTS.search(title)))
     )
@@ -2063,7 +2063,7 @@ def rule_tags(
         wins += [m.span("verb") for m in APPROVED_BY.finditer(rest)]
         good = [(s, e) for s, e in wins if not any(a < e and s < b for a, b in legal)]
         score += len(good) - len(BAD.findall(rest))
-        if VISA_COUNT.search(own):
+        if VISA_COUNT.search(whole):
             score = 0  # a count of the visas its staff got is not news of its business
         stated = _STATED.search(own)
         closed = stated and (stated["up2"] or stated["down2"])
