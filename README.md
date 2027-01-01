@@ -752,13 +752,14 @@ provisions"), a loss narrowed or turned into a profit ("Swiggy Q3 net loss narro
 a clearance from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
 Technologies; target of Rs 14,900", "Broker's Call: Solar Industries (Add)", "Motilal Oswal Sticks
 To 'Buy'") good news ("tax department drops ₹164 crore GST demand"), and an order another company
-won from or for the stock ("SPML Infra wins ₹532 crore order from Power Grid") or an award another
-won from it ("School Wins Prestigious Wipro Earthian National Award") is not the stock's. Its own
-board's or members' approvals and a count of the visas its staff got ("H-1B approvals rise for
-Infosys and TCS") cut neither way. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository
-secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up
-to 800 headlines a day) reads each day's new headlines instead, and the word rules stay for the rest
-and for any it cannot tag.
+won from or for the stock ("SPML Infra wins ₹532 crore order from Power Grid"), an award another won
+from it ("School Wins Prestigious Wipro Earthian National Award") or money another raised from it
+("NDTV secures Rs 287 crore from Adani Enterprises") is not the stock's. Its own board's or members'
+approvals and a count of the visas its staff got ("H-1B approvals rise for Infosys and TCS") cut
+neither way. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
+(`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
+headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
+for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
 reports in a day. The headlines that tell one story are grouped (they came within two days of each

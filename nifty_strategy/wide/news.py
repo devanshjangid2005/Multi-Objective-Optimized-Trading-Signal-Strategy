@@ -2192,8 +2192,13 @@ _AGAINST_THEM = re.compile(
 # the stock named as where an order comes from: "SPML Infra wins Rs 532 crore order from
 # Power Grid Corporation of India", "Ion Exchange Bags ₹162 Crore Contract From BPCL"
 _ORDER_FROM_BEFORE = re.compile(
-    r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b"
-    r"[^,;:|]{0,60}\b(from|by)\s+(the\s+)?$|"
+    r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent|acceptance)|LNTP|"
+    r"notices? to proceed)\b[^,;:|]{0,60}\b(from|by)\s+(the\s+)?$|"
+    # or where money another has raised or got comes from: "NDTV secures Rs 287 crore from Adani
+    # Enterprises", "VB Group secures INR 125 crore construction finance from AU Small Finance Bank"
+    r"\b(gets?|got|secures?|secured|raises?|raised|receives?|received|avails?|availed|"
+    r"mobilis\w*|mobiliz\w*)\s+[^,;:|]{0,20}?(Rs\.?|₹|INR|USD|\$)\s?[\d,.]+[^,;:|]{0,50}\bfrom\s+"
+    r"(the\s+)?$|"
     # or for it, after another won it: "Pace Digitek subsidiary bags ₹367 crore BESS order for
     # NTPC Mouda project" (not "Big order for BHEL")
     r"\b(gets?|got|bags?|bagged|wins?|won|secures?|secured|receives?|received|lands?|landed|"

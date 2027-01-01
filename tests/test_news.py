@@ -413,6 +413,13 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             " 1,400+ Sites",
             "MAHABANK",
         ),
+        ("Sterling and Wilson receives LNTP from NTPC for 1 GW solar project", "NTPC"),
+        # nor is the one the money another raised comes from
+        ("NDTV secures Rs 287 crore from Vedanta", "VEDL"),
+        (
+            "VB Group secures INR 125 crore construction finance from Bank of Maharashtra",
+            "MAHABANK",
+        ),
     ]:
         tags = news.tags_for(title, symbol, m, {"MAHABANK"})
         assert (tags["event"], tags["direction"]) == ("other", "neutral"), title
