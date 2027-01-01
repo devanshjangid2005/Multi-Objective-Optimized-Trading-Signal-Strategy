@@ -34,6 +34,16 @@ jobs:
         run: |
           du -sh live/wide/news/* && ls live/wide/news/stocks | wc -l
           python -c "import json; d=json.load(open('live/wide/news/latest.json')); print({k: d[k] for k in ('added', 'searched_days', 'sources')})"
+      - name: Headlines of the two Tata Motors
+        run: |
+          python - <<'EOF'
+          import json
+          for s in ("TMCV", "TMPV"):
+              items = json.load(open(f"live/wide/news/stocks/{s}.json"))["items"]
+              print(s, len(items), "stories")
+              for it in items[:40]:
+                  print("  ", it.get("ev"), it.get("dir"), it.get("n"), it.get("t", "")[:110])
+          EOF
       - name: Alerts, printed only
         run: python -m nifty_strategy.alerts --live live --dry-run --news success
       - uses: actions/upload-artifact@v4
