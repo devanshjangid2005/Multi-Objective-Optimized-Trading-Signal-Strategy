@@ -990,8 +990,10 @@ EVENTS = [
     (
         "order",
         r"\b(bags?|bagged|wins?|won|secures?|secured|receives?|received|grabs?|bag)\b.{0,60}"
-        r"\b(orders?|contracts?|deals?|projects?|LoA|letters? of (award|intent))\b|"
-        r"\border (win|book|inflows?)s?\b|\bnew orders?\b",
+        r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b|"
+        r"\b(gets?|got|lands?|landed|clinch\w*|awarded|signs?|signed|inks?|inked)\b.{0,50}"
+        r"\b(orders?|contracts?|LoA|LoI|letters? of (award|intent))\b|"
+        r"\border (win|book|inflows?)s?\b|\bnew orders?\b|\b(L1|L-1|lowest) bidder\b",
     ),
     (
         "regulator",
@@ -1059,8 +1061,13 @@ LEGAL_ORDER = re.compile(
     r"\b(tax|GST|CGST|SGST|IGST|VAT|excise|customs|penalty|assessment|rectification|appellate|"
     r"adjudicat\w*|attachment|court|tribunal|NCLT|NCLAT|CESTAT|ITAT|SEBI|RBI|regulator\w*|"
     r"interim|stay|arbitral)(\s+(?!and\b|or\b)[\w-]+){0,2}\s+orders?\b|\bdemand orders?\b|"
-    r"\borders?\s+(confirming|imposing|levying|setting aside|dismissing|quashing|upholding|"
-    r"reducing|with (a )?(tax )?demand|of (tax )?demand)",
+    r"\borders?\s+(confirming|imposing|levying|raising|setting aside|dismissing|quashing|"
+    r"upholding|reducing|with (a )?(tax )?demand|of (tax )?demand)|"
+    # one it appeals, or a court's on a merger: "to challenge order in appeal", "Tata Steel
+    # Gets Certified Order on Neelachal Merger"
+    r"\b(challeng|appeal|contest)\w*\s+(the\s+|this\s+|an?\s+)?orders?\b|\bcertified orders?\b|"
+    r"\borders?\s+(on|approving|sanctioning)\s+(the\s+)?(\w+\s+){0,2}?"
+    r"(merger|amalgamation|demerger|scheme)",
     re.I,
 )
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
@@ -1073,7 +1080,9 @@ GOOD = re.compile(
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
-    r"\d+(\.\d+)?\s?(%|per ?cent) upside|"
+    r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest) bidder|"
+    r"(gets?|got|lands?|landed|clinch\w*|receiv\w*)\s+([\w₹$.,-]+\s+){0,4}?"
+    r"(orders?|contracts?|LoA|LoI)|"
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?losing "
     r"(streak|run))\b",
     re.I,
@@ -1507,6 +1516,33 @@ _AGAINST_THEM = re.compile(
 )
 
 
+# the stock named as where an order comes from: "SPML Infra wins Rs 532 crore order from
+# Power Grid Corporation of India", "Ion Exchange Bags ₹162 Crore Contract From BPCL"
+_ORDER_FROM_BEFORE = re.compile(
+    r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b"
+    r"[^,;:|]{0,60}\b(from|by)\s+(the\s+)?$",
+    re.I,
+)
+# or as whose order another has won: "Magellanic Cloud Gets ₹110-Crore Bank Of Maharashtra LOI"
+_WON_BEFORE = re.compile(
+    r"\b(gets?|got|bags?|bagged|wins?|won|secures?|secured|receives?|received|lands?|landed|"
+    r"clinch\w*|grabs?)\s+[^,;:|]{0,30}$",
+    re.I,
+)
+_ORDER_AFTER = re.compile(r"^('s)?\s+(\w+\s+){0,2}?(orders?|contracts?|LoA|LoI)\b", re.I)
+
+
+def customer(title: str, spans: list[tuple[int, int]]) -> bool:
+    """The stock is the customer of an order another has won: the headline
+    names it only as where the order comes from, or as whose it is."""
+    title = _as_read(title)
+    return bool(spans) and all(
+        _ORDER_FROM_BEFORE.search(title[:start])
+        or (_WON_BEFORE.search(title[:start]) and _ORDER_AFTER.search(title[end:]))
+        for start, end in spans
+    )
+
+
 def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str]:
     """The kinds of serious news (serious_kinds) in a headline that are
     another's: the stock is the one going to court or sending the notice, its
@@ -1609,7 +1645,13 @@ def rule_tags(
         rest = DESPITE.sub(" ", own)
         score = -len(BAD_RISE.findall(rest))
         rest = BAD_RISE.sub(" ", rest)
-        score += len(GOOD.findall(rest)) - len(BAD.findall(rest))
+        legal = [m.span() for m in LEGAL_ORDER.finditer(rest)]  # a tax order got is no win
+        good = [
+            m
+            for m in GOOD.finditer(rest)
+            if not any(a < m.end() and m.start() < b for a, b in legal)
+        ]
+        score += len(good) - len(BAD.findall(rest))
         stated = _STATED.search(own)
         if stated:  # the share's own move, as the headline puts it first, is the way it cuts
             score = 1 if stated["up"] else -1
@@ -2274,8 +2316,12 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     """rule_tags for a headline about ``symbol``: its own part, the other
     side's case set aside and the companies of the same name read as units."""
     part = match.as_units(symbol, own_part(title, symbol, match))
-    others = others_case(title, match.spans(symbol, title), symbol in banks)
-    return rule_tags(match.as_units(symbol, title), len(match.named(title)), part, others)
+    spans = match.spans(symbol, title)
+    others = others_case(title, spans, symbol in banks)
+    tags = rule_tags(match.as_units(symbol, title), len(match.named(title)), part, others)
+    if tags["event"] in ("order", "deal", "other") and customer(title, spans):  # another's win
+        tags.update(event="other", direction="neutral", serious=False)
+    return tags
 
 
 def retag(

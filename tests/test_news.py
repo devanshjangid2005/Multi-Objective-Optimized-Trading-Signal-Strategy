@@ -343,6 +343,35 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
     ]
 
 
+def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
+    m = news.Matcher(
+        {
+            "POWERGRID": "Power Grid Corporation of India Ltd.",
+            "RELIANCE": "Reliance Industries Ltd.",
+            "MAHABANK": "Bank of Maharashtra",
+            "BHEL": "Bharat Heavy Electricals Ltd.",
+            "NTPC": "NTPC Ltd.",
+        }
+    )
+    for title, symbol in [
+        ("SPML Infra wins Rs. 532 crore order from Power Grid Corporation of India", "POWERGRID"),
+        (
+            "LCC Projects Bags ₹46.97 Crore Reliance Industries Contract With 180-Day Deadline",
+            "RELIANCE",
+        ),
+        (
+            "Magellanic Cloud Unit Secures ₹110 Crore Letter Of Intent From Bank of Maharashtra; "
+            "Shares Fall 1.9%",
+            "MAHABANK",
+        ),
+        ("BHEL bags ₹2,000 crore order from NTPC", "NTPC"),
+    ]:
+        tags = news.tags_for(title, symbol, m, {"MAHABANK"})
+        assert (tags["event"], tags["direction"]) == ("other", "neutral"), title
+    tags = news.tags_for("BHEL bags ₹2,000 crore order from NTPC", "BHEL", m, set())
+    assert (tags["event"], tags["direction"]) == ("order", "good")
+
+
 @pytest.mark.parametrize(
     "title, named, event, direction, serious",
     [
@@ -611,6 +640,44 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             False,
         ),
         ("HDFC Bank down 13% YTD, set to snap 12-yr winning run", 1, "other", "bad", False),
+        # an order got, landed or signed, or a bid won; a tax office's order got is no win
+        ("Solar Industries India Gets Order Worth 34 Billion Rupees", 1, "order", "good", False),
+        (
+            "Bharat Forge-led consortium emerges as L1 bidder for India's AMCA fighter programme",
+            1,
+            "order",
+            "good",
+            False,
+        ),
+        (
+            "Defence Ministry signs ₹440-crore contract with BEL for Navy electronic warfare",
+            1,
+            "order",
+            "neutral",
+            False,
+        ),
+        (
+            "HDFC Life Insurance gets ₹255 crore GST demand for FY23, to challenge order in appeal",
+            1,
+            "regulator",
+            "neutral",
+            False,
+        ),
+        (
+            "Muthoot Finance Gets Order Raising Tax Demand, Penalty Totaling 55.2 Million Rupees",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "Adani Power Gets ₹17 Crore GST Demand Order From Ranchi Office",
+            1,
+            "regulator",
+            "neutral",
+            False,
+        ),
+        ("Tata Steel Gets Certified Order on Neelachal Merger", 1, "deal", "neutral", False),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
