@@ -1030,7 +1030,10 @@ EVENTS = [
     ),
     (
         "rating",
-        r"\b(upgrades?|downgrades?|target price|price target|initiates? coverage|ratings?|"
+        # a broker's upgrade, not a data plan's or a fleet's ("Emkay upgrades IndiGo to Buy")
+        r"\b((upgrad|downgrad)\w*\s+(\w+\s+){0,3}?(to|stock|shares?|rating|outlook|target)|"
+        r"(rating|outlook|earnings|estimates?) (upgrades?|downgrades?)|"
+        r"target price|price target|initiates? coverage|ratings?|"
         r"overweight|underweight|outperform|underperform|buy call|sell call|brokerages?|"
         r"Jefferies|Morgan Stanley|Goldman Sachs|CLSA|Nomura|Macquarie|Motilal Oswal|Citi|"
         r"JPMorgan|UBS|HSBC|Bernstein|Nuvama|CRISIL|ICRA|CARE Ratings|Moody's|Fitch)\b",
@@ -1068,7 +1071,11 @@ GOOD = re.compile(
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
     r"strong|robust|wins?|won|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
-    r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*)\b",
+    r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
+    r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
+    r"\d+(\.\d+)?\s?(%|per ?cent) upside|"
+    r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?losing "
+    r"(streak|run))\b",
     re.I,
 )
 BAD = re.compile(
@@ -1083,6 +1090,10 @@ BAD = re.compile(
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
+    r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
+    r"target (price )?cuts?|\d+(\.\d+)?\s?(%|per ?cent) downside|nosediv\w*|"
+    r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?winning "
+    r"(streak|run)|"
     r"cyber-?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|data leaks?|ransomware|"
     r"outages?|cyber ?(security )?incidents?)\b",
     re.I,
@@ -1314,6 +1325,13 @@ BAD_RISE = re.compile(
     r"provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition)\s+"
     r"(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|climb\w*|grow|grows|mount\w*)\b|"
     r"\brais(e|es|ed|ing)\s+(\w+\s+){0,2}?(worries|concerns?|fears?|doubts?|red flags?)\b",
+    re.I,
+)
+
+# what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
+# its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
+DESPITE = re.compile(
+    r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b[^,;:|.?!\u2013\u2014]*",
     re.I,
 )
 
@@ -1588,8 +1606,10 @@ def rule_tags(
         score = 1  # promoters releasing pledged shares
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
-        rest = BAD_RISE.sub(" ", own)
-        score = len(GOOD.findall(rest)) - len(BAD.findall(rest)) - len(BAD_RISE.findall(own))
+        rest = DESPITE.sub(" ", own)
+        score = -len(BAD_RISE.findall(rest))
+        rest = BAD_RISE.sub(" ", rest)
+        score += len(GOOD.findall(rest)) - len(BAD.findall(rest))
         stated = _STATED.search(own)
         if stated:  # the share's own move, as the headline puts it first, is the way it cuts
             score = 1 if stated["up"] else -1

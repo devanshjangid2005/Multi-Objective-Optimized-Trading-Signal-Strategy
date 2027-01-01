@@ -710,7 +710,9 @@ of Baroda fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headline
 stocks count as market roundups, and in one that tells of two, each takes its tags from its own
 part: in "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the
 share's own move ("Yes Bank shares fall 7% after board approves SMBC deal"), that is the way it
-cuts. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
+cuts. What a headline holds against itself does not count ("BofA cuts its target despite a strong
+growth outlook" is bad news), and a rise in something bad is bad news ("RBI flags rising gold loan
+NPAs"). Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
 (`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
 headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
 for any it cannot tag.
@@ -920,7 +922,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 359 tests, under a minute
+python -m pytest                    # 368 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -982,7 +984,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    359 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    368 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

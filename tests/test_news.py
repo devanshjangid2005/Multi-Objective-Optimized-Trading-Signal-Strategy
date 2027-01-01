@@ -576,6 +576,41 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
         ),
         ("Syrma SGS Shares Drop as Copper Surge Raises Cost Worries", 1, "price", "bad", False),
         ("HDFC Bank gained market share in home loans", 1, "other", "good", False),
+        # a broker's upgrade, not a data plan's; a target raised or cut; what the news holds
+        # against itself ("despite ...") is not the way it cuts
+        (
+            "Emkay upgrades IndiGo to Buy, raises December 2027 target price by 30%",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        ("Airtel Upgrades Rs 49, Rs 99 Data Plans", 1, "other", "good", False),
+        ("Tata Power advances Mumbai grid upgrade for data centres", 1, "other", "good", False),
+        (
+            "Paytm Share Price: Why has BofA cut its target price despite strong growth outlook?",
+            1,
+            "rating",
+            "bad",
+            False,
+        ),
+        ("Lupin Shares Fall Despite Japanese Biosimilar Approval", 1, "price", "bad", False),
+        ("BoFA projects 14.5% upside for Paytm even with UPI MDR delay", 1, "other", "good", False),
+        (
+            "Nomura names Infosys top IT pick, sees 33% upside as firm exits bad deals",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        (
+            "IndiGo shares snap 7-day losing streak despite weak market sentiment",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        ("HDFC Bank down 13% YTD, set to snap 12-yr winning run", 1, "other", "bad", False),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
