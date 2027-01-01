@@ -1143,6 +1143,10 @@ GOOD = re.compile(
     r"(services?|operations?|production|flights?|trading|work|supply|deliveries|exports?)\s+"
     r"(\w+\s+){0,2}?(to\s+)?resum(e|es|ed|ption)|top\s+(\w+\s+)?picks?|"
     r"(edges?|edged|inch(es|ed)?)\s+(up|higher)|"
+    # its promoters buying its shares: "HFCL promoter group acquires 7 lakh shares"
+    r"promoters?(\s+group)?(\s+entit(y|ies))?\s+(buys?|bought|acquires?|acquired|purchases?|"
+    r"purchased|adds?|added|picks? up|picked up|raises?|raised|hikes?|hiked|increases?|"
+    r"increased|ups|upped)\s+(its\s+|their\s+)?([\w,.]+\s+){0,3}?(shares|stake|holding)|"
     # a broker's call to buy: "Motilal Oswal recommends buying IIFL", "Buy Dixon Technologies;
     # target of Rs 14,900", "Brokerage sets Buy on IndusInd Bank", "its highest target price"
     r"(recommends?|recommended|suggests?|advises?)\s+(buying|to buy|a buy|accumulating|adding)|"

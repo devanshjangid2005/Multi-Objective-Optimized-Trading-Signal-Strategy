@@ -1236,6 +1236,22 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "neutral",
             False,
         ),
+        # its promoters buying its shares, not a buyer who becomes its promoter
+        ("HFCL promoter group acquires 7 lakh shares", 1, "deal", "good", False),
+        (
+            "HFCL Limited (NSE:HFCL) Promoter Group Entity Buys 4,00,000 Shares on 29 December",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "SMBC to become Yes Bank promoter by acquiring 62 pc stake; to infuse Rs 53,180 cr",
+            1,
+            "deal",
+            "neutral",
+            False,
+        ),
         # its users' trouble, not their praise
         ("SBI customers flag app and digital transaction issues", 1, "other", "bad", False),
         (
