@@ -1615,7 +1615,11 @@ _AGAINST_THEM = re.compile(
 # Power Grid Corporation of India", "Ion Exchange Bags ₹162 Crore Contract From BPCL"
 _ORDER_FROM_BEFORE = re.compile(
     r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b"
-    r"[^,;:|]{0,60}\b(from|by)\s+(the\s+)?$",
+    r"[^,;:|]{0,60}\b(from|by)\s+(the\s+)?$|"
+    # or for it, after another won it: "Pace Digitek subsidiary bags ₹367 crore BESS order for
+    # NTPC Mouda project" (not "Big order for BHEL")
+    r"\b(gets?|got|bags?|bagged|wins?|won|secures?|secured|receives?|received|lands?|landed|"
+    r"clinch\w*|grabs?)\s+[^,;:|]{0,60}\b(orders?|contracts?|LoA|LoI)\s+for\s+(the\s+)?$",
     re.I,
 )
 # or as whose order another has won: "Magellanic Cloud Gets ₹110-Crore Bank Of Maharashtra LOI"

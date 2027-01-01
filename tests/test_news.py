@@ -379,10 +379,13 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             "MAHABANK",
         ),
         ("BHEL bags ₹2,000 crore order from NTPC", "NTPC"),
+        ("Pace Digitek subsidiary bags ₹367 crore BESS order for NTPC Mouda project", "NTPC"),
     ]:
         tags = news.tags_for(title, symbol, m, {"MAHABANK"})
         assert (tags["event"], tags["direction"]) == ("other", "neutral"), title
     tags = news.tags_for("BHEL bags ₹2,000 crore order from NTPC", "BHEL", m, set())
+    assert (tags["event"], tags["direction"]) == ("order", "good")
+    tags = news.tags_for("Big order for BHEL: company bags ₹2,000 crore contract", "BHEL", m, set())
     assert (tags["event"], tags["direction"]) == ("order", "good")
 
 

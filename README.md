@@ -717,8 +717,8 @@ headline holds against itself does not count ("BofA cuts its target despite a st
 is bad news), a rise in something bad or growth short of guidance is bad news ("RBI flags rising
 gold loan NPAs", "Sales Growth Below 10% Guidance") and a demand dropped, a penalty set aside or a
 case against the company quashed good news ("tax department drops ₹164 crore GST demand"), and an
-order another company won from the stock ("SPML Infra wins ₹532 crore order from Power Grid") is not
-the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
+order another company won from or for the stock ("SPML Infra wins ₹532 crore order from Power Grid")
+is not the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude
 (`claude-opus-5-6` at low effort, with Anthropic's fallback models if it declines; up to 800
 headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
 for any it cannot tag.
