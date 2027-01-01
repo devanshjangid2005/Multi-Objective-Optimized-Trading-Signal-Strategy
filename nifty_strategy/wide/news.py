@@ -475,7 +475,21 @@ ELSEWHERE = {
         "TDS & TCS",
         "TCS deposit",
         "tax collected at source",
+        # the races it gives its name to
+        "TCS World 10K",
+        "TCS London Marathon",
+        "TCS New York City Marathon",
+        "TCS NYC Marathon",
+        "TCS Amsterdam Marathon",
+        "TCS Sydney Marathon",
+        "TCS Toronto Waterfront Marathon",
     ],  # fmt: skip
+    # the chess tournaments and the race it gives its name to
+    "TATASTEEL": [
+        *("Tata Steel Chess", "Tata Steel Masters", "Tata Steel Challengers"),
+        *("Tata Steel World 25K", "Tata Steel 25K"),
+    ],
+    "TECHM": ["Global Chess League"],
     "TITAN": ["OceanGate", "submersible", "Saturn", "Tech Titan"],
     "TRENT": [
         *("Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent", "Nottingham"),
@@ -585,9 +599,22 @@ SKIP_SITES = {
     "flightradar24.com",
     # car and bike model pages and directories of companies
     "cartrade.com",
+    "cardekho.com",
     "yespress.io",
     "envantermedya.com",
 }
+# Pages of those sites shared through another that hides them (a link posted on X, which
+# Google lists as "Howl.Link") still end with the site's name, or are an X post or profile:
+# "Suzlon Share (SUZLON): ₹24.70 of Debt in 2020, 19 Paise Now - FourWeekMBA",
+# "Best Dubs of 2026 [Poppy Playtime, Indigo Park Comic Dub Compilation] - YouTube",
+# "Electric Indigo Workshop (@WorkshopIndigo) on X".
+SKIPPED_PAGE = re.compile(
+    r"\s[-|\u2013\u2014]\s*(YouTube|LinkedIn|Facebook|Instagram|Threads|Reddit|ScanX|"
+    r"Multibagg( AI)?|Markets ?Mojo|Univest|MarketWatch|Equitymaster|Simply Wall St( News)?|"
+    r"StockInvest\.us|Stock Traders Daily|NewsBreak|FourWeekMBA|CarTrade|CarDekho)\s*$|"
+    r"\(@\w+\)\s*(on X\b|/ X\s*$)|\s/ X\s*$|:\s*r/\w+\s*$",
+    re.I,
+)
 # Forums that carry news beside their members' own posts, which are left out: "Life with my
 # Maruti XL6 MT: Road trip with parents", "Royal Enfield Himalayan 440 vs 450: What's your
 # choice?" (not "Tata Motors PV annual sales cross 7 lakh units for the first time").
@@ -950,7 +977,9 @@ EVENTS = [
     ("fo", r"\bF&O\b|\bF ?& ?O\b|\bfutures (and|&) options\b|\bderivatives? segment\b"),
     (
         "results",
-        r"\b(Q[1-4]|quarter(ly)?|results?|earnings|net profit|PAT|EBITDA|revenue|guidance|"
+        # not a vote's result ("Postal Ballot Voting Results", "EGM Vote Result")
+        r"\b(Q[1-4]|quarter(ly)?|(?<!vote )(?<!voting )(?<!ballot )(?<!poll )results?|"
+        r"earnings|net profit|PAT|EBITDA|revenue|guidance|"
         r"business update|profit (rises|falls|jumps|drops|surges|declines|grows|slumps|"
         r"plunges|doubles|up|down))\b",
     ),
@@ -1244,6 +1273,8 @@ QUOTE_PAGE = re.compile(
 NOT_NEWS = re.compile(
     r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\b(images?|colou?rs) \(\d{4}\)|"
     r"\bprice, (mileage|specs|features)\b|#shorts?\b|^\s*#\w|(#\w+\s*){3}|"
+    r"\b(variants?|mileage) explained\b|\bownership review\b|\bspy shots?\b|"
+    r"\brenders? (out|revealed|leaked)\b|"
     r"(?<!share )(?<!stock )\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+( [a-z]+){0,2}"
     r"(\s*[-|(]|\s*$)|"
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
@@ -1251,7 +1282,9 @@ NOT_NEWS = re.compile(
     r"^\W*videos?\s*[|:]|[|:]\s*videos?\W*$|\(video\)|"
     r"\b(under|of) ESOPs?\b|\bESOP (allotment|scheme)s?\b|"
     r"\bmerit list\b|\bselection list\b|\bdocument verification\b|\bobituar(y|ies)\b|"
-    r"\bexam (dates?|calendar|schedule)\b|\b(PO|apprentice|clerk|exam) (final )?results?\b",
+    r"\bexam (dates?|calendar|schedule)\b|"
+    r"\b(PO|apprentice|clerk|exam)( 20\d\d)? (final )?results?\b|"
+    r"\bselected candidates\b|\bcandidates (provisionally )?selected\b",
     re.I,
 )
 _LETTERS = re.compile(r"[^\W\d_]")
@@ -2162,6 +2195,7 @@ def kept(it: dict, symbol: str, match: Matcher) -> bool:
         or NOT_NEWS.search(title)
         or not english(title)
         or skip_site(it.get("site", ""))
+        or SKIPPED_PAGE.search(title)
         or forum_post(title, it.get("site", ""))
         or stale(title, it.get("published", ""))
     ) and match.names(symbol, title)

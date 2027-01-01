@@ -179,6 +179,8 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
             "KAYNES": "Kaynes Technology India Ltd.",
             "INFY": "Infosys Ltd.",
             "BSE": "BSE Ltd.",
+            "TATASTEEL": "Tata Steel Ltd.",
+            "TECHM": "Tech Mahindra Ltd.",
         }
     )
     assert not m.names("BSE", "Stocks Under ₹500: NSE & BSE Stock Screener and Prices")
@@ -217,6 +219,16 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert not m.names("INFY", "Farruko tour dates: New York on May 22 at Infosys Theater")
     assert m.names("INFY", "Infosys bags a $1.5 billion deal")
     assert m.names("HINDUNILVR", "HUL Q3: a hullabaloo over price cuts")  # whole words
+    # the chess tournaments and races they give their names to
+    assert not m.names("TATASTEEL", "Vidit pulls out of Tata Steel chess")
+    assert not m.names(
+        "TATASTEEL", "Results & Standings - Tata Steel Chess India 2027 | Open Rapid"
+    )
+    assert not m.names("TATASTEEL", "Kartik and Lili lead Indian challenge at Tata Steel World 25K")
+    assert not m.names("TECHM", "Dubov vs Aravindh - Tech Mahindra Global Chess League 2026")
+    assert not m.names("TCS", "Kenya's Kipruto wins the TCS London Marathon")
+    assert m.names("TATASTEEL", "Tata Steel shares rise 3% as steel prices firm up")
+    assert m.names("TCS", "TCS shares gain 3% ahead of January 12 results")
 
 
 def test_a_name_other_things_share_is_the_stock_s_when_the_headline_shows_it():
@@ -513,6 +525,17 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             "good",
             False,
         ),
+        # a vote's result is not the company's results
+        ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
+        ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
+        ("IDFC FIRST Bank Preferential Issue EGM Vote Result", 1, "fundraise", "neutral", False),
+        (
+            "TCS Q3 FY2027 Earnings Call Scheduled for January 12, 2027",
+            1,
+            "results",
+            "neutral",
+            False,
+        ),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):
@@ -762,6 +785,13 @@ def test_pages_that_are_not_news_and_other_languages():
         "Ather Rizta Left Side View Image (2026)",
         "Royal Enfield Flying Flea C6: Hits and Misses #shorts #shortvideo",
         "#BankOfIndia#Sbi life insurance#CyberSecurity #CyberIncident",
+        "Maruti Fronx Variants Explained: Prices, Features And The One You Should Buy",
+        "Maruti Fronx Mileage Explained: Petrol, CNG Or Turbo, Which One Saves You More?",
+        "Upcoming Maruti Fronx Facelift: Latest Spy Shots Reveal Key Design Details",
+        "Maruti Samurai (YMC) 7-Seat Electric Car: Fresh Renders Out",
+        "Royal Enfield Himalayan 450 Ownership Review After 1 Lakh Km: Owner Reveals What Failed",
+        "SBI PO 2026 final results out; 1,501 candidates provisionally selected",
+        "SBI PO 2026 Final Results Out: Download Selected Candidates List at sbi.bank.in",
     ]:
         assert news.NOT_NEWS.search(title), title
     assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
@@ -779,6 +809,30 @@ def test_pages_that_are_not_news_and_other_languages():
     assert news.skip_site("facebook.com") and news.skip_site("instagram.com")
     assert news.skip_site("unian.ua") and news.skip_site("monitor.co.ug")
     assert news.skip_site("cartrade.com") and news.skip_site("envantermedya.com")
+    assert news.skip_site("cardekho.com")
+    assert not news.NOT_NEWS.search("Maruti Suzuki sales rise 12% in December on SUV demand")
+    # the skipped sites' pages shared through a site that hides them (a link posted on X)
+    for title in [
+        "Suzlon Share (SUZLON): ₹24.70 of Debt in 2020, 19 Paise Now - FourWeekMBA",
+        "Best Dubs of 2026 [Poppy Playtime, Indigo Park Comic Dub Compilation] - YouTube",
+        "Electric Indigo Workshop (@WorkshopIndigo) on X",
+        "Nithin Kamath (@Nithin0dha) / X",
+        "What do you all think of Cupid after the fall? : r/IndianStreetBets",
+    ]:
+        assert news.SKIPPED_PAGE.search(title), title
+    for title in [
+        "Avenue Supermarts Ltd opens 3 new stores at Madurai, Gadag and Udaipur | EquityBulls",
+        "ICICI Bank, Zoho report cybersecurity incidents amid security concerns – Salar News",
+        "Airtel gets Gurleen Pannu and Prajakta Koli to showcase YouTube Premium partnership",
+        "Delhi HC Orders LinkedIn to Remove Posts Accusing Vodafone Idea of Corruption",
+    ]:
+        assert not news.SKIPPED_PAGE.search(title), title
+    m = news.Matcher({"SUZLON": "Suzlon Energy Ltd.", "DMART": "Avenue Supermarts Ltd."})
+    shared = {"site": "t.co", "published": "2026-12-31T10:00:00Z"}
+    title = "Suzlon Share (SUZLON): ₹24.70 of Debt in 2020, 19 Paise Now - FourWeekMBA"
+    assert not news.kept({**shared, "title": title}, "SUZLON", m)
+    title = "Avenue Supermarts Ltd opens 3 new stores at Madurai, Gadag and Udaipur | EquityBulls"
+    assert news.kept({**shared, "title": title}, "DMART", m)
     # a forum's news stays, its members' own posts do not
     assert news.forum_post("Life with my Maruti XL6 MT: Road trip with parents", "team-bhp.com")
     assert news.forum_post("After 17 years, I bid goodbye to my Maruti Alto", "team-bhp.com")
