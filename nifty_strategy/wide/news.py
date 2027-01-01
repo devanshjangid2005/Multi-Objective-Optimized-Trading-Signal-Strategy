@@ -1133,7 +1133,7 @@ GOOD = re.compile(
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
-    r"(lifetime|multi-year|\d+-(day|week|month|year)) highs?|"
+    r"(lifetime|multi-?year|\d+-(day|week|month|year)) highs?|"
     r"strong(?![- ]?rooms?\b)|robust|wins?|won|turn(s|ed)?[- ]?around|rebound\w*|"
     # services back, not a threat ("virtual threat to banks resumes")
     r"restored|back online|resum(e|es|ed|ption)\s+(\w+\s+){0,2}?(services?|operations?|"
@@ -1181,7 +1181,7 @@ BAD = re.compile(
     r"(rating )?watch (with )?negative|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?negative|"
     r"negative outlook|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
-    r"(record|lifetime|multi-year|\d+-(day|week|month|year)) lows?|"
+    r"(record|lifetime|multi-?year|\d+-(day|week|month|year)) lows?|"
     r"worr(y|ies|ied)\s+(investors|markets?|the street|analysts)|spook(s|ed)?|rattl(es|ed)|"
     r"jolt(s|ed)?|batter(ed|ing)|hammer(ed|ing)|pummel\w*|bruised|beaten[- ]down|rout|"
     r"lags?|lagged|lagging|trails|trailed|trailing|"  # not a money trail
@@ -1219,6 +1219,12 @@ BAD = re.compile(
     r"grounds?\s+(?!(of|for|that)\b)(\w+\s+){0,2}?(planes?|aircraft|jets?|fleet|flights?)|"
     r"(safety|security|compliance|disclosure|audit|regulatory|operational|governance|KYC|AML|"
     r"training|serious|major|critical)\s+(lapses?|gaps?)|"
+    # a failure: "How DLF Failed To Provide The Road", "users report login, payment failures",
+    # "ICICI Bank app and net banking fail for many users" (not "failed UPSC 4 times")
+    r"fail(s|ed|ing)?\s+to|(payments?|logins?|transactions?|apps?|servers?|network|services?|"
+    r"banking|UPI|ATMs?|deliver(y|ies)|product|audit|governance|compliance)\s+failures?|"
+    r"(apps?|net ?banking|services?|systems?|servers?|UPI|payments?|site|website|platforms?)\s+"
+    r"fail(s|ed)?|"
     r"(takes?|took|taking|suffer\w*)\s+(a\s+)?([\w₹$.,-]+\s+){0,3}?hit|"
     # trouble faced or flagged, a deal called off, a service down, the worst day
     r"(faces?|facing|flags?|flagged|flagging|sparks?|sparked|triggers?|triggered)\s+(\w+\s+){0,2}?"
@@ -1534,7 +1540,7 @@ SETBACK = re.compile(
     r"\b(ordered|told|directed|asked|made)\s+to\s+(pay|refund|compensate)\b|"
     r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+(pay|refund|compensate)\b|"
     r"\b(orders?|ordered|directs?|directed)\s+([\w₹$.,-]+\s+){0,4}?(compensation|refund|damages)\b|"
-    r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|"
+    r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|\b(held|found)\s+liable\b|"
     r"\b(award|compensation|payout|penalty|order)\s+against\b|"
     # weak growth or none: "may see muted Q3 growth", "Signals No Margin Expansion in Q3"
     r"\b(muted|tepid|sluggish|subdued|lacklust\w*|weak(er)?|slow(er)?|soft(er)?|flat|dismal|no|"
@@ -1912,7 +1918,10 @@ _STATED = re.compile(
     # or the day it closed: "Yes Bank shares close 4% higher", "shares end nearly 6 pc lower"
     r"\b(shares?|stocks?|scrip|share price)\s+(\w+\s+){0,2}?(close[sd]?|closing|end(s|ed|ing)?|"
     r"settle[sd]?|settling|trade[sd]?|trading|open(s|ed|ing)?)\s+(\w+\s+)?\d+(\.\d+)?\s?"
-    r"(%|pc|per ?cent)\s+(?:(?P<up2>higher|up)|(?P<down2>lower|down))\b",
+    r"(%|pc|per ?cent)\s+(?:(?P<up2>higher|up)|(?P<down2>lower|down))\b|"
+    # or where it stands: "Zee Entertainment stock down 3%", "shares are up 11% on Thursday"
+    r"\b(shares?|stocks?|scrip|share price)\s+((is|are|was|were|trades?|traded|trading)\s+)?"
+    r"(?:(?P<up3>up)|(?P<down3>down))\s+(\w+\s+){0,2}?\d+(\.\d+)?\s?(%|pc|per ?cent)",
     re.I,
 )
 _MOVE = re.compile(
@@ -1982,7 +1991,7 @@ def rule_tags(
         if closed and stated.start() > len(_CLAUSE.split(own)[0]):
             stated = None  # a close told after the news ("| shares closed 0.79% higher") is a note
         if stated:  # the share's own move, as the headline puts it first, is the way it cuts
-            score = 1 if stated["up"] or stated["up2"] else -1
+            score = 1 if stated["up"] or stated["up2"] or stated["up3"] else -1
         if big_fall(own) or re.search(r"\blower circuit", own, re.I):
             score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"

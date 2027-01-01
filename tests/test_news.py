@@ -1135,6 +1135,50 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ("SpiceJet flight makes emergency landing after engine snag", 1, "other", "bad", False),
         ("Ryanair and IndiGo bring engine repairs in-house", 1, "other", "neutral", False),
         ("Air India grounds 3 Boeing planes after engine failure", 1, "other", "bad", False),
+        # where the share stands, and a failure of its own
+        (
+            "Zee Entertainment stock down 3%, hits multiyear low on huge volume",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Explained - Why Hindustan Copper shares are up 11% on Thursday",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "The Primus: How DLF Failed To Provide The Road That It Showed In Their Brochure?",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "ICICI Bank app and net banking fail for many users on New Year's Eve",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "IndusInd Bank Held Liable for Failing to Reverse Unauthorised Credit Card"
+            " Transactions",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Ex-Wipro employee failed UPSC 4 times, husband took over the household",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
         # a word from the top on something else is not news of the management
         (
             "Indian Hotels CEO sees demand outpacing room supply in 2027",
