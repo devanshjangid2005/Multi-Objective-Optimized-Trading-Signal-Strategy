@@ -157,6 +157,10 @@ def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
     assert m.names("UNIONBANK", "Union Bank of India plans Rs 10,000-crore bond issue")
     assert not m.names("UNIONBANK", "City Union Bank expects 20-22% credit growth")
     assert not m.names("UNIONBANK", "Arik Air: EFCC Witness Admits Union Bank Did Not Lend")
+    assert not m.names(
+        "UNIONBANK", "Union Bank Report Warns of Downside Risks to India Industrial Growth"
+    )
+    assert m.names("UNIONBANK", "Union Bank of India reports Q3 net profit of ₹5,000 crore")
     assert m.names("VEDL", "Vedanta posts 50% profit growth, bets on AI")
     assert not m.names("VEDL", "Vedanta Aluminium appoints Rahul Arora as interim CFO")
     assert not m.names("TRENT", "Severn Trent stock: GBP 1.3m river funding reported")
@@ -209,6 +213,10 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("SBIN", "SBI rate cut to have a ripple effect on home loans")
     assert not m.names("SBIN", "Ukraine's SBI detains an official in Kyiv")
     assert not m.names("SBIN", "SBI Research sees GDP growth at 7.5% in FY27")  # its economists
+    assert not m.names(
+        "SBIN", "India's Limited AI Exposure May Turn Into Market Advantage, SBI Report Says"
+    )
+    assert m.names("SBIN", "SBI reports 20% rise in Q3 net profit")
     assert not m.names("SBIN", "SBI Sec bullish on Daawat rice maker, LT Foods")  # its brokers
     assert m.names("SBIN", "SBI raises Rs 7,500 crore via infra bonds")
     assert not m.names("BEL", "BEL 20 closes higher as Belgian banks gain")

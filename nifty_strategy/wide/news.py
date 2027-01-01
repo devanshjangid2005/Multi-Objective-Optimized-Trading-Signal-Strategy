@@ -485,10 +485,12 @@ ELSEWHERE = {
     ],
     "PNB": ["Philippine National Bank", "Permodalan Nasional", "PNB Holdings", "Malaysia"],
     "SAIL": ["SailPoint"],
-    # Japan's SBI Holdings and Ukraine's State Bureau of Investigation
+    # Japan's SBI Holdings and Ukraine's State Bureau of Investigation; its economists' reports on
+    # the economy ("India's Limited AI Exposure May Turn Into Market Advantage, SBI Report Says")
     "SBIN": [
         *("SBI Holdings", "SBI Shinsei", "Evernorth", "XRP", "Zelensky", "Kyiv"),
         re.compile(r"(?-i:\bRipple\b)"),  # not "a ripple effect"
+        *("SBI Report", "SBI Ecowrap"),
     ],
     # tax collected at source
     "TCS": [
@@ -518,7 +520,10 @@ ELSEWHERE = {
         *("Severn Trent", "Trent Boult", "Stoke-on-Trent", "Burton-on-Trent", "Nottingham"),
         *("Alexander-Arnold", "Trent Bridge", "River Trent", "Reznor"),
     ],
-    "UNIONBANK": ["Union Bank of Nigeria", "EFCC", "Nigeria", "Naira", "Arik Air"],
+    "UNIONBANK": [
+        *("Union Bank of Nigeria", "EFCC", "Nigeria", "Naira", "Arik Air"),
+        *("Union Bank Report", "Union Bank of India Report"),  # its economists' reports
+    ],
 }
 
 # Names that are also words, searched for only with "Ltd" or "shares" (the bare word would fill
