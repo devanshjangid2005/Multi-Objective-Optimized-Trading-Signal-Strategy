@@ -412,6 +412,35 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
     assert news.tags_for(title, "PNB", m, set())["direction"] == "good"
 
 
+def test_the_side_that_lost_a_case_is_not_the_side_that_won_it():
+    m = news.Matcher(
+        {
+            "LICI": "Life Insurance Corporation of India",
+            "IDEA": "Vodafone Idea Ltd.",
+            "BPCL": "Bharat Petroleum Corporation Ltd.",
+            "TATASTEEL": "Tata Steel Ltd.",
+        }
+    )
+    for symbol, title, direction in [
+        (
+            "LICI",
+            "Supreme Court Dismisses Appeal by Life Insurance Corporation of India Against High"
+            " Court Ruling on Deposit Repayment",
+            "bad",
+        ),
+        ("IDEA", "SC dismisses Vodafone Idea plea against AGR dues", "bad"),
+        ("IDEA", "SC dismisses plea against Vodafone Idea", "good"),
+        (
+            "BPCL",
+            "Delhi High Court says Section 21 notice mandatory for arbitration; BPCL's appeal"
+            " dismissed",
+            "bad",
+        ),
+        ("TATASTEEL", "Supreme Court Upholds Tata Steel's Claim for Royalty Refund", "good"),
+    ]:
+        assert news.tags_for(title, symbol, m, set())["direction"] == direction, title
+
+
 def test_the_one_beaten_is_not_the_one_that_beat_it():
     m = news.Matcher(
         {"TCS": "Tata Consultancy Services Ltd.", "INFY": "Infosys Ltd.", "SWIGGY": "Swiggy Ltd."}
@@ -772,7 +801,7 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "HDFC Life Insurance gets ₹255 crore GST demand for FY23, to challenge order in appeal",
             1,
             "regulator",
-            "neutral",
+            "bad",
             False,
         ),
         (
@@ -786,7 +815,7 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "Adani Power Gets ₹17 Crore GST Demand Order From Ranchi Office",
             1,
             "regulator",
-            "neutral",
+            "bad",
             False,
         ),
         ("Tata Steel Gets Certified Order on Neelachal Merger", 1, "deal", "neutral", False),
@@ -899,6 +928,37 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             1,
             "court",
             "bad",
+            False,
+        ),
+        (
+            "Navi Mumbai Bank Of Baroda Locker Burglary Case: NCDRC Upholds ₹70 Lakh Compensation"
+            " For 7 Customers",
+            1,
+            "court",
+            "bad",
+            False,
+        ),
+        # a tax demand faced is bad news, one dropped or eased good news or mixed
+        (
+            "Zomato parent Eternal receives Rs 45.5 crore GST demand notices",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "RBL Bank gets relief as Delhi tax department drops Rs 164 crore GST demand",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "UltraTech Cement gets relief in Rs 42.12-cr GST demand, faces Rs 1.92 cr interest and"
+            " Rs 1.41 cr penalty",
+            1,
+            "regulator",
+            "neutral",
             False,
         ),
         (

@@ -1193,6 +1193,8 @@ BAD = re.compile(
     r"suspensions?(?!\s+of\s+trading\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
+    r"(GST|duty|customs|excise|income[- ]tax|I-T|VAT|cess|royalty)\s+demands?|"
+    r"(GST|tax)\s+notices?|demand notices?|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
     r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
@@ -1255,6 +1257,7 @@ BAD = re.compile(
     r"lowest target|"
     r"worst\s+(day|week|month|session|quarter|year|fall|drop|run|streak|performance|performers?)|"
     r"loot(s|ed|ing)?|robber(y|ies)|robbed|(?<!anti-)(?<!anti )theft|heists?|stolen|"
+    r"burglar(y|ies|s)?|break-ins?|"
     r"embezzl\w*|siphon\w*|misappropriat\w*|penalis\w*|penaliz\w*|"
     r"brib(e|es|ed|ery|ing)|graft|kickbacks?|disproportionate assets|class[- ]actions?|"
     r"lead plaintiffs?|"
@@ -1540,7 +1543,8 @@ SETBACK = re.compile(
     r"damages|claim)\b|"
     r"\b(ordered|told|directed|asked|made)\s+to\s+(pay|refund|compensate)\b|"
     r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+(pay|refund|compensate)\b|"
-    r"\b(orders?|ordered|directs?|directed)\s+([\w₹$.,-]+\s+){0,4}?(compensation|refund|damages)\b|"
+    r"\b(orders?|ordered|directs?|directed|upholds?|upheld)\s+([\w₹$.,-]+\s+){0,4}?"
+    r"(compensation|refund|damages|award|payout)\b|"
     r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|\b(held|found)\s+liable\b|"
     r"\b(award|compensation|payout|penalty|order)\s+against\b|"
     # weak growth or none: "may see muted Q3 growth", "Signals No Margin Expansion in Q3"
@@ -1561,7 +1565,7 @@ RELIEF = re.compile(
     r"\b(drops?|dropped|withdraws?|withdrawn|withdrew|quash\w*|sets? aside|setting aside|"
     r"waives?|waived|cancels?|cancelled|revokes?|revoked|lifts?|lifted|dismiss\w*|scraps?|"
     r"scrapped|deletes?|deleted|reduc(e|es|ed|ing)|lower(s|ed|ing)?)\s+(the\s+|a\s+|its\s+|an\s+)?"
-    r"((?!(as|amid|on|after|with|despite|due|over|in)\b)[\w₹.,-]+\s+){0,3}?" + _LEVY + r"\b|"
+    r"((?!(as|amid|on|after|with|despite|due|over|in)\b)[\w₹.,-]+\s+){0,4}?" + _LEVY + r"\b|"
     r"\b" + _LEVY + r"\s+(\w+\s+){0,2}?"
     r"(dropped|withdrawn|quashed|set aside|waived|cancelled|revoked|lifted|dismissed|scrapped|"
     r"deleted|cut|reduced|lowered|slashed|trimmed|halved)\b|"
@@ -1569,7 +1573,9 @@ RELIEF = re.compile(
     r"(?<!woman )(?<!man )(?<!customer )(?<!consumer )(?<!passenger )(?<!policyholder )"
     r"(?<!borrower )(?<!farmer )(?<!family )(?<!widow )(?<!employee )(?<!pensioner )"
     r"(?<!depositor )(?<!investor )(?<!buyer )(?<!student )"
-    r"\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+([\w₹.,-]+\s+){0,4}?relief\b|"
+    r"\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+([\w₹.,-]+\s+){0,4}?relief\b"
+    # and what the relief is in: "gets relief in Rs 42.12-cr GST demand"
+    r"(\s+(in|on|from|over|against)\s+(the\s+|a\s+|its\s+)?([\w₹.,-]+\s+){0,3}?" + _LEVY + r"\b)?|"
     # a court's stay: "Bombay High Court Stays Rs 9,292 Cr Penalty Proceedings Against IIFL"
     r"\b(court|HC|SC|tribunal|NCLAT|CESTAT|ITAT|SAT)\s+(stays?|stayed|halts?|halted)\s+"
     r"(the\s+|a\s+)?([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|proceedings|orders?|bans?|"
@@ -1856,6 +1862,52 @@ _AHEAD_BEFORE = re.compile(
 _FAVOUR_BEFORE = re.compile(
     r"\b(rules?|ruled|ruling|verdict|order|award)\s+in favou?r of\s+$", re.I
 )
+# the stock named as the side whose case was thrown out: "SC dismisses Vodafone Idea plea
+# against AGR dues", "Supreme Court Dismisses Appeal by Life Insurance Corporation", "BPCL's
+# appeal dismissed"; or upheld: "Supreme Court Upholds Tata Steel's Claim for Royalty Refund"
+_SUIT = r"(appeals?|pleas?|petitions?|challenges?|suits?|review petitions?|claims?)"
+_LOST_BEFORE = re.compile(
+    r"\b(dismiss(es|ed)?|rejects?|rejected|junks?|junked|throws? out|threw out|turns? down|"
+    r"turned down)\s+(the\s+|an?\s+)?(?P<by>" + _SUIT + r"\s+(filed\s+|moved\s+)?by\s+)?$",
+    re.I,
+)
+_UPHELD_BEFORE = re.compile(r"\b(upholds?|upheld|allows?|allowed|accepts?|accepted)\s+$", re.I)
+# or the side a case thrown out was against: "SC dismisses plea against Vodafone Idea"
+_THROWN_AGAINST = re.compile(
+    r"\b(dismiss(es|ed)?|rejects?|rejected|junks?|junked|throws? out|threw out|turns? down|"
+    r"turned down|quash(es|ed)?)\s+(the\s+|an?\s+)?" + _SUIT + r"\s+(filed\s+|moved\s+)?"
+    r"against\s+$",
+    re.I,
+)
+_SUIT_AFTER = re.compile(r"^('s|s')?\s+([\w.&-]+('s)?\s+){0,2}?" + _SUIT + r"\b", re.I)
+_SUIT_ENDED = r"\s+((is|was|were|are|gets?|got)\s+)?"
+_LOST_AFTER = re.compile(
+    r"^('s|s')?\s+([\w.&-]+\s+){0,2}?"
+    + _SUIT
+    + _SUIT_ENDED
+    + r"(dismissed|rejected|junked|thrown out|turned down|struck down)\b",
+    re.I,
+)
+_UPHELD_AFTER = re.compile(
+    r"^('s|s')?\s+([\w.&-]+\s+){0,2}?" + _SUIT + _SUIT_ENDED + r"(allowed|accepted|upheld)\b",
+    re.I,
+)
+
+
+def _case_side(read: str, start: int, end: int) -> int:
+    """-1 when the stock named at ``read[start:end]`` lost its case, 1 when its
+    case was upheld or one against it thrown out, else 0."""
+    before, after = read[:start], read[end:]
+    lost = _LOST_BEFORE.search(before)
+    if (lost and (lost["by"] or _SUIT_AFTER.match(after))) or _LOST_AFTER.match(after):
+        return -1
+    if (
+        (_UPHELD_BEFORE.search(before) and _SUIT_AFTER.match(after))
+        or _UPHELD_AFTER.match(after)
+        or _THROWN_AGAINST.search(before)
+    ):
+        return 1
+    return 0
 
 
 def customer(title: str, spans: list[tuple[int, int]]) -> bool:
@@ -2669,6 +2721,11 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
         for start, _ in spans
     ):  # the one paid, not the one paying; the side a ruling is for
         tags.update(direction="good", serious=False)
+    sides = {_case_side(read, start, end) for start, end in spans}
+    if sides == {-1}:
+        tags.update(direction="bad")  # the side whose case was thrown out
+    elif sides == {1}:
+        tags.update(direction="good", serious=False)  # the side whose case was upheld
     if spans and all(_BEATEN_BEFORE.search(read[:start]) for start, _ in spans):
         tags.update(direction="bad", serious=False)  # the one beaten, not the one that beat it
     elif spans and all(_AHEAD_BEFORE.search(read[:start]) for start, _ in spans):
