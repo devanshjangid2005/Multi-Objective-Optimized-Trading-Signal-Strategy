@@ -398,6 +398,21 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
     assert (tags["event"], tags["direction"]) == ("order", "good")
     tags = news.tags_for("Big order for BHEL: company bags ₹2,000 crore contract", "BHEL", m, set())
     assert (tags["event"], tags["direction"]) == ("order", "good")
+    # the one a contract is given to or signed with is the one that won it, and the one that
+    # gives it is the customer; either side signs, so the other side of a signing is neither
+    for title in [
+        "Defence Ministry signs ₹440-crore contract with BHEL for Navy power systems",
+        "NTPC awards ₹2,000 crore order to BHEL",
+        "Duopharma signs 10-year contract with BHEL to supply turbines",
+    ]:
+        tags = news.tags_for(title, "BHEL", m, set())
+        assert (tags["event"], tags["direction"]) == ("order", "good"), title
+    tags = news.tags_for("NTPC awards ₹2,000 crore order to BHEL", "NTPC", m, set())
+    assert (tags["event"], tags["direction"]) == ("other", "neutral")
+    tags = news.tags_for(
+        "Siemens signs contract with NTPC for turbine maintenance", "NTPC", m, set()
+    )
+    assert tags["direction"] == "neutral"
 
 
 def test_the_one_told_to_pay_is_not_the_one_paid():

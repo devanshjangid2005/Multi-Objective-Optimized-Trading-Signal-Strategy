@@ -1899,6 +1899,37 @@ _AHEAD_BEFORE = re.compile(
     r"\s+to\s+)(rivals?\s+|the\s+)?$",
     re.I,
 )
+# the stock named as the one a contract is given to or signed with: "NTPC awards ₹2,000 crore
+# order to BHEL", "Defence Ministry signs ₹440-crore contract with BEL", "Duopharma signs
+# 10-year contract with Biocon to manufacture insulin" (not "L&T signs contract with Reliance":
+# either side signs)
+_GIVEN = r"(awards?|awarded|places?|placed|gives?|gave|hands?|handed|issues?|issued)"
+_CONTRACT = (
+    r"(an?\s+|the\s+)?([\w₹$.,-]+\s+){0,5}?(contracts?|orders?|LoA|LoI|letters? of (award|intent))"
+)
+_SUPPLIER_BEFORE = re.compile(
+    r"\b(" + _GIVEN + r"\s+" + _CONTRACT + r"\s+(to|on|with)|"
+    r"(ministry|MoD|government|govt|Centre|Army|Navy|Air Force|IAF|Coast Guard|Railways|NHAI|"
+    r"DRDO|ISRO|authority)\s+(signs?|signed|inks?|inked|finali[sz]es?|finali[sz]ed)\s+"
+    + _CONTRACT
+    + r"\s+with)\s+(the\s+)?$",
+    re.I,
+)
+_SIGNED_BEFORE = re.compile(
+    r"\b(signs?|signed|inks?|inked|finali[sz]es?|finali[sz]ed)\s+"
+    + _CONTRACT
+    + r"\s+with\s+(the\s+)?$",
+    re.I,
+)
+_SUPPLIES_AFTER = re.compile(
+    r"^('s)?\s+(\w+\s+){0,2}?(to|for)\s+(the\s+)?(suppl(y|ying)|manufactur\w*|build\w*|mak(e|ing)|"
+    r"develop\w*|deliver\w*|provid\w*|construct\w*|install\w*|execut\w*|produc\w*)\b",
+    re.I,
+)
+# the stock named as the one that gives it: "NTPC awards ₹2,000 crore order to BHEL"
+_GIVES_AFTER = re.compile(
+    r"^('s)?\s+(\w+\s+){0,2}?" + _GIVEN + r"\s+" + _CONTRACT + r"\s+(to|on)\b", re.I
+)
 # the stock named as the side a ruling is for: "CESTAT Rules in Favour of PNB"
 _FAVOUR_BEFORE = re.compile(
     r"\b(rules?|ruled|ruling|verdict|order|award)\s+in favou?r of\s+$", re.I
@@ -1958,6 +1989,7 @@ def customer(title: str, spans: list[tuple[int, int]]) -> bool:
     return bool(spans) and all(
         _ORDER_FROM_BEFORE.search(title[:start])
         or (_WON_BEFORE.search(title[:start]) and _ORDER_AFTER.search(title[end:]))
+        or _GIVES_AFTER.match(title[end:])
         for start, end in spans
     )
 
@@ -2757,6 +2789,16 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     if tags["event"] in ("order", "deal", "other") and customer(title, spans):  # another's win
         tags.update(event="other", direction="neutral", serious=False)
     read = _as_read(title)
+    if (
+        tags["direction"] == "neutral"
+        and spans
+        and all(
+            _SUPPLIER_BEFORE.search(read[:start])
+            or (_SIGNED_BEFORE.search(read[:start]) and _SUPPLIES_AFTER.match(read[end:]))
+            for start, end in spans
+        )
+    ):  # the one a contract is given to or signed with
+        tags.update(event="order", direction="good")
     if spans and all(
         _PAID_BEFORE.search(read[:start]) or _FAVOUR_BEFORE.search(read[:start])
         for start, _ in spans

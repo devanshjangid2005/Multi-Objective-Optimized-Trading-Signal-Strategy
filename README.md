@@ -730,8 +730,9 @@ news) or the company told to pay is bad news ("RBI flags rising gold loan NPAs",
 10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs 60,583"; the one to be paid takes it as
 good news) and a tax demand dropped or cut, a penalty set aside or stayed, a tax tribunal's ruling
 for the company, a case against the company quashed or thrown out, its case upheld, its promoters
-buying its shares ("HFCL promoter group acquires 7 lakh shares"), a share up from its low, an
-approval from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
+buying its shares ("HFCL promoter group acquires 7 lakh shares"), a contract given to it or signed
+with it for its work ("Defence Ministry signs ₹440-crore contract with BEL"), a share up from its
+low, an approval from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
 Technologies; target of Rs 14,900") good news ("tax department drops ₹164 crore GST demand"), and an
 order another company won from or for the stock ("SPML Infra wins ₹532 crore order from Power Grid")
 is not the stock's. Its own board's or members' approvals and a count of the visas its staff got
