@@ -1814,6 +1814,38 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Production at Maruti's Manesar plant to resume from Monday", 1, "other", "good", False),
+        # its rating outlook raised or lowered, however the headline puts it
+        ("Moody's revises Prism's outlook to 'positive'", 1, "rating", "good", False),
+        (
+            "CareEdge Ratings changes outlook for Vodafone Idea to positive from stable",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        (
+            "Shriram Finance's rating outlook changed to stable from negative: Moody's",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        ("S&P revises Tata Steel's outlook from 'stable' to 'negative'", 1, "other", "bad", False),
+        ("Fitch revises outlook on Tata Motors to stable from positive", 1, "rating", "bad", False),
+        (
+            "Moody's affirms IndusInd Bank ratings, revises outlook to stable",
+            1,
+            "rating",
+            "neutral",
+            False,
+        ),
+        (
+            "Infosys keeps FY27 outlook despite negative currency impact",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
         # not a strike by its staff
         ("Yes Bank strikes deal with Sumitomo for stake", 1, "deal", "neutral", False),
         ("IDFC First Bank strikes partnership with Visa", 1, "deal", "neutral", False),

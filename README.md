@@ -728,7 +728,9 @@ nearly 6% lower") or where it stands ("Zee Entertainment stock down 3%"), that i
 cut in rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut
 forecast"), and its profit and its guidance for the year count for more than its sales: "Profit
 falls 7% YoY to ₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net
-profit rises 6.2%" neither way. What a headline holds against itself does not count ("BofA cuts its
+profit rises 6.2%" neither way. A rating outlook raised, or back to stable from negative ("changes
+outlook for Vodafone Idea to positive from stable"), is good news, and one lowered, or down to
+stable from positive, bad news. What a headline holds against itself does not count ("BofA cuts its
 target despite a strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70
 Bps Expansion Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a
 Day After Hitting Record High"), a rise in something bad ("GNPA rises to 1.4%"), a margin squeezed
@@ -970,7 +972,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 620 tests, under a minute
+python -m pytest                    # 627 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1032,7 +1034,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    620 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    627 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

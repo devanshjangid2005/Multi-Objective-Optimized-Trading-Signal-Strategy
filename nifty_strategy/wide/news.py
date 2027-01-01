@@ -1235,7 +1235,12 @@ GOOD = re.compile(
     r"(zero|no|nil|without\s+any)\s+([\w.-]+\s+){0,2}?observations?|VAI|voluntary action indicated|"
     r"EIRs?|establishment inspection reports?|(no|without)\s+(any\s+)?regulatory action|"
     r"inspection (is\s+|was\s+)?closed|"
-    r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
+    r"(rating )?watch (with )?positive|"
+    r"(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?(?<!from )['‘’\"]?positive|"
+    # its outlook raised, or back to stable: "changes outlook for Vodafone Idea to positive from
+    # stable", "outlook changed to stable from negative"
+    r"(outlook|watch)\s+([\w&'‘’.-]+\s+){0,5}?to\s+['‘’\"]?(positive|stable['‘’\"]?\s+from\s+"
+    r"['‘’\"]?negative)|"
     r"positive outlook|"
     # an approval it gets, not one of its board's or members' ("Waaree Energies approves
     # reclassification of promoter group entity", "Shareholders Approve Articles Change")
@@ -1285,7 +1290,12 @@ BAD = re.compile(
     r"declin\w*|dips?|dipped|slid(e|es|ing)?(?!\s*:)|"  # not a results deck: "Q2 FY27 slides:"
     r"slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
     r"(?<!deep )(?<!deep-)div(?:e|es|ed|ing)|skid\w*|pressures?|"
-    r"(rating )?watch (with )?negative|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?negative|"
+    r"(rating )?watch (with )?negative|"
+    r"(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?(?<!from )['‘’\"]?negative|"
+    # its outlook lowered, or down to stable: "revises France's outlook from 'stable' to
+    # 'negative'", "outlook on Tata Motors to stable from positive"
+    r"(outlook|watch)\s+([\w&'‘’.-]+\s+){0,5}?to\s+['‘’\"]?(negative|stable['‘’\"]?\s+from\s+"
+    r"['‘’\"]?positive)|"
     r"negative outlook|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
     r"(record|lifetime|multi-?year|\d+-(day|week|month|year)) lows?|"
