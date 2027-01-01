@@ -1246,6 +1246,27 @@ def test_the_reports_of_one_story_are_grouped():
     )
 
 
+def test_a_story_shows_the_headline_that_tells_it_best():
+    own = news.own_words(["IndiGo", "InterGlobe Aviation"], "INDIGO")
+    items = [
+        _item("a", "IndiGo Adds Daily Pune–Bhubaneswar Flights", "2026-12-29T07:53:00Z"),
+        _item("b", "IndiGo Adds Daily Flights to Udaipur from Noida and Navi Mumbai",
+              "2026-12-29T08:23:00Z"),
+        _item("c", "IndiGo to start international flights from Navi Mumbai Airport on February 15",
+              "2026-12-29T13:56:00Z"),
+        _item("d", "IndiGo to begin international flights at Navi Mumbai airport on February 15",
+              "2026-12-29T14:53:00Z"),
+        _item("e", "IndiGo to start overseas flights from Navi Mumbai from February 15",
+              "2026-12-29T15:27:00Z"),
+    ]  # fmt: skip
+    groups = news.stories(items, own)
+    assert [[x["id"] for x in g] for g in groups] == [["a", "b", "c", "d", "e"]]
+    story = news.story_entry(groups[0])
+    assert (story["id"], story["n"], story["last"]) == ("c", 5, "2026-12-29T15:27:00Z")
+    # a story of one or two shows its first
+    assert news.story_entry(groups[0][:2])["id"] == "a"
+
+
 def test_the_week_counts_stories_and_shows_each_once():
     rows = [
         {"symbol": "DIXON", "id": k, "title": t, "source": "Mint", "link": "https://x/" + k,

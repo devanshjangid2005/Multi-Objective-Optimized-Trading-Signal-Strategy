@@ -722,11 +722,12 @@ the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY` repository s
 headlines a day) reads each day's new headlines instead, and the word rules stay for the rest and
 for any it cannot tag.
 
-A story is often told many times over: Cupid's fall on its first day of futures and options drew
-31 reports in a day. The headlines that tell one story are grouped (they came within two days of
-each other and share its telling words, or report the stock's move on the same day), so each
-story shows once, with how many reports told it, and the counts of good, bad and serious news
-count stories.
+A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
+reports in a day. The headlines that tell one story are grouped (they came within two days of each
+other and share its telling words, or report the stock's move on the same day), so each story shows
+once, by its first serious headline or else the one that tells it best (the one with most of the
+story's words), with how many reports told it, and the counts of good, bad and serious news count
+stories.
 
 The dashboard shows each stock's week of stories, deals and F&O status on its page, and the paper
 tab lists the holdings in the news, serious and bad news first. A story on a stock a paper account
@@ -927,7 +928,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 399 tests, under a minute
+python -m pytest                    # 400 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -989,7 +990,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    399 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    400 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

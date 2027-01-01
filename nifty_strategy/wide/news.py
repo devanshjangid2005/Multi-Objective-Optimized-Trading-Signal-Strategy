@@ -2792,14 +2792,32 @@ def stories(items: list[dict], own: set[str]) -> list[list[dict]]:
     return [g["items"] for g in groups]
 
 
+def _central(group: list[dict]) -> dict:
+    """The headline that tells a story best: the one with the most of the
+    story's words (those of a third of its headlines or more), the first of
+    equals; the first while the story has one or two. "IndiGo Adds Daily
+    Pune–Bhubaneswar Flights" came first, but the story of 48 reports is
+    "IndiGo to start international flights from Navi Mumbai Airport"."""
+    if len(group) <= 2:
+        return group[0]
+    words = [_story_words(x["t"], set()) for x in group]
+    counts: dict[str, int] = {}
+    for ws in words:
+        for w in ws:
+            counts[w] = counts.get(w, 0) + 1
+    core = {w for w, c in counts.items() if 3 * c >= len(group)}
+    return max(zip(group, words), key=lambda p: len(p[1] & core))[0]
+
+
 def story_entry(group: list[dict], new: set[str] | None = None) -> dict:
-    """One line for a story: its first serious headline, or its first, with
-    the story's direction (serious is bad; else most of its headlines'), its
-    event (the most common one), how many headlines told it and when the last
-    came. ``fresh`` (with ``new``, this run's ids): its serious news is new
-    today, so it has not been sent before."""
+    """One line for a story: its first serious headline, or the one that
+    tells it best (_central), with the story's direction (serious is bad; else
+    most of its headlines'), its event (the most common one), how many
+    headlines told it and when the last came. ``fresh`` (with ``new``, this
+    run's ids): its serious news is new today, so it has not been sent
+    before."""
     serious = [x for x in group if x["serious"]]
-    lead = serious[0] if serious else group[0]
+    lead = serious[0] if serious else _central(group)
     good = sum(x["dir"] == "good" for x in group)
     bad = sum(x["dir"] == "bad" for x in group)
     direction = "bad" if serious or bad > good else "good" if good > bad else "neutral"
