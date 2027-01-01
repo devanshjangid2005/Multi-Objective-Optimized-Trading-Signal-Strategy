@@ -497,6 +497,22 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
             "neutral",
             False,
         ),
+        # the share's own move, where the headline gives it, is the way the news cuts
+        ("Yes Bank shares fall 7 pc after board approves SMBC deal", 1, "deal", "bad", False),
+        (
+            "Bandhan Bank shares surge over 5% after removal from F&O ban list",
+            1,
+            "fo",
+            "good",
+            False,
+        ),
+        (
+            "Patanjali Foods share price today jumps 8% after brutal 23% single-day fall",
+            1,
+            "price",
+            "good",
+            False,
+        ),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):

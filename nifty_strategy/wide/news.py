@@ -1478,6 +1478,14 @@ def item_kinds(item: dict) -> set[str]:
 # where a headline about several stocks turns from one to the next
 _CLAUSE = re.compile(r"\s*(?:;|\||\s[-\u2013\u2014]\s)\s*")
 # words of a share price's move
+# the share's move with its size: "Yes Bank shares fall 7% after board approves SMBC deal"
+_STATED = re.compile(
+    r"\b(shares?|stocks?|scrip|share price)\s+(\w+\s+){0,2}?(?:(?P<up>rise|rose|rising|jump|"
+    r"surg|soar|rall|gain|climb|zoom|spurt|rocket|advanc|rebound|recover)|(?P<down>fall|fell|drop|"
+    r"declin|slip|slid|tumbl|plung|crash|tank|slump|sink|sank|dip|skid|plummet|shed|lose|lost))"
+    r"\w*\s+(\w+\s+){0,3}?\d+(\.\d+)?\s?(%|pc|per ?cent)",
+    re.I,
+)
 _MOVE = re.compile(
     r"\b(surg|soar|jump|rall|zoom|gain|rise|rising|rose|climb|spurt|rocket|plung|crash|tank|"
     r"slump|fall|fell|drop|declin|dip|slid|sink|sank|tumbl|plummet|crack)\w*|"
@@ -1527,6 +1535,9 @@ def rule_tags(
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
         score = len(GOOD.findall(own)) - len(BAD.findall(own))
+        stated = _STATED.search(own)
+        if stated:  # the share's own move, as the headline puts it first, is the way it cuts
+            score = 1 if stated["up"] else -1
         if big_fall(own) or re.search(r"\blower circuit", own, re.I):
             score = min(score, -1)  # a fall of 10% or a lower circuit is bad news, whatever else
     direction = "good" if score > 0 else "bad" if score < 0 else "neutral"
