@@ -1062,7 +1062,8 @@ LEGAL_ORDER = re.compile(
 )
 _CASE = {"PAT", "ED", "MD", "FIR", "IBC", "OFS", "IPO", "QIP", "JV", "MoU", "LoA", "HC", "SC"}
 GOOD = re.compile(
-    r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|gained|rises?|rising|rose|"
+    r"\b(surg\w*|soar\w*|jump\w*|rall(y|ies|ied)|zoom\w*|gains?|rises?|rising|rose|"
+    r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
     r"strong|robust|wins?|won|"
@@ -1081,7 +1082,9 @@ BAD = re.compile(
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
-    r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*)\b",
+    r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
+    r"cyber-?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|data leaks?|ransomware|"
+    r"outages?|cyber ?(security )?incidents?)\b",
     re.I,
 )
 # Serious: rare news that can sink a stock. A price fall counts from 10% (big_fall),
@@ -1299,6 +1302,20 @@ def english(title: str) -> bool:
     letters = _LETTERS.findall(title)
     return not letters or sum(c.isascii() for c in letters) >= 0.8 * len(letters)
 
+
+# a rise in something bad, or worries raised, is bad news: "RBI flags rising gold loan NPAs",
+# "as cybersecurity risks rise", "Copper Surge Raises Cost Worries"
+BAD_RISE = re.compile(
+    r"\b(rising|rise in|rises in|surge in|spike in|jump in|growing|mounting)\s+(\w+\s+){0,3}?"
+    r"(threats?|attacks?|frauds?|scams?|NPAs?|bad loans|defaults?|slippages?|complaints|"
+    r"delinquenc\w*|stress|provisions?|losses|costs?|risks?|concerns?|worries|fears?|pressure|"
+    r"debt|outflows?|attrition|competition|tensions?|uncertaint\w*)\b|"
+    r"\b(threats?|attacks?|frauds?|NPAs?|bad loans|defaults?|slippages?|costs?|losses|"
+    r"provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition)\s+"
+    r"(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|climb\w*|grow|grows|mount\w*)\b|"
+    r"\brais(e|es|ed|ing)\s+(\w+\s+){0,2}?(worries|concerns?|fears?|doubts?|red flags?)\b",
+    re.I,
+)
 
 # the market's move beside the stock's ("rises despite market fall", "bucking broader
 # market decline") says nothing about the stock
@@ -1571,7 +1588,8 @@ def rule_tags(
         score = 1  # promoters releasing pledged shares
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
-        score = len(GOOD.findall(own)) - len(BAD.findall(own))
+        rest = BAD_RISE.sub(" ", own)
+        score = len(GOOD.findall(rest)) - len(BAD.findall(rest)) - len(BAD_RISE.findall(own))
         stated = _STATED.search(own)
         if stated:  # the share's own move, as the headline puts it first, is the way it cuts
             score = 1 if stated["up"] else -1

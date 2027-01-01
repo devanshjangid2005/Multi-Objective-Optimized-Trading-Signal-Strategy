@@ -543,6 +543,39 @@ def test_parse_feed_strips_the_source_and_reads_dates_in_utc():
         ),
         ("SC Ventures picks up stake in Paytm's payments arm", 1, "deal", "neutral", False),
         ("Cupid shares see profitbooking in year end", 1, "price", "bad", False),
+        # an attack on its systems, a leak or an outage is bad news, and so is a rise in
+        # something bad
+        (
+            "Jeevansathi hit by cyberattack, Info Edge says hackers gained unauthorised access",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "SBI data breach affected 4,280 customers, govt tells Lok Sabha",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("SBI restores digital banking services after hours-long outage", 1, "other", "bad", False),
+        (
+            "Petronet LNG declares force majeure on gas supplies to GAIL amid Qatar disruption",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Muthoot Finance in focus as RBI flags rising gold loan NPAs",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        ("Syrma SGS Shares Drop as Copper Surge Raises Cost Worries", 1, "price", "bad", False),
+        ("HDFC Bank gained market share in home loans", 1, "other", "good", False),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),
