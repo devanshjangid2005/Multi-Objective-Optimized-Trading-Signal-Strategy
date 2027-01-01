@@ -1814,6 +1814,35 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Production at Maruti's Manesar plant to resume from Monday", 1, "other", "good", False),
+        # a leak it denies, or the claims of one it answers, is not bad news; a leak it has is
+        (
+            "Bank Of Baroda Denies Fresh Data Leak, Says Reports Refer To July Incident",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Bank of Baroda rejects data leak claims, says no evidence of any fresh cyber incident",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Bank Of Baroda Responds To 5TB Data Leak Claims, Says No Fresh Incident Detected",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        (
+            "Star Health hit by data leak; hacker claims 31 million records",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
         # picked for a programme is good news, a protest at its project bad news
         (
             "Bharat Forge-led consortium selected for Advanced Medium Combat Aircraft project",

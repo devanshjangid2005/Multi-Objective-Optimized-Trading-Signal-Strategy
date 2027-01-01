@@ -2050,12 +2050,18 @@ BROKER_DOWN = re.compile(r"\((sell|reduce|underperform|underweight)\)", re.I)
 # a breach or a leak it denies or rules out, which counts neither way: "Bank of Baroda says no
 # fresh data leak", "ICICI Bank outage: Internal technical issue, not cyber breach"
 NO_BREACH = re.compile(
-    r"\b((denies|denied|deny|dismiss(es|ed)?|rules?\s+out|ruled\s+out|ruling\s+out)\s+"
-    r"(any\s+|a\s+|the\s+|reports?\s+of\s+(an?\s+)?)?|"
+    r"\b((denies|denied|deny|dismiss(es|ed)?|rejects?|rejected|refutes?|refuted|rules?\s+out|"
+    r"ruled\s+out|ruling\s+out)\s+(any\s+|a\s+|the\s+|reports?\s+of\s+(an?\s+)?)?"
+    r"(fresh\s+|new\s+|further\s+)?|"
     r"(says|said|confirms?|confirmed|clarifies|clarified)\s+(there\s+(is|was|has\s+been)\s+)?no\s+"
-    r"(fresh\s+|new\s+|further\s+)?|\bnot\s+(a\s+)?|\bno\s+)"
+    r"(fresh\s+|new\s+|further\s+)?|no\s+evidence\s+of\s+(any\s+|a\s+)?(fresh\s+|new\s+)?|"
+    r"\bnot\s+(a\s+)?|\bno\s+)"
     r"(cyber\s*(security\s+)?)?(data\s+)?(breach(es)?|leaks?|hacks?|hacking|cyber[- ]?attacks?|"
-    r"intrusions?)\b",
+    r"intrusions?|incidents?)"
+    # and the claims it answers: "rejects data leak claims", "Responds To 5TB Data Leak Claims"
+    r"(\s+(claims?|reports?|allegations?))?\b|"
+    r"\b(responds?|responded|reacts?|reacted)\s+to\s+(the\s+)?([\w.-]+\s+){0,2}?(cyber\s*)?"
+    r"(data\s+)?(breach|leak|hack|cyber[- ]?attack)s?\s+(claims?|reports?|allegations?)\b",
     re.I,
 )
 # phrases that cut one way whatever their words, counted before the words and then left out
