@@ -1753,7 +1753,10 @@ SETBACK = re.compile(
     # weak growth or none: "may see muted Q3 growth", "Signals No Margin Expansion in Q3"
     r"\b(muted|tepid|sluggish|subdued|lacklust\w*|weak(er)?|slow(er)?|soft(er)?|flat|dismal|no|"
     r"nil|zero|without)\s+([\w-]+\s+){0,2}?(growth|expansion|gains?|improvement|recovery|upside|"
-    r"rally|pick-?up|revival|turnaround)\b",
+    r"rally|pick-?up|revival|turnaround)\b|"
+    # or growth that fades: "Airtel's 5G fixed wireless growth fades as fiber takes priority"
+    r"\b(growth|momentum|demand|sales)\s+(\w+\s+)?(fades?|faded|fading|wanes?|waned|waning|"
+    r"stalls?|stalled|stalling|tapers?|tapered|tapering|fizzles?|fizzled)\b",
     re.I,
 )
 

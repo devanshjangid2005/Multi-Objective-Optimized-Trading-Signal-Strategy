@@ -1343,6 +1343,13 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "bad",
             False,
         ),
+        (
+            "Airtel's 5G fixed wireless growth fades as fiber takes priority",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
         # a case against the company quashed is good news, a class action or graft bad news
         ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
         (
