@@ -427,6 +427,22 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
         "Siemens signs contract with NTPC for turbine maintenance", "NTPC", m, set()
     )
     assert tags["direction"] == "neutral"
+    # nor is the one whose award, title or meet another has won
+    m = news.Matcher({"WIPRO": "Wipro Ltd.", "ANGELONE": "Angel One Ltd.", "TATAPOWER": ""})
+    for title, symbol in [
+        ("Dharmanagar PM SHRI Girls School Wins Prestigious Wipro Earthian National Award 2026, "
+         "First for Tripura", "WIPRO"),
+        ("Wethonic Financial Services Wins 'Commodity King Award' at Angel One Elite Meet in "
+         "Phuket, Thailand", "ANGELONE"),
+        ("Adani Green wins best company award at Tata Power summit", "TATAPOWER"),
+    ]:  # fmt: skip
+        tags = news.tags_for(title, symbol, m, set())
+        assert (tags["event"], tags["direction"]) == ("other", "neutral"), title
+    for title in [
+        "Wipro Wins National Energy Conservation Award 2026",
+        "Big win for Wipro as it bags top employer award",
+    ]:
+        assert news.tags_for(title, "WIPRO", m, set())["direction"] == "good", title
 
 
 def test_the_one_told_to_pay_is_not_the_one_paid():

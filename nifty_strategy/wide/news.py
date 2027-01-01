@@ -1977,6 +1977,14 @@ _WON_BEFORE = re.compile(
 )
 # "Leighton Asia wins Vedanta Gulf of Cambay contract"
 _ORDER_AFTER = re.compile(r"^('s)?\s+(\w+\s+){0,3}?(orders?|contracts?|LoA|LoI)\b", re.I)
+# or as whose award, title or meet another has won: "School Wins Prestigious Wipro Earthian
+# National Award", "Safari Royals, Shiksha Niketan win Tata Motors cricket titles"
+_PRIZE_AFTER = re.compile(
+    r"^('s|s')?\s+((?!(is|was|as|wins?|won|bags?|bagged|gets?|got|receives?|received|secures?|"
+    r"secured|clinch\w*|lifts?|lifted)\b)[\w'-]+\s+){0,3}?(awards?|titles?|troph(y|ies)|"
+    r"prizes?|cups?|scholarships?|fellowships?|medals?|meets?|summits?)\b",
+    re.I,
+)
 # the stock named as the one to be paid: "tribunal directs NHAI to pay ₹1,200 crore to IRB"
 _PAID_BEFORE = re.compile(
     r"\bto\s+(pay|refund|compensate)\b([^,;:|]|(?<=\d),(?=\d)){0,60}"
@@ -2090,11 +2098,13 @@ def _case_side(read: str, start: int, end: int) -> int:
 
 def customer(title: str, spans: list[tuple[int, int]]) -> bool:
     """The stock is the customer of an order another has won: the headline
-    names it only as where the order comes from, or as whose it is."""
+    names it only as where the order comes from, or as whose it is; or it is
+    the one whose award or title another has won."""
     title = _as_read(title)
     return bool(spans) and all(
         _ORDER_FROM_BEFORE.search(title[:start])
         or (_WON_BEFORE.search(title[:start]) and _ORDER_AFTER.search(title[end:]))
+        or (_WON_BEFORE.search(title[:start]) and _PRIZE_AFTER.match(title[end:]))
         or _GIVES_AFTER.match(title[end:])
         for start, end in spans
     )
