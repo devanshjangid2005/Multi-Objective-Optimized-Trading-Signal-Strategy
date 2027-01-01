@@ -1225,6 +1225,11 @@ GOOD = re.compile(
     r"calls?(?!\s+options?))|"
     r"^buy\s+(?!(or|and|now|the|on|rating|call|calls|these|this|stocks?|shares?)\b)(?=\w)|"
     r"highest target|favou?rs|favou?red|better bets?|best bets?|"
+    # a drug regulator's inspection closed clean: "plant clears USFDA inspection with zero
+    # observations", "gets VAI status from USFDA", "receives FDA Establishment Inspection Report"
+    r"(zero|no|nil|without\s+any)\s+([\w.-]+\s+){0,2}?observations?|VAI|voluntary action indicated|"
+    r"EIRs?|establishment inspection reports?|(no|without)\s+(any\s+)?regulatory action|"
+    r"inspection (is\s+|was\s+)?closed|"
     r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
     r"positive outlook|"
     # an approval it gets, not one of its board's or members' ("Waaree Energies approves
@@ -1295,6 +1300,13 @@ BAD = re.compile(
     r"suspensions?(?!\s+of\s+trading\s+in\s+(the\s+)?(\w+\s+)?" + _DEBT + r")|"
     r"sell-?off|bearish|underweight|underperform\w*|top losers?|pledg\w*|delay\w*|recall\w*|"
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
+    # what a drug regulator finds or turns down: "USFDA issues 7 observations to NATCO Pharma's
+    # Hyderabad facility", "gets US FDA's Official Action Indicated classification", "receives
+    # USFDA CRL for saroglitazar NDA" (not "with one observation")
+    r"OAI|official action indicated|Form[- ]?483s?|complete response letters?|"
+    r"CRLs?(?=\s+(for|from|on)\b)|(?<!no )violations?|"
+    r"([2-9]|[1-9]\d|two|three|four|five|six|seven|eight|nine|ten|"
+    r"eleven|twelve|several|multiple|many)\s+([\w.-]+\s+){0,2}?observations|"
     r"(GST|duty|customs|excise|income[- ]tax|I-T|VAT|cess|royalty)\s+demands?|"
     r"(GST|tax)\s+notices?|demand notices?|"
     # "Receives Tax Order For Demand Of 169.9 Million Rupees", "GST order with a demand of",
@@ -1419,7 +1431,7 @@ SERIOUS = re.compile(
     r"search operations?|Enforcement Directorate|CBI|money laundering|PMLA|lower circuits?|"
     r"pledg\w*|whistle-?blower\w*|scam\w*|irregularit\w*|show[- ]cause|import alert|"
     r"forensic (audit|probe|investigat|review|examin|report|scrutiny|accounting)\w*|"
-    r"warning letter|OAI|delist\w*|winding up|going concern|"
+    r"warning letter|OAI|official action indicated|delist\w*|winding up|going concern|"
     r"SEBI (order|bars?|bans?|probe|action|penalty|interim|restrains?|impounds?)\w*|"
     # not the trading of its bonds, halted before they are repaid: "Suspension of Trading in
     # Debentures of Bank Of Baroda"
@@ -2084,7 +2096,12 @@ _KINDS = [
     ("fraud", re.compile(r"fraud|scam|forensic|irregularit|whistle", re.I)),
     ("delisting", re.compile(r"delist", re.I)),
     ("suspension", re.compile(r"suspen", re.I)),
-    ("regulator", re.compile(r"SEBI|show[- ]cause|import alert|warning letter|OAI", re.I)),
+    (
+        "regulator",
+        re.compile(
+            r"SEBI|show[- ]cause|import alert|warning letter|OAI|official action indicated", re.I
+        ),
+    ),
 ]
 
 

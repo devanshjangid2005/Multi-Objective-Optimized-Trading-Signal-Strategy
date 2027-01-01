@@ -954,6 +954,52 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        # a drug regulator's findings are bad news, an official action serious; a clean
+        # inspection is good news, and one observation neither
+        (
+            "USFDA issues 7 observations to NATCO Pharma's Hyderabad facility",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "Aurobindo Pharma's US subsidiary gets US FDA's Official Action Indicated"
+            " classification",
+            1,
+            "regulator",
+            "bad",
+            True,
+        ),
+        ("Zydus subsidiary receives USFDA CRL for saroglitazar NDA", 1, "regulator", "bad", False),
+        (
+            "Zydus Lifesciences' Ahmedabad plant clears USFDA inspection with zero observations",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "Rubicon Research gets VAI status from USFDA for Satara manufacturing facility",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "NATCO Pharma receives FDA Establishment Inspection Report for Visakhapatnam plant",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "IOL Chemicals Completes USFDA Inspection at Barnala Facility with One Observation",
+            1,
+            "regulator",
+            "neutral",
+            False,
+        ),
         ("BHEL locks ₹100–150 Crore Order for Odisha Power Project", 1, "order", "good", False),
         # a notice to proceed or a letter of award or acceptance is an order too
         ("BHEL receives LNTP for 1,320 MW IB Thermal project in Odisha", 1, "order", "good", False),
