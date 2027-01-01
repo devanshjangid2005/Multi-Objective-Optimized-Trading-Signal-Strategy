@@ -1757,7 +1757,11 @@ _ORDER_FROM_BEFORE = re.compile(
     # or for it, after another won it: "Pace Digitek subsidiary bags ₹367 crore BESS order for
     # NTPC Mouda project" (not "Big order for BHEL")
     r"\b(gets?|got|bags?|bagged|wins?|won|secures?|secured|receives?|received|lands?|landed|"
-    r"clinch\w*|grabs?)\s+[^,;:|]{0,60}\b(orders?|contracts?|LoA|LoI)\s+for\s+(the\s+)?$",
+    r"clinch\w*|grabs?)\s+[^,;:|]{0,60}\b(orders?|contracts?|LoA|LoI)\s+for\s+(the\s+)?$|"
+    # or just after it, as the one the work is for: "Magellanic Cloud Arm Bags ₹110 Crore
+    # Surveillance LOI, Bank Of Maharashtra To Secure 1,400+ Sites"
+    r"\b(gets?|got|bags?|bagged|wins?|won|secures?|secured|receives?|received|lands?|landed|"
+    r"clinch\w*|grabs?)\s+[^;:|]{0,60}\b(orders?|contracts?|LoA|LoI)\s*,\s*$",
     re.I,
 )
 # or as whose order another has won: "Magellanic Cloud Gets ₹110-Crore Bank Of Maharashtra LOI"
@@ -1766,7 +1770,8 @@ _WON_BEFORE = re.compile(
     r"clinch\w*|grabs?)\s+[^,;:|]{0,30}$",
     re.I,
 )
-_ORDER_AFTER = re.compile(r"^('s)?\s+(\w+\s+){0,2}?(orders?|contracts?|LoA|LoI)\b", re.I)
+# "Leighton Asia wins Vedanta Gulf of Cambay contract"
+_ORDER_AFTER = re.compile(r"^('s)?\s+(\w+\s+){0,3}?(orders?|contracts?|LoA|LoI)\b", re.I)
 # the stock named as the one to be paid: "tribunal directs NHAI to pay ₹1,200 crore to IRB"
 _PAID_BEFORE = re.compile(
     r"\bto\s+(pay|refund|compensate)\b([^,;:|]|(?<=\d),(?=\d)){0,60}"
@@ -1779,7 +1784,10 @@ _BEATEN_BEFORE = re.compile(
     r"\b(beats?|beaten|outpaces?|outpaced|outpace|overtakes?|overtook|overtaken|pips?|pipped|"
     r"outshines?|outshone|outperforms?|outperformed|trumps?|edges? out|dethrones?|dethroned|"
     r"displaces?|displaced|replaces?|replaced|(retains?|keeps?|has|holds?|widens?|extends?)\s+"
-    r"(its\s+|an?\s+)?(edge|lead)\s+over)\s+(rivals?\s+|the\s+|its\s+rival\s+)?$",
+    r"(its\s+|an?\s+)?(edge|lead)\s+over)\s+(rivals?\s+|the\s+|its\s+rival\s+)?$|"
+    # or the one a contract was won over: "Bharat Forge wins contract over Tata, L&T"
+    r"\b(wins?|won|bags?|bagged|secures?|secured|beats?)\s+[^;:|]{0,40}?\bover\s+(rivals?\s+)?"
+    r"([\w&.'-]+,?\s+(and\s+)?){0,3}$",
     re.I,
 )
 # the stock named as the side a ruling is for: "CESTAT Rules in Favour of PNB"

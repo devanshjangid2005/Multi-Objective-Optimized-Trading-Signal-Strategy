@@ -366,6 +366,7 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             "MAHABANK": "Bank of Maharashtra",
             "BHEL": "Bharat Heavy Electricals Ltd.",
             "NTPC": "NTPC Ltd.",
+            "VEDL": "Vedanta Ltd.",
         }
     )
     for title, symbol in [
@@ -381,6 +382,12 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
         ),
         ("BHEL bags ₹2,000 crore order from NTPC", "NTPC"),
         ("Pace Digitek subsidiary bags ₹367 crore BESS order for NTPC Mouda project", "NTPC"),
+        ("26-mile subsea pipelines: Leighton Asia wins Vedanta Gulf of Cambay contract", "VEDL"),
+        (
+            "Magellanic Cloud Arm Bags ₹110 Crore Surveillance LOI, Bank Of Maharashtra To Secure"
+            " 1,400+ Sites",
+            "MAHABANK",
+        ),
     ]:
         tags = news.tags_for(title, symbol, m, {"MAHABANK"})
         assert (tags["event"], tags["direction"]) == ("other", "neutral"), title
@@ -414,6 +421,10 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
     assert news.tags_for(title, "INFY", m, set())["direction"] != "bad"
     title = "Zomato Retains Edge Over Swiggy In Quick Commerce: CLSA"
     assert news.tags_for(title, "SWIGGY", m, set())["direction"] == "bad"
+    m = news.Matcher({"LT": "Larsen & Toubro Ltd.", "BHARATFORG": "Bharat Forge Ltd."})
+    title = "Bharat Forge wins contract over Tata, L&T to build India's next-gen fighter jet"
+    assert news.tags_for(title, "LT", m, set())["direction"] == "bad"
+    assert news.tags_for(title, "BHARATFORG", m, set())["direction"] == "good"
 
 
 @pytest.mark.parametrize(
