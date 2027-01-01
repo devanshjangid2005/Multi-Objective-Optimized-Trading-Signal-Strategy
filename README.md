@@ -713,55 +713,56 @@ company of its group) or the auditor leaving, a lower circuit or a fall of 10% o
 two in its share price (not in its debt, its costs, its bad loans, its loss or the funds' holding of
 it). A fraud on a bank's customers, a scam aimed at a company's users ("Rs. 399 Annual Recharge
 Scam: Jio, Airtel, Vi, BSNL Users Warned"), a cyber attack (or a threat or suspicious activity it
-flags; not a breach it denies), a glitch, a fire at a plant or a case against an employee is bad
-news, not serious, and so is the other side's case: an insolvency plea the company brings against a
-borrower, a notice it sends, its goods stolen or copied, a borrower's default on a bank's loan, or a
-fraud on a bank by others and the police's and agencies' work against them ("ED attaches properties
-in Bank of Baroda fraud probe"), unless the fraud is of Rs 1,000 crore or more. A drug regulator's
-findings ("USFDA issues 7 observations") are bad news and its official action ("OAI") serious; an
-inspection closed clean ("zero observations", "VAI status", an inspection report) is good news.
-Headlines that list several stocks count as market roundups, and in one that tells of two, each
-takes its tags from its own part: in "Groww hits new high; Cupid tanks 10%" the fall is Cupid's.
-Where a headline gives the share's own move ("Yes Bank shares fall 7% after board approves SMBC
-deal"), its close ("shares end nearly 6% lower") or where it stands ("Zee Entertainment stock down
-3%"), that is the way it cuts. A cut in rates or taxes is not one in a company's outlook ("HDFC Bank
-shares rise on rate cut forecast"), and its profit and its guidance for the year count for more than
-its sales: "Profit falls 7% YoY to ₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27
-guidance; Q2 net profit rises 6.2%" neither way. What a headline holds against itself does not count
-("BofA cuts its target despite a strong growth outlook" is bad news, and so is "No Q3 Margin
-Expansion Against 50-70 Bps Expansion Guidance"), nor does the move before the news ("Yes Bank slips
-after rally", "Slip a Day After Hitting Record High"), a rise in something bad ("GNPA rises to
-1.4%"), a margin squeezed ("NIM contracts") or a loss that widens, weak growth or none, growth that
-fades, growth short of guidance, a share far below its high, a theft, a deal called off, an app or
-service down, an airline's incident ("AAIB finds IndiGo jet landed short"), a failure of its own
-("ICICI Bank app and net banking fail for many users") or its users' trouble with its app ("SBI
-customers flag app and digital transaction issues"), a customer's win against the company or a
-consumer commission's ruling, a tax demand or a tax order that carries one, a regulator's warning
-("SEBI Warns Aegis Logistics Over Non-Disclosure"), an approval refused or taken back ("Govt rejects
-clearance given to Vedanta's project"), a case it lost ("SC dismisses Vodafone Idea plea against AGR
-dues"), a rival's win over it or its lag behind one ("Jio Beats Airtel on Network Latency",
-"Reliance Jio Loses Ground to Airtel"; the one ahead takes it as good news) or the company told to
-pay or to undo what it did ("Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account") is
-bad news ("RBI flags rising gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission
-Orders IndiGo To Pay Rs 60,583"; the one to be paid takes it as good news) and a tax demand dropped
-or cut, a penalty set aside or stayed, a tax tribunal's ruling for the company, a case against the
-company quashed or thrown out, its case upheld, its promoters buying its shares ("HFCL promoter
-group acquires 7 lakh shares", "Promoter Rashesh Shah Buys 375,000 Shares"), a contract given to it
-or signed with it for its work ("Defence Ministry signs ₹440-crore contract with BEL"), a share up
-from its low, what lifts or boosts it ("HAL's 2026 push lifts indigenous aerospace manufacturing";
-not a stake another lifts in it), a mark its business crosses ("Tata Motors PV annual sales cross 7
-lakh units"), a fall in something bad ("NPAs fall", "on lower provisions"), a loss narrowed or
-turned into a profit ("Swiggy Q3 net loss narrows"), an approval or a clearance from a regulator, a
-court or a government or a broker's call to buy ("Buy Dixon Technologies; target of Rs 14,900",
-"Broker's Call: Solar Industries (Add)", "Motilal Oswal Sticks To 'Buy'") good news ("tax department
-drops ₹164 crore GST demand"), and an order another company won from or for the stock ("SPML Infra
-wins ₹532 crore order from Power Grid"), an award another won from it ("School Wins Prestigious
-Wipro Earthian National Award") or money another raised from it ("NDTV secures Rs 287 crore from
-Adani Enterprises") is not the stock's. Its own board's or members' approvals and a count of the
-visas its staff got ("H-1B approvals rise for Infosys and TCS") cut neither way. Word rules do the
-tagging. With an `ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort,
-with Anthropic's fallback models if it declines; up to 800 headlines a day) reads each day's new
-headlines instead, and the word rules stay for the rest and for any it cannot tag.
+flags; not a breach it denies), a glitch, a fire at a plant, a plant shut down, a strike by its
+staff (not one called off) or a case against an employee is bad news, not serious, and so is the
+other side's case: an insolvency plea the company brings against a borrower, a notice it sends, its
+goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by others and
+the police's and agencies' work against them ("ED attaches properties in Bank of Baroda fraud
+probe"), unless the fraud is of Rs 1,000 crore or more. A drug regulator's findings ("USFDA issues 7
+observations") are bad news and its official action ("OAI") serious; an inspection closed clean
+("zero observations", "VAI status", an inspection report) is good news. Headlines that list several
+stocks count as market roundups, and in one that tells of two, each takes its tags from its own
+part: in "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the
+share's own move ("Yes Bank shares fall 7% after board approves SMBC deal"), its close ("shares end
+nearly 6% lower") or where it stands ("Zee Entertainment stock down 3%"), that is the way it cuts. A
+cut in rates or taxes is not one in a company's outlook ("HDFC Bank shares rise on rate cut
+forecast"), and its profit and its guidance for the year count for more than its sales: "Profit
+falls 7% YoY to ₹6,106 crore; revenue up 2%" is bad news, and "Infosys cuts FY27 guidance; Q2 net
+profit rises 6.2%" neither way. What a headline holds against itself does not count ("BofA cuts its
+target despite a strong growth outlook" is bad news, and so is "No Q3 Margin Expansion Against 50-70
+Bps Expansion Guidance"), nor does the move before the news ("Yes Bank slips after rally", "Slip a
+Day After Hitting Record High"), a rise in something bad ("GNPA rises to 1.4%"), a margin squeezed
+("NIM contracts") or a loss that widens, weak growth or none, growth that fades, growth short of
+guidance, a share far below its high, a theft, a deal called off, an app or service down, an
+airline's incident ("AAIB finds IndiGo jet landed short"), a failure of its own ("ICICI Bank app and
+net banking fail for many users") or its users' trouble with its app ("SBI customers flag app and
+digital transaction issues"), a customer's win against the company or a consumer commission's
+ruling, a tax demand or a tax order that carries one, a regulator's warning ("SEBI Warns Aegis
+Logistics Over Non-Disclosure"), an approval refused or taken back ("Govt rejects clearance given to
+Vedanta's project"), a case it lost ("SC dismisses Vodafone Idea plea against AGR dues"), a rival's
+win over it or its lag behind one ("Jio Beats Airtel on Network Latency", "Reliance Jio Loses Ground
+to Airtel"; the one ahead takes it as good news) or the company told to pay or to undo what it did
+("Gujarat High Court orders Axis Bank to unfreeze ₹12 lakh account") is bad news ("RBI flags rising
+gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs
+60,583"; the one to be paid takes it as good news) and a tax demand dropped or cut, a penalty set
+aside or stayed, a tax tribunal's ruling for the company, a case against the company quashed or
+thrown out, its case upheld, its promoters buying its shares ("HFCL promoter group acquires 7 lakh
+shares", "Promoter Rashesh Shah Buys 375,000 Shares"), a contract given to it or signed with it for
+its work ("Defence Ministry signs ₹440-crore contract with BEL"), a share up from its low, what
+lifts or boosts it ("HAL's 2026 push lifts indigenous aerospace manufacturing"; not a stake another
+lifts in it), a mark its business crosses ("Tata Motors PV annual sales cross 7 lakh units"), a fall
+in something bad ("NPAs fall", "on lower provisions"), a loss narrowed or turned into a profit
+("Swiggy Q3 net loss narrows"), an approval or a clearance from a regulator, a court or a government
+or a broker's call to buy ("Buy Dixon Technologies; target of Rs 14,900", "Broker's Call: Solar
+Industries (Add)", "Motilal Oswal Sticks To 'Buy'") good news ("tax department drops ₹164 crore GST
+demand"), and an order another company won from or for the stock ("SPML Infra wins ₹532 crore order
+from Power Grid"), an award another won from it ("School Wins Prestigious Wipro Earthian National
+Award") or money another raised from it ("NDTV secures Rs 287 crore from Adani Enterprises") is not
+the stock's. Its own board's or members' approvals and a count of the visas its staff got ("H-1B
+approvals rise for Infosys and TCS") cut neither way. Word rules do the tagging. With an
+`ANTHROPIC_API_KEY` repository secret, Claude (`claude-opus-5-6` at low effort, with Anthropic's
+fallback models if it declines; up to 800 headlines a day) reads each day's new headlines instead,
+and the word rules stay for the rest and for any it cannot tag.
 
 A story is often told many times over: Cupid's fall on its first day of futures and options drew 31
 reports in a day. The headlines that tell one story are grouped (they came within two days of each
@@ -969,7 +970,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 604 tests, under a minute
+python -m pytest                    # 620 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1031,7 +1032,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    604 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    620 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

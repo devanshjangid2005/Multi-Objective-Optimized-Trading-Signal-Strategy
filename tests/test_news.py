@@ -1763,6 +1763,68 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "neutral",
             False,
         ),
+        # a strike by its staff or a plant shut is bad news, a strike called off or a plant
+        # restarted good news
+        (
+            "IDBI Bank strike gets bigger as three major bank unions join Dec 3 protest"
+            " against sale",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Indian Overseas Bank receives strike notice from unions for Dec 3",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Samsung India workers go on indefinite strike at Chennai plant",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("IndiGo pilots' strike grounds flights", 1, "other", "bad", False),
+        (
+            "Bangladesh loses half its power supply from Adani's Godda plant as unit is shut down",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("Vedanta shuts its Tuticorin copper smelter", 1, "other", "bad", False),
+        ("Tata Steel to shut down Netherlands plant", 1, "other", "bad", False),
+        ("Maruti Suzuki workers call off strike at Manesar", 1, "other", "good", False),
+        ("Bank strike on December 3 called off after talks", 1, "other", "good", False),
+        (
+            "Nava Ltd resumes 60 MW power plant operations in Odisha after maintenance",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "Hindustan Organic Chemicals restarts Kochi Phenol, H2O2 plants",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        ("Production at Maruti's Manesar plant to resume from Monday", 1, "other", "good", False),
+        # not a strike by its staff
+        ("Yes Bank strikes deal with Sumitomo for stake", 1, "deal", "neutral", False),
+        ("IDFC First Bank strikes partnership with Visa", 1, "deal", "neutral", False),
+        ("Houthi drone strike damages Riyadh landmark", 1, "other", "neutral", False),
+        (
+            "SpiceJet in talks with investors, no shutdown plans: CMD Ajay Singh",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
     ],
 )
 def test_rule_tags(title, named, event, direction, serious):
