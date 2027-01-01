@@ -678,6 +678,29 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("Tata Steel Gets Certified Order on Neelachal Merger", 1, "deal", "neutral", False),
+        # a demand, penalty or ban dropped, quashed or set aside is good news
+        (
+            "RBL Bank gets relief as Delhi tax department drops ₹164 crore GST demand",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "R R Kabel Receives Orders Setting Aside GST Penalties Totaling ₹34,12,542",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
+        (
+            "UltraTech Cement's Rs 42.12-cr GST demand quashed, faces interest and penalty",
+            1,
+            "regulator",
+            "neutral",
+            False,
+        ),
+        ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
         # a vote's result is not the company's results
         ("Yes Bank Postal Ballot Results December 2026", 1, "other", "neutral", False),
         ("Adani Power EGM Voting Results December 2026", 1, "other", "neutral", False),

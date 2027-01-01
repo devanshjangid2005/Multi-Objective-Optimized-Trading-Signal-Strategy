@@ -1345,6 +1345,20 @@ BAD_RISE = re.compile(
     re.I,
 )
 
+# a demand, penalty or ban dropped, quashed or set aside is good news: "Delhi tax authorities
+# drop ₹164 crore GST demand", "Orders Setting Aside GST Penalties", "GST demand quashed"
+RELIEF = re.compile(
+    r"\b(drops?|dropped|withdraws?|withdrawn|withdrew|quash\w*|sets? aside|setting aside|"
+    r"waives?|waived|cancels?|cancelled|revokes?|revoked|lifts?|lifted|dismiss\w*|scraps?|"
+    r"scrapped|deletes?|deleted|reduces?|reduced)\s+(the\s+|a\s+|its\s+|an\s+)?"
+    r"([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|"
+    r"fines?)\b|"
+    r"\b(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|fines?)\s+(\w+\s+){0,2}?"
+    r"(dropped|withdrawn|quashed|set aside|waived|cancelled|revoked|lifted|dismissed|scrapped|"
+    r"deleted)\b|\b(gets?|got|wins?|won|secures?|secured|receives?|received)\s+(\w+\s+)?relief\b",
+    re.I,
+)
+
 # what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
 # its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
 DESPITE = re.compile(
@@ -1651,8 +1665,8 @@ def rule_tags(
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
         rest = DESPITE.sub(" ", own)
-        score = -len(BAD_RISE.findall(rest))
-        rest = BAD_RISE.sub(" ", rest)
+        score = len(RELIEF.findall(rest)) - len(BAD_RISE.findall(rest))
+        rest = BAD_RISE.sub(" ", RELIEF.sub(" ", rest))
         legal = [m.span() for m in LEGAL_ORDER.finditer(rest)]  # a tax order got is no win
         good = [
             m
