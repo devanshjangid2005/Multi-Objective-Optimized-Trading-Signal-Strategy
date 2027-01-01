@@ -1635,6 +1635,50 @@ def test_serious_news_is_rare(title, serious):
     assert news.rule_tags(title, 1)["serious"] is serious
 
 
+@pytest.mark.parametrize(
+    "title, direction",
+    [
+        # profit says more of a quarter than sales do
+        ("Infosys Q3 results: Profit falls 7% YoY to ₹6,106 crore; revenue up 2%", "bad"),
+        ("Zomato Q3 profit drops 57% to ₹59 crore; revenue up 64%", "bad"),
+        ("Wipro Q3 net profit up 5%, IT services revenue down 1.2% QoQ", "good"),
+        (
+            "Whirlpool Q2 Results: Revenue Rises 14% To ₹1,873 Crore, EBITDA Margin Contracts "
+            "To 2.1%",
+            "good",
+        ),  # fmt: skip
+        ("Cupid Shares Fall 20% Despite 133% Profit Growth", "bad"),
+        # a loss narrowed or turned into a profit is good news, a loss that grows bad news
+        ("Swiggy Q3 net loss narrows to ₹799 crore", "good"),
+        ("Ola Electric narrows loss to ₹362 crore in Q2", "good"),
+        (
+            "Tata Steel Q3 results: Consolidated net profit at ₹500 crore vs loss of ₹1,200 "
+            "crore a year ago",
+            "good",
+        ),  # fmt: skip
+        ("Pine Labs swings to profit in Q3; labour code hit at ₹23 crore", "good"),
+        ("Paytm posts first-ever quarterly profit in Q3", "good"),
+        ("Meesho Q3 results: Net loss widens to ₹491 crore, revenue surges 31% YoY", "bad"),
+        ("Swiggy Q2 ad spend rises to ₹1,298 crore, Instamart loss widens to ₹764 crore", "bad"),
+        (
+            "Ola Electric Q2 Results: Net Loss Narrows 13% To Rs 362 Cr, Revenue Falls 39%",
+            "neutral",
+        ),
+        # a share's losses cut to a figure are still a fall; a profit to come is not one made
+        ("Cupid narrows losses to 5% after 20% crash", "bad"),
+        (
+            "Public EV chargers need 12-13% utilisation to turn profitable: Tata Power CEO",
+            "neutral",
+        ),
+        # and a fall in something bad is good news
+        ("SBI Q3 results: Net profit at record ₹19,000 crore; NPAs fall", "good"),
+        ("Bank of Baroda's gross NPAs decline to 2.1%", "good"),
+    ],
+)
+def test_a_quarter_is_read_by_its_profit_and_loss(title, direction):
+    assert news.rule_tags(title, 1)["direction"] == direction
+
+
 def test_what_makes_news_serious():
     assert news.serious_kinds("Dr Reddy's CEO Erez Israeli resigns") == {"exit"}
     assert news.serious_kinds("Cupid shares hit 28% lower circuit on F&O debut") == {"fall"}

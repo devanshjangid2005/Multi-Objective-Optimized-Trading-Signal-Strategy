@@ -1739,8 +1739,68 @@ COMEBACK = re.compile(
     r"\bbuying\s+(interest\s+|support\s+)?in\b",
     re.I,
 )
+# a fall in something bad, a loss narrowed or a profit after a loss is good news: "NPAs fall",
+# "Swiggy Q3 net loss narrows", "net profit at ₹500 crore vs loss of ₹1,200 crore a year ago",
+# "Paytm posts first-ever quarterly profit" (a share's losses cut to a figure are still a fall)
+_BAD_THINGS = (
+    r"(NPAs?|GNPAs?|NNPAs?|bad loans|slippages?|delinquenc\w*|defaults?|provisions?|debt|"
+    r"attrition|(credit|input|raw material)\s+costs?)"
+)
+_LESS = (
+    r"(falls?|fell|drops?|dropped|declines?|declined|eases?|eased|narrows?|narrowed|shrinks?|"
+    r"shrank|reduces?|reduced|dips?|dipped|moderates?|moderated|halves|halved|lower|down)\b"
+)
+BAD_FALL = re.compile(
+    r"\b" + _BAD_THINGS + r"\s+(\w+\s+)?" + _LESS + r"(?!\s+due\b)|"
+    r"\b(net\s+)?loss(es)?\s+(\w+\s+)?" + _LESS + r"(?!\s+to\s+[\d.]+\s?%)|"
+    r"\b(fall|drop|decline|dip|reduction)\s+in\s+(\w+\s+)?("
+    + _BAD_THINGS
+    + r"|(net\s+)?loss(es)?)\b|"
+    r"\b(narrower|smaller|reduced)\s+(\w+\s+)?(net\s+)?loss(es)?\b|"
+    r"\b(narrows?|narrowed|narrowing|reduces?|reduced|halves|halved)\s+(its\s+)?(net\s+)?"
+    r"loss(es)?\b(?!\s+to\s+[\d.]+\s?%)|"
+    r"\bprofits?\b[^;:|]{0,60}\b(vs|versus|against|compared\s+(to|with))\s+(a\s+)?(net\s+)?"
+    r"loss\b|"
+    r"\b(swings?|swung|turns?|turned|returns?|returned|back)\s+(to|in|into)\s+(the\s+|a\s+)?"
+    r"(black|profit|profitability)\b|\b(turns|turned)\s+(\w+\s+){0,2}?(profitable|positive)\b|"
+    r"\b(first|maiden)(-ever|\s+ever)?\s+(\w+\s+){0,2}?profits?\b",
+    re.I,
+)
+# a company's profit says more of its quarter than its sales do: "Profit falls 7% YoY to
+# ₹6,106 crore; revenue up 2%" is bad news, "Net profit up 5%, revenue down 1.2%" good
+_PROFIT = r"(profits?|PAT|net income|earnings|EBITDA|bottom ?line)"
+_THEN = r"\s+((?!margins?\b)\w+\s+){0,2}?"  # its margin is another thing: "EBITDA margin contracts"
+PROFIT_UP = re.compile(
+    r"\b" + _PROFIT + _THEN + r"(rises?|rose|risen|jumps?|jumped|surges?|surged|soars?|"
+    r"soared|climbs?|climbed|grows?|grew|up|higher|increases?|increased|doubles?|doubled|"
+    r"triples?|tripled|zooms?|zoomed|advances?|advanced|leaps?|leapt)\b|"
+    r"\b(rise|jump|surge|growth|increase)\s+in\s+(\w+\s+)?" + _PROFIT + r"\b",
+    re.I,
+)
+PROFIT_DOWN = re.compile(
+    r"\b" + _PROFIT + _THEN + r"(falls?|fell|fallen|drops?|dropped|declines?|declined|"
+    r"dips?|dipped|slips?|slipped|slumps?|slumped|plunges?|plunged|tanks?|tanked|crash(es|ed)|"
+    r"tumbles?|tumbled|sinks?|sank|shrinks?|shrank|halves|halved|down|lower|contracts?|"
+    r"contracted|decreases?|decreased|slides?|slid)\b|"
+    r"\b(fall|drop|decline|dip|plunge|slump)\s+in\s+(\w+\s+)?" + _PROFIT + r"\b",
+    re.I,
+)
+# and so does a loss that grows, or a profit turned into one: "Instamart loss widens to ₹764
+# crore", "firm slips into loss in Q3"
+LOSS_UP = re.compile(
+    r"\b(net\s+)?loss(es)?\s+(\w+\s+)?(widens?|widened|widening|deepens?|deepened|swells?|"
+    r"swelled|balloons?|ballooned|jumps?|jumped|rises?|rose|surges?|surged|increases?|"
+    r"increased|doubles?|doubled|triples?|tripled|mounts?|mounted)\b|"
+    r"\b(swings?|swung|slips?|slipped|slides?|slid|falls?|fell|plunges?|plunged|turns?|turned|"
+    r"sinks?|sank)\s+(in)?to\s+(a\s+|the\s+)?(net\s+)?(loss|red)\b|"
+    r"\b(wider|bigger|larger|deeper|higher)\s+(\w+\s+)?(net\s+)?loss(es)?\b",
+    re.I,
+)
 # phrases that cut one way whatever their words, counted before the words and then left out
-PHRASES = [(RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1)]
+PHRASES = [
+    *((RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1), (BAD_FALL, 1)),
+    *((PROFIT_UP, 2), (PROFIT_DOWN, -2), (LOSS_UP, -2)),
+]
 
 # what the news holds against itself, to the clause's end, is not the way it cuts: "BofA cut
 # its target price despite strong growth outlook", "shares rise 3% despite CEO's exit"
