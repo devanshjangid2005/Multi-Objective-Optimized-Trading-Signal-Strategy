@@ -701,6 +701,15 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        ("BHEL locks ₹100–150 Crore Order for Odisha Power Project", 1, "order", "good", False),
+        (
+            "SBI Life Receives Rectification Order Reducing FY 2023-2024 Tax Demand to Rs. 129.42"
+            " Crore",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
         # shares that dive, growth short of guidance, higher costs, a rating watch
         (
             "Cupid shares dive 28% after F&O inclusion; market cap shrinks ₹14,246 crore",

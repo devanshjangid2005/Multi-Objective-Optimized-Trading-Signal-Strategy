@@ -991,7 +991,8 @@ EVENTS = [
         "order",
         r"\b(bags?|bagged|wins?|won|secures?|secured|receives?|received|grabs?|bag)\b.{0,60}"
         r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b|"
-        r"\b(gets?|got|lands?|landed|clinch\w*|awarded|signs?|signed|inks?|inked)\b.{0,50}"
+        r"\b(gets?|got|lands?|landed|clinch\w*|awarded|signs?|signed|inks?|inked|locks?|locked|"
+        r"books|booked)\b.{0,50}"
         r"\b(orders?|contracts?|LoA|LoI|letters? of (award|intent))\b|"
         r"\border (win|book|inflows?)s?\b|\bnew orders?\b|\b(L1|L-1|lowest) bidder\b",
     ),
@@ -1103,7 +1104,8 @@ GOOD = re.compile(
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
     r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest) bidder|"
-    r"(gets?|got|lands?|landed|clinch\w*|receiv\w*)\s+([\w₹$.,-]+\s+){0,4}?"
+    r"(gets?|got|lands?|landed|clinch\w*|receiv\w*|locks?|locked|books|booked)\s+"
+    r"([\w₹$.,\u2013-]+\s+){0,4}?"
     r"(orders?|contracts?|LoA|LoI)|"
     r"(snap|snaps|snapped|end|ends|ended|break|breaks|broke)\s+(a\s+)?(\w+[- ]){0,2}?losing "
     r"(streak|run))\b",
@@ -1388,7 +1390,7 @@ BAD_RISE = re.compile(
 RELIEF = re.compile(
     r"\b(drops?|dropped|withdraws?|withdrawn|withdrew|quash\w*|sets? aside|setting aside|"
     r"waives?|waived|cancels?|cancelled|revokes?|revoked|lifts?|lifted|dismiss\w*|scraps?|"
-    r"scrapped|deletes?|deleted|reduces?|reduced)\s+(the\s+|a\s+|its\s+|an\s+)?"
+    r"scrapped|deletes?|deleted|reduc(e|es|ed|ing)|lower(s|ed|ing)?)\s+(the\s+|a\s+|its\s+|an\s+)?"
     r"([\w₹.,-]+\s+){0,3}?(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|"
     r"fines?)\b|"
     r"\b(tax demands?|demands?|penalt\w*|bans?|charges|suspension|curbs?|fines?)\s+(\w+\s+){0,2}?"
