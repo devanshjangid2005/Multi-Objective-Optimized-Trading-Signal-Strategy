@@ -1059,9 +1059,12 @@ EVENTS = [
         r"\b(Q[1-4]|quarter(ly)?|(?<!vote )(?<!voting )(?<!ballot )(?<!poll )results?|"
         # not the Revenue, the tax department, as a party: "Revenue's appeal dismissed"
         r"earnings|net profit|PAT|EBITDA|revenue(?!'s\s+(appeal|plea|petition|challenge|case))|"
-        r"guidance|"
+        r"guidance|net loss|"
         r"business update|profit (rises|falls|jumps|drops|surges|declines|grows|slumps|"
-        r"plunges|doubles|up|down))\b",
+        r"plunges|doubles|up|down)|"
+        # "Fusion Finance swings to Rs 86.5 crore profit", "Ola Electric slips into loss"
+        r"(swings?|swung|turns?|turned|returns?|returned|slips?|slipped)\s+(in)?to\s+(a\s+|the\s+)?"
+        r"(net\s+)?([\w₹.,]+\s+){0,3}?(profit|loss))\b",
     ),
     ("deals", r"\b(bulk|block) deals?\b"),
     (
@@ -1211,6 +1214,7 @@ GOOD = re.compile(
     r"(?<!board )(?<!board-)(?<!members )(?<!members' )(?<!shareholders )(?<!shareholders' )"
     r"(?<!shareholder )(approvals?|approved|nods?)|"
     r"bags?|bagged|secures?|secured|growth|grows|outperform\w*|overweight|bullish|"
+    r"(?<!no )(?<!little )improv(e|es|ed|ing|ement|ements)|"  # "Asset Quality Improves"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
     r"\d+(\.\d+)?\s?(%|per ?cent) upside|(L1|L-1|lowest)[- ]bid(der)?s?|"
@@ -1232,7 +1236,8 @@ APPROVED_BY = re.compile(
 )
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
-    r"declin\w*|dips?|dipped|slid(e|es|ing)?|slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
+    r"declin\w*|dips?|dipped|slid(e|es|ing)?(?!\s*:)|"  # not a results deck: "Q2 FY27 slides:"
+    r"slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
     r"(?<!deep )(?<!deep-)div(?:e|es|ed|ing)|skid\w*|pressures?|"
     r"(rating )?watch (with )?negative|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?negative|"
     r"negative outlook|"
@@ -1242,6 +1247,11 @@ BAD = re.compile(
     r"jolt(s|ed)?|batter(ed|ing)|hammer(ed|ing)|pummel\w*|bruised|beaten[- ]down|rout|"
     r"lags?|lagged|lagging|trails|trailed|trailing|"  # not a money trail
     r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
+    # a quarter that disappoints, a margin squeezed: "Asset Quality Deteriorates", "NIM contracts
+    # to 3.4%", "margins shrink", "seasonal softness weighs on TCS"
+    r"worsen\w*|deteriorat\w*|lacklust\w*|sluggish|dismal|underwhelm\w*|weigh(s|ed|ing)?\s+on|"
+    r"(margins?|NIMs?|spreads?|OPM)\s+(\w+\s+)?(contract(s|ed|ing)?|compress\w*|shrinks?|shrank|"
+    r"shrunk|narrow(s|ed|ing)?|squeez\w*)|"
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
     r"bankrupt\w*|resign\w*|quits?|steps? down|stepping down|stepped down|bans?|banned|"
@@ -1636,12 +1646,17 @@ def address(title: str) -> bool:
 BAD_RISE = re.compile(
     r"\b(rising|rise in|rises in|surge in|spike in|jump in|growing|mounting|higher|increased|"
     r"elevated)\s+(\w+\s+){0,3}?"
-    r"(threats?|attacks?|frauds?|scams?|NPAs?|bad loans|defaults?|slippages?|complaints|"
-    r"delinquenc\w*|stress|provisions?|losses|costs?|risks?|concerns?|worries|fears?|pressure|"
-    r"debt|outflows?|attrition|competition|tensions?|uncertaint\w*|cases|incidents|glitches)\b|"
-    r"\b(threats?|attacks?|frauds?|NPAs?|bad loans|defaults?|slippages?|costs?|losses|"
-    r"provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition)\s+"
-    r"(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|climb\w*|grow|grows|mount\w*)\b|"
+    r"(threats?|attacks?|frauds?|scams?|NPAs?|GNPAs?|NNPAs?|bad loans|defaults?|slippages?|"
+    r"complaints|delinquenc\w*|stress|provisions?|losses|costs?|risks?|concerns?|worries|fears?|"
+    r"pressure|debt|outflows?|attrition|competition|tensions?|uncertaint\w*|cases|incidents|"
+    r"glitches)\b|"
+    # "GNPA rises to 1.4%", "gross NPA ratio rises", "Stage 3 assets rise", "provisions up 93%"
+    r"\b(threats?|attacks?|frauds?|NPAs?|GNPAs?|NNPAs?|bad loans|defaults?|slippages?|costs?|"
+    r"losses|provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition|"
+    r"delinquenc\w*|stressed\s+(assets|loans)|stage[- ]?(2|3|II|III)\s+(assets|loans))\s+"
+    r"((ratios?|levels?|pool)\s+)?(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|"
+    r"climb\w*|grow|grows|mount\w*|increase[sd]?|up|higher|edges?\s+up|inch(es|ed)?\s+up|"
+    r"balloon\w*|doubles?|doubled|triples?|tripled)\b|"
     r"\brais(e|es|ed|ing)\s+(\w+\s+){0,2}?(worries|concerns?|fears?|doubts?|red flags?)\b|"
     # short of what was expected, with the growth it tells of: "Sales Growth Below 10% Guidance"
     r"\b([\w%.,-]+\s+){0,3}?(below|short of|lower than|miss(es|ed)?)\s+(the\s+|its\s+)?"
@@ -1752,14 +1767,21 @@ COMEBACK = re.compile(
 # "Paytm posts first-ever quarterly profit" (a share's losses cut to a figure are still a fall)
 _BAD_THINGS = (
     r"(NPAs?|GNPAs?|NNPAs?|bad loans|slippages?|delinquenc\w*|defaults?|provisions?|debt|"
-    r"attrition|(credit|input|raw material)\s+costs?)"
+    r"attrition|(credit|input|raw material)\s+costs?|stressed\s+(assets|loans)|"
+    r"stage[- ]?(2|3|II|III)\s+(assets|loans))"
 )
+# a sum: "₹1,176 crore", "Rs 445 cr", "86.5 crore"
+_SUM = r"(Rs\.?\s?|₹\s?|INR\s?)?\d[\d,.]*\s*(crores?|cr|lakhs?|million|billion|mn|bn)?"
 _LESS = (
     r"(falls?|fell|drops?|dropped|declines?|declined|eases?|eased|narrows?|narrowed|shrinks?|"
     r"shrank|reduces?|reduced|dips?|dipped|moderates?|moderated|halves|halved|lower|down)\b"
 )
 BAD_FALL = re.compile(
     r"\b" + _BAD_THINGS + r"\s+(\w+\s+)?" + _LESS + r"(?!\s+due\b)|"
+    # at their lowest, or lower: "gross, net NPAs hit multi-year lows", "on lower provisions"
+    r"\b" + _BAD_THINGS + r"\s+(\w+\s+)?(hits?|at|touch(es|ed)?|near)\s+(a\s+|the\s+)?"
+    r"([\w-]+\s+){0,2}?lows?\b|"
+    r"\b(lower|reduced|falling|declining|fewer|easing|softer)\s+(\w+\s+)?" + _BAD_THINGS + r"\b|"
     r"\b(net\s+)?loss(es)?\s+(\w+\s+)?" + _LESS + r"(?!\s+to\s+[\d.]+\s?%)|"
     r"\b(fall|drop|decline|dip|reduction)\s+in\s+(\w+\s+)?("
     + _BAD_THINGS
@@ -1767,32 +1789,42 @@ BAD_FALL = re.compile(
     r"\b(narrower|smaller|reduced)\s+(\w+\s+)?(net\s+)?loss(es)?\b|"
     r"\b(narrows?|narrowed|narrowing|reduces?|reduced|halves|halved)\s+(its\s+)?(net\s+)?"
     r"loss(es)?\b(?!\s+to\s+[\d.]+\s?%)|"
+    # with its sum: "profit of Rs 1,176 crore vs Rs 445 crore loss", "swings to Rs 86.5 crore
+    # profit"
     r"\bprofits?\b[^;:|]{0,60}\b(vs|versus|against|compared\s+(to|with))\s+(a\s+)?(net\s+)?"
-    r"loss\b|"
+    r"(" + _SUM + r"\s+)?(net\s+)?loss\b|"
     r"\b(swings?|swung|turns?|turned|returns?|returned|back)\s+(to|in|into)\s+(the\s+|a\s+)?"
-    r"(black|profit|profitability)\b|\b(turns|turned)\s+(\w+\s+){0,2}?(profitable|positive)\b|"
+    r"(net\s+)?(" + _SUM + r"\s+)?(net\s+)?(black|profit|profitability)\b|"
+    r"\b(turns|turned)\s+(\w+\s+){0,2}?(profitable|positive)\b|"
     r"\b(first|maiden)(-ever|\s+ever)?\s+(\w+\s+){0,2}?profits?\b",
     re.I,
 )
 # a company's profit says more of its quarter than its sales do: "Profit falls 7% YoY to
 # ₹6,106 crore; revenue up 2%" is bad news, "Net profit up 5%, revenue down 1.2%" good
 _PROFIT = r"(profits?|PAT|net income|earnings|EBITDA|bottom ?line)"
-_THEN = (  # its margin is another thing ("EBITDA margin contracts"); a sum may come first
-    r"(\s+((?!margins?\b)\w+\s+){0,2}?|\s+(at|of)\s+(Rs\.?\s?|₹\s?|INR\s?)?\d[\d,.]*\s*"
-    r"(crores?|cr|lakhs?|million|billion|mn|bn)?\s*,?\s+)"
+_UP = (
+    r"rises?|rose|risen|jumps?|jumped|surges?|surged|soars?|soared|climbs?|climbed|grows?|grew|"
+    r"up|higher|increases?|increased|doubles?|doubled|triples?|tripled|zooms?|zoomed|advances?|"
+    r"advanced|leaps?|leapt"
+)
+_DOWN = (
+    r"falls?|fell|fallen|drops?|dropped|declines?|declined|dips?|dipped|slips?|slipped|slumps?|"
+    r"slumped|plunges?|plunged|tanks?|tanked|crash(es|ed)|tumbles?|tumbled|sinks?|sank|shrinks?|"
+    r"shrank|halves|halved|down|lower|contracts?|contracted|decreases?|decreased|slides?|slid"
+)
+_THEN = (  # its margin or guidance is another thing ("EBITDA margin contracts"), and so is what
+    # moved it ("net profit on lower provisions"); a sum may come first
+    r"(\s+((?!(margins?|guidance|on|as|amid|with|by|due|from|despite|helped|aided|driven|led|"
+    r"backed|thanks|while|but|vs|versus|against|" + _UP + "|" + _DOWN + r")\b)\w+\s+){0,2}?|"
+    r"\s+(at|of)\s+" + _SUM + r"\s*,?\s+)"
 )
 PROFIT_UP = re.compile(
-    r"\b" + _PROFIT + _THEN + r"(rises?|rose|risen|jumps?|jumped|surges?|surged|soars?|"
-    r"soared|climbs?|climbed|grows?|grew|up|higher|increases?|increased|doubles?|doubled|"
-    r"triples?|tripled|zooms?|zoomed|advances?|advanced|leaps?|leapt)\b|"
+    r"\b" + _PROFIT + _THEN + r"(" + _UP + r")\b|"
     r"\b(rise|jump|surge|growth|increase)\s+in\s+(\w+\s+)?" + _PROFIT + r"\b",
     re.I,
 )
 PROFIT_DOWN = re.compile(
-    r"\b" + _PROFIT + _THEN + r"(falls?|fell|fallen|drops?|dropped|declines?|declined|"
-    r"dips?|dipped|slips?|slipped|slumps?|slumped|plunges?|plunged|tanks?|tanked|crash(es|ed)|"
-    r"tumbles?|tumbled|sinks?|sank|shrinks?|shrank|halves|halved|down|lower|contracts?|"
-    r"contracted|decreases?|decreased|slides?|slid)\b|"
+    r"\b" + _PROFIT + _THEN + r"(" + _DOWN + r")\b|"
     r"\b(fall|drop|decline|dip|plunge|slump)\s+in\s+(\w+\s+)?" + _PROFIT + r"\b",
     re.I,
 )
@@ -1807,9 +1839,54 @@ LOSS_UP = re.compile(
     r"\b(wider|bigger|larger|deeper|higher)\s+(\w+\s+)?(net\s+)?loss(es)?\b",
     re.I,
 )
+# and so does the year ahead that it guides to: "Cupid raises FY27 revenue guidance to ₹880
+# crore", "Infosys cuts FY27 guidance; Q2 net profit rises 6.2%" (not what it guides its costs
+# or its capex to: "After Cost Guidance Cut")
+_GUIDE = r"(guidance|outlook|forecasts?)"
+_NOT_COST = r"(?<!cost )(?<!costs )(?<!capex )(?<!expense )(?<!expenses )(?<!tax )(?<!debt )"
+_GUIDE_FOR = (
+    r"((?!(costs?|capex|expenses?|tax|debt|loss|losses|attrition|NPAs?|provisions?|concerns?|"
+    r"worries|fears?|doubts?|questions?|hopes?|but|over|on|about|in|from|amid|to|at|with|as|"
+    r"after|despite|by)\b)[A-Za-z][\w&%.+-]*,?\s+){0,4}?"
+)
+GUIDANCE_UP = re.compile(
+    r"\b(rais(e|es|ed|ing)|hik(e|es|ed|ing)|lift(s|ed|ing)?|ups|upped|upgrad(e|es|ed|ing)|"
+    r"increas(e|es|ed|ing)|boost(s|ed|ing)?|revis(e|es|ed|ing)\s+up(wards?)?)\s+(its\s+|the\s+)?"
+    + _GUIDE_FOR
+    + _GUIDE
+    + r"\b|"
+    r"\b" + _NOT_COST + _GUIDE + r"\s+(\w+\s+)?(raised|raise|hiked|hike|lifted|upped|upgraded|"
+    r"upgrade|increased|rises|rose|revised\s+up(wards?)?)\b|"
+    r"\b(higher|raised|upgraded|improved|better)\s+" + _GUIDE_FOR + r"(guidance|forecasts?)\b|"
+    r"\b(positive|upward)\s+revisions?\s+(in|of|to)\s+(its\s+|the\s+)?"
+    + _GUIDE_FOR
+    + _GUIDE
+    + r"\b|"
+    r"\b(beats?|tops?|topped|exceeds?|exceeded|exceeding|surpass\w*|above)\s+(the\s+|its\s+)?"
+    + _GUIDE_FOR
+    + r"guidance\b",
+    re.I,
+)
+GUIDANCE_DOWN = re.compile(
+    r"\b(cut(s|ting)?|lower(s|ed|ing)?|slash(es|ed|ing)?|trim(s|med|ming)?|reduc(e|es|ed|ing)|"
+    r"pare(s|d)?|paring|downgrad(e|es|ed|ing)|revis(e|es|ed|ing)\s+down(wards?)?|"
+    r"withdr(aw|aws|awn|ew)|scrap(s|ped)?|drop(s|ped)?|temper(s|ed)?)\s+(its\s+|the\s+)?"
+    + _GUIDE_FOR
+    + _GUIDE
+    + r"\b|"
+    r"\b" + _NOT_COST + _GUIDE + r"\s+(\w+\s+)?(cut|cuts|lowered|slashed|trimmed|reduced|pared|"
+    r"downgraded|downgrade|revised\s+down(wards?)?|withdrawn|falls?|fell)\b|"
+    r"\b(lower|reduced|weaker|softer|cut)\s+" + _GUIDE_FOR + r"(guidance|forecasts?)\b|"
+    r"\b(negative|downward)\s+revisions?\s+(in|of|to)\s+(its\s+|the\s+)?"
+    + _GUIDE_FOR
+    + _GUIDE
+    + r"\b",
+    re.I,
+)
 # phrases that cut one way whatever their words, counted before the words and then left out
 PHRASES = [
     *((RELIEF, 1), (COMEBACK, 1), (BAD_RISE, -1), (SETBACK, -1), (BAD_FALL, 1)),
+    *((GUIDANCE_UP, 2), (GUIDANCE_DOWN, -2)),
     *((PROFIT_UP, 2), (PROFIT_DOWN, -2), (LOSS_UP, -2)),
 ]
 

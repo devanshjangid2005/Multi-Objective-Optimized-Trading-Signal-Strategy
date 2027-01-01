@@ -1362,7 +1362,7 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "bad",
             False,
         ),
-        ("Maruti raises demand outlook for FY27", 1, "other", "neutral", False),
+        ("Maruti raises demand outlook for FY27", 1, "other", "good", False),
         # a court's order to undo what it did, a consumer commission's ruling; an order for a
         # probe of it set aside
         (
@@ -1648,11 +1648,15 @@ def test_serious_news_is_rare(title, serious):
         ("Infosys Q3 results: Profit falls 7% YoY to ₹6,106 crore; revenue up 2%", "bad"),
         ("Zomato Q3 profit drops 57% to ₹59 crore; revenue up 64%", "bad"),
         ("Wipro Q3 net profit up 5%, IT services revenue down 1.2% QoQ", "good"),
+        ("IndusInd Bank posts Rs 1,242 crore net profit on lower provisions", "good"),
+        ("Profit falls on higher base", "bad"),
+        # a margin squeezed is bad news, but not a fall in profit
         (
             "Whirlpool Q2 Results: Revenue Rises 14% To ₹1,873 Crore, EBITDA Margin Contracts "
             "To 2.1%",
-            "good",
+            "neutral",
         ),  # fmt: skip
+        ("HDFC Bank Q3: NIM contracts to 3.4%; GNPA rises to 1.4%", "bad"),
         ("Cupid Shares Fall 20% Despite 133% Profit Growth", "bad"),
         ("TCS Q3 net profit at ₹12,380 crore, up 12% YoY", "good"),
         ("TCS Q3 results: Profit at ₹12,380 crore, down 2% YoY", "bad"),
@@ -1665,6 +1669,12 @@ def test_serious_news_is_rare(title, serious):
             "good",
         ),  # fmt: skip
         ("Pine Labs swings to profit in Q3; labour code hit at ₹23 crore", "good"),
+        ("Fusion Finance swings to Rs 86.5 crore profit", "good"),
+        (
+            "IndusInd Bank Q2 Results: Lender posts profit of Rs 1,176 crore vs Rs 445 crore loss "
+            "a year ago",
+            "good",
+        ),  # fmt: skip
         ("Paytm posts first-ever quarterly profit in Q3", "good"),
         ("Meesho Q3 results: Net loss widens to ₹491 crore, revenue surges 31% YoY", "bad"),
         ("Swiggy Q2 ad spend rises to ₹1,298 crore, Instamart loss widens to ₹764 crore", "bad"),
@@ -1678,13 +1688,45 @@ def test_serious_news_is_rare(title, serious):
             "Public EV chargers need 12-13% utilisation to turn profitable: Tata Power CEO",
             "neutral",
         ),
-        # and a fall in something bad is good news
+        # and a fall in something bad is good news, a rise bad news
         ("SBI Q3 results: Net profit at record ₹19,000 crore; NPAs fall", "good"),
         ("Bank of Baroda's gross NPAs decline to 2.1%", "good"),
+        ("DCB Bank's gross NPAs hit multi-year lows", "good"),
+        ("Union Bank Reports Q2 Net Profit Of ₹5,500 Crore As Asset Quality Improves", "good"),
+        ("Kotak Mahindra Bank's gross NPA ratio rises to 1.6% in Q3", "bad"),
+        ("IndusInd Bank Q3: GNPA ratio worsens to 3.5%", "bad"),
     ],
 )
 def test_a_quarter_is_read_by_its_profit_and_loss(title, direction):
     assert news.rule_tags(title, 1)["direction"] == direction
+
+
+@pytest.mark.parametrize(
+    "title, direction",
+    [
+        ("Cupid Q2 profit jumps 133%, raises FY27 revenue guidance to ₹880 crore", "good"),
+        ("Rubicon Research lifts FY27 operating margin guidance to 24%+", "good"),
+        ("Adani Ports Q2 Results: Revenue, EBITDA guidance band raised by ₹1,000 crore", "good"),
+        ("Bajaj Finance Q2 FY27 slides: 26% AUM growth, AI push, guidance raised", "good"),
+        ("HCLTech Q3: Revenue guidance cut to 3-5%", "bad"),
+        (
+            "KEC International cuts FY27 revenue growth guidance to 8-10% as West Asia conflict "
+            "hits business",
+            "bad",
+        ),  # fmt: skip
+        # as much as its profit
+        ("Infosys cuts FY27 guidance; Q2 net profit rises 6.2% to ₹7,828 crore", "neutral"),
+        # not what it guides its costs to
+        (
+            "Hindustan Zinc Q2 FY27 Results: ₹6,412 Crore Profit Faces a New Test After Cost "
+            "Guidance Cut",
+            "neutral",
+        ),  # fmt: skip
+    ],
+)
+def test_a_company_s_guidance_counts_as_much_as_its_profit(title, direction):
+    tags = news.rule_tags(title, 1)
+    assert (tags["event"], tags["direction"]) == ("results", direction)
 
 
 def test_what_makes_news_serious():
