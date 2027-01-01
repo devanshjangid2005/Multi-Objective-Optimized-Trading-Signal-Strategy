@@ -1211,9 +1211,13 @@ GOOD = re.compile(
     r"(\w+\s+){0,2}?(to\s+)?resum(e|es|ed|ption)|top\s+(\w+\s+)?picks?|"
     r"(edges?|edged|inch(es|ed)?)\s+(up|higher)|"
     # its promoters buying its shares: "HFCL promoter group acquires 7 lakh shares"
-    r"promoters?(\s+group)?(\s+entit(y|ies))?\s+(buys?|bought|acquires?|acquired|purchases?|"
-    r"purchased|adds?|added|picks? up|picked up|raises?|raised|hikes?|hiked|increases?|"
-    r"increased|ups|upped)\s+(its\s+|their\s+)?([\w,.]+\s+){0,3}?(shares|stake|holding)|"
+    # (and named: "Edelweiss Financial Says Rashesh Shah, Promoter, Buys 302,750 Shares", "Reliance
+    # promoter entities buy ₹1,360 crore worth of shares", "Sees Promoter Share Purchase")
+    r"promoters?(\s+group)?(\s+(entit(y|ies)|members?|HUF))?(,?\s+[\w.&'-]+){0,4}?,?\s+(buys?|"
+    r"bought|acquires?|acquired|purchases?|purchased|adds?|added|picks? up|picked up|raises?|"
+    r"raised|hikes?|hiked|increases?|increased|ups|upped|lifts?|lifted)\s+(its\s+|their\s+|his\s+|"
+    r"her\s+)?([\w,.₹$-]+\s+){0,4}?(worth\s+of\s+)?(more\s+)?(shares|stake|holding)|"
+    r"promoters?(\s+group)?\s+(share\s+)?(purchases?|buying)\b|"
     # a broker's call to buy: "Motilal Oswal recommends buying IIFL", "Buy Dixon Technologies;
     # target of Rs 14,900", "Brokerage sets Buy on IndusInd Bank", "its highest target price"
     r"(recommends?|recommended|suggests?|advises?)\s+(buying|to buy|a buy|accumulating|adding)|"

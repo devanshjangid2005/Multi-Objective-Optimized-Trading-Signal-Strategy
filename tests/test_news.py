@@ -1519,6 +1519,28 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         # its promoters buying its shares, not a buyer who becomes its promoter
         ("HFCL promoter group acquires 7 lakh shares", 1, "deal", "good", False),
         (
+            "Edelweiss Financial Services Promoter Rashesh Shah Buys 375,000 Shares From Open"
+            " Market",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "Reliance promoter entities buy ₹1,360 crore worth of shares from open market",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
+            "Edelweiss Financial Services Sees Promoter Share Purchase From Open Market",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        (
             "HFCL Limited (NSE:HFCL) Promoter Group Entity Buys 4,00,000 Shares on 29 December",
             1,
             "other",
