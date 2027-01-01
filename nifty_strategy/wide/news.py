@@ -328,10 +328,12 @@ NOT = {
                 "Madagascar Seychelles Money"
             ).split()
         ),
+        "Airtel Mobile Commerce",
     ],
     "GLENMARK": ["Glenmark Life Sciences"],
     "INDIANB": ["South Indian Bank"],
     "INDIGO": ["Indigo Paints"],
+    "INFY": ["Infosys Theater", "Infosys Theatre"],  # at Madison Square Garden
     "ITC": ["ITC Hotels"],
     "LICI": ["LIC Housing"],
     "LT": ["L&T Finance", "L&T Technology", "L&T Tech", "L&T Infotech", "L&T Mutual"],
@@ -340,6 +342,8 @@ NOT = {
     "NMDC": ["NMDC Steel"],
     "NTPC": ["NTPC Green", "NTPC Renewable"],
     "PNB": ["PNB Housing", "PNB Gilts", "PNB MetLife", "PNB banka"],
+    "POWERGRID": ["Northern Powergrid"],  # Britain's
+    "SOLARINDS": ["Saatvik Solar Industries"],
     "SBIN": [
         "SBI Life",
         "SBI Card",
@@ -364,6 +368,7 @@ NOT = {
         "Vedanta Power",
         "Vedanta Iron",
         "Vedanta Steel",
+        "Vedanta Kalinga Lancers",  # a hockey team
     ],
     "WAAREEENER": ["Waaree Renewable", "Waaree RTL"],
     "ZYDUSLIFE": ["Zydus Wellness"],
@@ -373,9 +378,16 @@ NOT = {
 ELSEWHERE = {
     "BDL": ["Fortinet", "FortiGate"],  # a product code
     "BEL": ["BEL 20", "BEL20", "Belgium", "Belgian"],  # Brussels' index
+    # Airtel Africa's companies before their regulators and rivals: "NCC grants Airtel approval
+    # to acquire 20MHz NTEL spectrum" (not NCC Ltd in "Stocks to watch: Airtel, NCC")
+    "BHARTIARTL": [
+        *("ntel", "MTN", "NATCOM", "Mafab"),
+        re.compile(r"(?-i:\bNCC\b)(?:'s)?\s+(?:final\s+)?(?:approv\w*|nods?|grants?|clears?)\b"),
+    ],
     "BHEL": ["bhel puri", "bhel-puri", "bhelpuri"],  # a snack
     "HAL": ["HALO Technologies", "Halliburton", "HAL Holding"],
     "HINDUNILVR": ["Hull"],  # Hull City: "HUL v LIV"
+    "KAYNES": ["Seven Deadly Sins", "Meliodas"],  # a game's hero
     # ITC in GST news is the input tax credit
     "ITC": [
         "input tax credit",
@@ -409,7 +421,10 @@ ELSEWHERE = {
             r".*\bGST\b"
         ),
     ],
-    "LUPIN": ["Lupin III", "Lupin the Third", "Lupin the 3rd", "Arsène Lupin", "Arsene Lupin"],
+    "LUPIN": [
+        *("Lupin III", "Lupin the Third", "Lupin the 3rd", "Arsène Lupin", "Arsene Lupin"),
+        *("Divorced Singles", "Dolsing"),  # a Korean show's
+    ],
     "MARICO": ["Marico Bangladesh"],
     "NTPC": [
         "RRB NTPC",
@@ -425,7 +440,10 @@ ELSEWHERE = {
     "PNB": ["Philippine National Bank", "Permodalan Nasional", "PNB Holdings", "Malaysia"],
     "SAIL": ["SailPoint"],
     # Japan's SBI Holdings and Ukraine's State Bureau of Investigation
-    "SBIN": ["SBI Holdings", "SBI Shinsei", "Evernorth", "XRP", "Ripple", "Zelensky", "Kyiv"],
+    "SBIN": [
+        *("SBI Holdings", "SBI Shinsei", "Evernorth", "XRP", "Zelensky", "Kyiv"),
+        re.compile(r"(?-i:\bRipple\b)"),  # not "a ripple effect"
+    ],
     # tax collected at source
     "TCS": [
         "TDS, TCS",
@@ -517,7 +535,16 @@ SKIP_SITES = {
     "judoinside.com",
     "dynastyleaguefootball.com",
     "flightradar24.com",
+    # car and bike model pages and directories of companies
+    "cartrade.com",
+    "yespress.io",
+    "envantermedya.com",
 }
+# Forums that carry news beside their members' own posts, which are left out: "Life with my
+# Maruti XL6 MT: Road trip with parents", "Royal Enfield Himalayan 440 vs 450: What's your
+# choice?" (not "Tata Motors PV annual sales cross 7 lakh units for the first time").
+FORUMS = {"team-bhp.com"}
+_FIRST_PERSON = re.compile(r"\b(?:my|your)\b|(?-i:\bI\b)", re.I)
 # Sites in these countries write about their own banks and firms of the same name
 # (Union Bank in Nigeria and Sri Lanka, PNB in the Philippines, Latvia and Malaysia, SBI in
 # Ukraine, UPL in Uganda).
@@ -545,6 +572,11 @@ FOREIGN_TLDS = {
 def skip_site(site: str) -> bool:
     site = (site or "").lower().split(":")[0]
     return site in SKIP_SITES or site.rsplit(".", 1)[-1] in FOREIGN_TLDS
+
+
+def forum_post(title: str, site: str) -> bool:
+    """A member's own post on a forum (``FORUMS``): written in the first person."""
+    return (site or "").lower().split(":")[0] in FORUMS and bool(_FIRST_PERSON.search(title))
 
 
 _QUARTER = re.compile(r"\bQ([1-4])\s*FY\s*'?(\d{2}|\d{4})\b", re.I)
@@ -655,8 +687,9 @@ class Matcher:
         }
         self.elsewhere = {
             s: re.compile(
-                "|".join(
-                    p.pattern if isinstance(p, re.Pattern) else re.escape(p) for p in ELSEWHERE[s]
+                "|".join(  # whole words: "Hull", not "hullabaloo"
+                    p.pattern if isinstance(p, re.Pattern) else rf"(?<!\w){re.escape(p)}(?!\w)"
+                    for p in ELSEWHERE[s]
                 ),  # fmt: skip
                 re.I,
             )
@@ -1103,12 +1136,12 @@ _FIGURES = (
 QUOTE_PAGE = re.compile(
     r"\b(share|stock)\s+price(\s+(today|live|chart|history|nse|bse|target))*\s*(\||-|,|$)|"
     r"\b(share|stock) price (today )?live\b|\b(share|stock)( price)? (forecast|prediction)s?\b|"
-    r"\bstock analysis\s*$|^compare\b|^\W*(\S+\s+){0,5}(ltd\.?|limited)\W*$|"
-    r"\b(live price quote|price quote|option chain|live NSE|interactive stock chart)\b|"
+    r"\bstock analysis\s*$|^compare\b|^\W*(\S+\s+){0,5}(ltd\.?|limited)(\s+(stocks?|shares?))?\W*$|"
+    r"\b(live price quote|price quote|options? chain|live NSE|interactive stock chart)\b|"
     # pages of figures written by machine: Yahoo's ("SYRMA SGS TECHNOLOGY LTD (SYRMA-BL.NS)
     # balance sheet"), TradingView's ("DLF FUTURES Chart & Price — NSE:DLFH2027"), Kalkine's
     # ("Infosys Shares: Valuation, Balance Sheet and Momentum") and the like
-    r"\(\s*[A-Z0-9][A-Z0-9&=-]*\.(NS|BO|SW|SA|SG|L|TO|AX|HK|KS|T|DE|PA|F|MX|KL|JK|BK|TW|SI)\s*\)|"
+    r"(?-i:\(\s*[A-Z0-9][A-Z0-9&=-]+\.[A-Z]{1,3}\s*\))|"  # a symbol on Yahoo: (LTO.HA)
     r"\bseasonal returns chart\b|\bhistorical (data|prices)\b|\bforum & discussion\b|"
     r"\blatest stock news (&|and) headlines\b|\binsider ownership\b|\badvanced charts?\b|"
     r"\banalyst ratings, estimates\b|\bcompany profile and facts\b|\bvaluation measures\b|"
@@ -1118,6 +1151,8 @@ QUOTE_PAGE = re.compile(
     r"\bfinancials:\s*(income statement|balance sheet|cash flow)|\bput call ratio\b|"
     r"^\s*technical analysis of\b|\bdividend history\b|\bcapital structure: equity, debt\b|"
     r"\b(share|stock) price targets? 20\d\d(\s*(,|to|-|–)\s*20\d\d)*\s*$|"
+    r"^\s*read all latest updates on and about\b|\bearnings date and estimates\b|"
+    r":\s*company profile\s*$|"
     r"^\s*(?-i:[A-Z][\w&.'-]*\s+){1,4}news\s*$",  # "Sun Pharma news", not "Cupid jumps on news"
     re.I,
 )
@@ -1126,9 +1161,10 @@ QUOTE_PAGE = re.compile(
 # trading windows, ESOP allotments, videos ("Video | IIFL Finance's Nirmal Jain On ...") and
 # obituaries.
 NOT_NEWS = re.compile(
-    r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\bimages \(\d{4}\)|"
-    r"\bprice, (mileage|specs|features)\b|"
-    r"\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+(\s*[-|(]|\s*$)|"
+    r"\bon[- ]road price\b|\bex-showroom price\b|\bphoto gallery\b|\b(images?|colou?rs) \(\d{4}\)|"
+    r"\bprice, (mileage|specs|features)\b|#shorts?\b|"
+    r"(?<!share )(?<!stock )\bprice in (?!focus\b|news\b|the\b|a\b|an\b)[a-z]+( [a-z]+){0,2}"
+    r"(\s*[-|(]|\s*$)|"
     r"\bfor sale (at|in)\b|\bsecond[- ]hand\b|\brecruitment 20\d\d\b|\bvacanc(y|ies)\b|"
     r"\bapply online\b|\badmit card\b|\banswer key\b|\bsarkari\b|\btrading window\b|"
     r"^\W*videos?\s*[|:]|[|:]\s*videos?\W*$|\(video\)|"
@@ -1982,15 +2018,16 @@ def read_filings(
 
 
 def kept(it: dict, symbol: str, match: Matcher) -> bool:
-    """A Google News item that is news (not a quote or price page, a video,
-    another language, a site abroad or an old page under a new date) and
-    names the stock."""
+    """A Google News item that is news (not a quote or price page, a video or
+    a post, another language, a site abroad or an old page under a new date)
+    and names the stock."""
     title = it["title"]
     return not (
         QUOTE_PAGE.search(title)
         or NOT_NEWS.search(title)
         or not english(title)
         or skip_site(it.get("site", ""))
+        or forum_post(title, it.get("site", ""))
         or stale(title, it.get("published", ""))
     ) and match.names(symbol, title)
 

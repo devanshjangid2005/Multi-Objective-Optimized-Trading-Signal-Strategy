@@ -173,9 +173,16 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
             "TCS": "Tata Consultancy Services Ltd.",
             "PNB": "Punjab National Bank",
             "HAL": "Hindustan Aeronautics Ltd.",
+            "BHARTIARTL": "Bharti Airtel Ltd.",
+            "POWERGRID": "Power Grid Corporation of India Ltd.",
+            "VEDL": "Vedanta Ltd.",
+            "KAYNES": "Kaynes Technology India Ltd.",
+            "INFY": "Infosys Ltd.",
         }
     )
     assert not m.names("SBIN", "SBI Holdings shares rise as XRP rallies")
+    assert not m.names("SBIN", "Ripple and SBI VC Trade in a new pact")
+    assert m.names("SBIN", "SBI rate cut to have a ripple effect on home loans")
     assert not m.names("SBIN", "Ukraine's SBI detains an official in Kyiv")
     assert not m.names("SBIN", "SBI Research sees GDP growth at 7.5% in FY27")  # its economists
     assert m.names("SBIN", "SBI raises Rs 7,500 crore via infra bonds")
@@ -192,6 +199,17 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("TCS", "TCS bags a $1 billion deal")
     assert not m.names("PNB", "PNB Holdings cuts ASB dividend")
     assert not m.names("HAL", "HAL Holding posts a record profit")
+    assert not m.names("BHARTIARTL", "NCC grants Airtel approval to acquire 20MHz NTEL spectrum")
+    assert not m.names("BHARTIARTL", "Spectrum Race: MTN's Big ₦754bn Win, Airtel Takes 20MHz")
+    assert not m.names("BHARTIARTL", "Airtel Mobile Commerce (LSE:AMC) dips on New Year's Eve")
+    assert m.names("BHARTIARTL", "Stocks to watch: Bharti Airtel, NCC, RVNL, Indian Bank")
+    assert m.names("BHARTIARTL", "Airtel Q3 profit falls 54% on Nigerian naira devaluation")
+    assert not m.names("POWERGRID", "Northern Powergrid issues New Year fireworks safety warning")
+    assert not m.names("VEDL", "Vedanta Kalinga Lancers begin training ahead of 2026-27 HIL")
+    assert not m.names("KAYNES", "The Seven Deadly Sins: Origin adds Meliodas and Kaynes")
+    assert not m.names("INFY", "Farruko tour dates: New York on May 22 at Infosys Theater")
+    assert m.names("INFY", "Infosys bags a $1.5 billion deal")
+    assert m.names("HINDUNILVR", "HUL Q3: a hullabaloo over price cuts")  # whole words
 
 
 def test_a_name_other_things_share_is_the_stock_s_when_the_headline_shows_it():
@@ -594,9 +612,15 @@ def test_pages_that_are_not_news_and_other_languages():
         "Federal Bank Allots 34,896 Equity Shares under ESOP Schemes",
         "Video | IIFL Finance's Nirmal Jain On Blackstone Partnership, Gold Loans And Show Cause",
         "Cupid shares crash 20% on F&O debut | Video",
+        "Royal Enfield Bullet 350 Price in Jajpur Road",
+        "Hero MotoCorp Xtreme 125R Colours (2026) - Colours & Images",
+        "Ather Rizta Left Side View Image (2026)",
+        "Royal Enfield Flying Flea C6: Hits and Misses #shorts #shortvideo",
     ]:
         assert news.NOT_NEWS.search(title), title
     assert not news.NOT_NEWS.search("Tata Motors share price in focus after JLR sales")
+    assert not news.NOT_NEWS.search("Vedanta share price in red as metal stocks slide")
+    assert not news.NOT_NEWS.search("Maruti raises car prices in India from January")
     assert not news.NOT_NEWS.search("Videocon Industries shares crash 20%")
     assert not news.english("Cupid Share Price: F&O में एंट्री के दिन ही 26% टूटा मल्टीबैगर शेयर")
     assert news.english("Cupid shares crash 26% on F&O debut; ₹21,689 crore m-cap wiped out")
@@ -608,6 +632,15 @@ def test_pages_that_are_not_news_and_other_languages():
     assert news.skip_site("newsbreak.com") and news.skip_site("transfermarkt.com")
     assert news.skip_site("facebook.com") and news.skip_site("instagram.com")
     assert news.skip_site("unian.ua") and news.skip_site("monitor.co.ug")
+    assert news.skip_site("cartrade.com") and news.skip_site("envantermedya.com")
+    # a forum's news stays, its members' own posts do not
+    assert news.forum_post("Life with my Maruti XL6 MT: Road trip with parents", "team-bhp.com")
+    assert news.forum_post("After 17 years, I bid goodbye to my Maruti Alto", "team-bhp.com")
+    assert news.forum_post(
+        "Royal Enfield Himalayan 440 vs 450: What's your choice?", "team-bhp.com"
+    )
+    assert not news.forum_post("Tata Motors PV sales cross 7 lakh units", "team-bhp.com")
+    assert not news.forum_post("My biggest regret: Infosys founder", "livemint.com")
 
 
 def test_quote_pages_are_not_news():
@@ -639,6 +672,13 @@ def test_quote_pages_are_not_news():
         "IDFC First Bank Dividend: Check Dividend History, Record, Ex-Dividend Date",
         "Life Insurance Corporation of India Capital Structure: Equity, Debt, and Shareholding",
         "Suzlon Energy Share Price Target 2027",
+        "Larsen & Toubro Ltd (LTO.HA) income statement",
+        "GROWW Options Chain — NSE:GROWW",
+        "Infosys Limited (INFY) Options Chain - Yahoo Finance",
+        "ICICI Bank Q3 26/27 Earnings Date and Estimates",
+        "Read all Latest Updates on and about DMart Ready App Shopping",
+        "Paras Defence and Space Technologies: Company Profile",
+        "Vedanta Limited Stocks",
     ):
         assert news.QUOTE_PAGE.search(page), page
     assert not news.QUOTE_PAGE.search("Cupid shares: Multibagger stock hits 20% lower circuit")
