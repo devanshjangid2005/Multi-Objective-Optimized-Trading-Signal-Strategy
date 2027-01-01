@@ -1809,7 +1809,8 @@ COMEBACK = re.compile(
     r"\b(rebound\w*|recover\w*|bounce[ds]?)\s+(\w+\s+){0,2}?from\s+([\w'-]+\s+){0,3}?"
     r"(lows?|bottoms?|losses|falls?|declines?|slump|dips?|sell-?offs?|correction)\b|"
     # losses trimmed, not losses cut to a figure ("pares losses to 5%" is still a fall)
-    r"\b(pare[ds]?|paring|trim(s|med|ming)?|erase[ds]?|erasing|recoup\w*)\s+(\w+\s+){0,4}?"
+    r"\b(pare[ds]?|paring|trim(s|med|ming)?|erase[ds]?|erasing|recoup\w*|revers(e|es|ed|ing))\s+"
+    r"(\w+\s+){0,4}?"
     r"(losses|falls?|declines?)\b(?!\s+to\s+\d)|"
     r"\bbuying\s+(interest\s+|support\s+)?in\b",
     re.I,

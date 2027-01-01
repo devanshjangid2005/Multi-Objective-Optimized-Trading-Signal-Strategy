@@ -1253,6 +1253,14 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("HDFC Bank shares recover from early losses", 1, "other", "good", False),
         (
+            "Dr. Reddy's shares reverse early losses, gain after CEO exit; Nomura retains"
+            " optimistic stance",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        (
             "Stock markets trim most of sharp early losses amid buying in SBI",
             1,
             "other",
