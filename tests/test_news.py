@@ -1075,6 +1075,20 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "good",
             False,
         ),
+        # an airline's incidents and what the investigators found; its own repairs are not
+        (
+            "AAIB blames pilot inputs for IndiGo tail strike at Chennai; recommends changes to"
+            " line checks",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("AAIB finds IndiGo jet landed short at Srinagar airport", 1, "other", "bad", False),
+        ("AAIB Flags IndiGo A321neo Training Gap After Tail Strikes", 1, "other", "bad", False),
+        ("SpiceJet flight makes emergency landing after engine snag", 1, "other", "bad", False),
+        ("Ryanair and IndiGo bring engine repairs in-house", 1, "other", "neutral", False),
+        ("Air India grounds 3 Boeing planes after engine failure", 1, "other", "bad", False),
         # a word from the top on something else is not news of the management
         (
             "Indian Hotels CEO sees demand outpacing room supply in 2027",

@@ -1194,6 +1194,16 @@ BAD = re.compile(
     # at its supplier's facility", "production impact of up to 35,000 units", "Mine Tragedy"
     r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"
     r"under fire|traged(y|ies)|hit by|hard[- ]hit|hit hard|collaps\w*|"
+    # an airline's incidents and what the investigators found: "AAIB blames pilot inputs for
+    # IndiGo tail strike", "IndiGo jet landed short", "AAIB Flags IndiGo A321neo Training Gap"
+    r"tail[- ]?strikes?|(landed|landing|touch(ed|es)?\s+down)\s+short|emergency landings?|"
+    r"bird[- ]?(hits?|strikes?)|near[- ]miss(es)?|runway excursions?|"
+    r"(engine|technical|tech|software|system)\s+(failures?|snags?|fires?|shut\s?downs?)|"
+    r"hits?\s+(a\s+)?snags?|blames?\s+(the\s+)?(pilots?|crew)|"
+    r"(planes?|aircraft|jets?|fleet|flights?)\s+((is|are|was|were)\s+)?grounded|"
+    r"grounds?\s+(?!(of|for|that)\b)(\w+\s+){0,2}?(planes?|aircraft|jets?|fleet|flights?)|"
+    r"(safety|security|compliance|disclosure|audit|regulatory|operational|governance|KYC|AML|"
+    r"training|serious|major|critical)\s+(lapses?|gaps?)|"
     r"(takes?|took|taking|suffer\w*)\s+(a\s+)?([\w₹$.,-]+\s+){0,3}?hit|"
     # trouble faced or flagged, a deal called off, a service down, the worst day
     r"(faces?|facing|flags?|flagged|flagging|sparks?|sparked|triggers?|triggered)\s+(\w+\s+){0,2}?"
