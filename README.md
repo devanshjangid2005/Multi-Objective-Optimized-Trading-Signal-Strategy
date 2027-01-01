@@ -714,8 +714,10 @@ count as market roundups, and in one that tells of two, each takes its tags from
 "Groww hits new high; Cupid tanks 10%" the fall is Cupid's. Where a headline gives the share's own
 move ("Yes Bank shares fall 7% after board approves SMBC deal"), that is the way it cuts. What a
 headline holds against itself does not count ("BofA cuts its target despite a strong growth outlook"
-is bad news), a rise in something bad or growth short of guidance is bad news ("RBI flags rising
-gold loan NPAs", "Sales Growth Below 10% Guidance") and a tax demand dropped or cut, a penalty set
+is bad news), a rise in something bad, growth short of guidance, a share far below its high, a
+theft, a customer's win against the company or the company told to pay is bad news ("RBI flags
+rising gold loan NPAs", "Sales Growth Below 10% Guidance", "Consumer Commission Orders IndiGo To Pay
+Rs 60,583"; the one to be paid takes it as good news) and a tax demand dropped or cut, a penalty set
 aside or stayed or a case against the company quashed good news ("tax department drops ₹164 crore
 GST demand"), and an order another company won from or for the stock ("SPML Infra wins ₹532 crore
 order from Power Grid") is not the stock's. Word rules do the tagging. With an `ANTHROPIC_API_KEY`
@@ -929,7 +931,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 405 tests, under a minute
+python -m pytest                    # 412 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -991,7 +993,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    405 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    412 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

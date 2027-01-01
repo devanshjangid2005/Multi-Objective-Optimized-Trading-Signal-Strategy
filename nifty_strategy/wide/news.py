@@ -1031,7 +1031,8 @@ EVENTS = [
         r"\b(court|Supreme Court|High Court|HC|SC(?!\s+(Ventures|Lowy|Johnson))|NCLT|NCLAT|"
         r"tribunal|arbitration|lawsuit|sued|"
         r"litigation|verdict|judgment|FIR|arrest\w*|insolvency|bankruptcy|IBC|winding up|"
-        r"class[- ]actions?|lead plaintiffs?)\b",
+        r"class[- ]actions?|lead plaintiffs?|consumer (commission|forum|panel|disputes?)|"
+        r"NCDRC|SCDRC|DCDRC|DCDRF|commission (orders?|directs?|asks?|holds?))\b",
     ),
     ("pledge", r"\bpledg\w*|\bencumb\w*"),
     (
@@ -1120,7 +1121,7 @@ GOOD = re.compile(
     r"gained(?!\s+(\w+\s+)?access)|"  # not "hackers gained unauthorised access"
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
-    r"strong|robust|wins?|won|turn(s|ed)?[- ]?around|"
+    r"strong(?![- ]?rooms?\b)|robust|wins?|won|turn(s|ed)?[- ]?around|"
     r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
     r"positive outlook|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
@@ -1160,6 +1161,9 @@ BAD = re.compile(
     # at its supplier's facility", "production impact of up to 35,000 units", "Mine Tragedy"
     r"(fires?|blaze|explosions?|blasts?)\s+(at|in|on|hits?|breaks? out|broke out|guts?|gutted)|"
     r"under fire|traged(y|ies)|hit by|hard[- ]hit|hit hard|collaps\w*|"
+    r"(takes?|took|taking|suffer\w*)\s+(a\s+)?([\w₹$.,-]+\s+){0,3}?hit|"
+    r"loot(s|ed|ing)?|robber(y|ies)|robbed|(?<!anti-)(?<!anti )theft|heists?|stolen|"
+    r"embezzl\w*|siphon\w*|misappropriat\w*|penalis\w*|penaliz\w*|"
     r"brib(e|es|ed|ery|ing)|graft|kickbacks?|disproportionate assets|class[- ]actions?|"
     r"lead plaintiffs?|"
     r"production (impact|loss(es)?|hit|halt\w*|disruption\w*|cuts?))\b",
@@ -1413,6 +1417,29 @@ BAD_RISE = re.compile(
     r"(guidance|estimates?|expectations?|forecasts?|consensus)\b",
     re.I,
 )
+# a setback told in good words: a share far below its high ("Down 32% From Its 52-Week High"),
+# a customer's win against the company ("Mumbai Man Wins Consumer Case Against Paytm") and the
+# company told to pay ("Consumer Commission Orders IndiGo To Pay Rs 60,583")
+SETBACK = re.compile(
+    r"\b(down|off|fell|falls?|fallen|slipped|crashed|plunged|tumbled|corrected|declined|lost|"
+    r"lower|slumped|dropped|eroded|shed)\s+(\w+\s+)?\d+(\.\d+)?\s?(%|pc|per ?cent)\s+"
+    r"(from|below|off)\s+(its\s+|the\s+|their\s+|a\s+)?([\w-]+\s+){0,2}?"
+    r"(highs?|peaks?|tops?|levels|(IPO|issue|listing) price)\b|"
+    r"\b[1-9]\d(\.\d+)?\s?(%|pc|per ?cent)\s+(below|off|lower than|away from)\s+"
+    r"(its\s+|the\s+|their\s+|a\s+)?([\w-]+\s+){0,2}?(highs?|peaks?|tops?)\b|"
+    r"\b(man|woman|customers?|consumers?|passengers?|policyholders?|borrowers?|farmers?|"
+    r"famil(y|ies)|widows?|employees?|pensioners?|depositors?|buyers?|students?|couples?|"
+    r"homebuyers?|patients?|users?|flyers?|travell?ers?|complainants?|petitioners?|victims?)\s+"
+    r"(wins?|won|gets?|got|secures?|secured|awarded|receives?|received)\s+"
+    r"([\w₹$.,'-]+\s+){0,4}?(case|suit|battle|fight|plea|dispute|compensation|refund|relief|"
+    r"damages|claim)\b|"
+    r"\b(ordered|told|directed|asked|made)\s+to\s+(pay|refund|compensate)\b|"
+    r"\b(orders?|directs?|asks?|tells?)\s+([\w&.'-]+\s+){1,4}?to\s+(pay|refund|compensate)\b|"
+    r"\b(orders?|ordered|directs?|directed)\s+([\w₹$.,-]+\s+){0,4}?(compensation|refund|damages)\b|"
+    r"\bholds?\s+([\w&.'-]+\s+){1,4}?liable\b|"
+    r"\b(award|compensation|payout|penalty|order)\s+against\b",
+    re.I,
+)
 
 # a demand, penalty or ban dropped, quashed or set aside is good news: "Delhi tax authorities
 # drop ₹164 crore GST demand", "Orders Setting Aside GST Penalties", "GST demand quashed"
@@ -1642,6 +1669,12 @@ _WON_BEFORE = re.compile(
     re.I,
 )
 _ORDER_AFTER = re.compile(r"^('s)?\s+(\w+\s+){0,2}?(orders?|contracts?|LoA|LoI)\b", re.I)
+# the stock named as the one to be paid: "tribunal directs NHAI to pay ₹1,200 crore to IRB"
+_PAID_BEFORE = re.compile(
+    r"\bto\s+(pay|refund|compensate)\b([^,;:|]|(?<=\d),(?=\d)){0,60}"
+    r"\b(to|in favou?r of)\s+(the\s+)?$",
+    re.I,
+)
 
 
 def customer(title: str, spans: list[tuple[int, int]]) -> bool:
@@ -1759,8 +1792,8 @@ def rule_tags(
     else:
         own = MARKET_MOVE.sub(" ", title if moves is None else moves)
         rest = DESPITE.sub(" ", own)
-        score = len(RELIEF.findall(rest)) - len(BAD_RISE.findall(rest))
-        rest = BAD_RISE.sub(" ", RELIEF.sub(" ", rest))
+        score = len(RELIEF.findall(rest)) - len(BAD_RISE.findall(rest) + SETBACK.findall(rest))
+        rest = SETBACK.sub(" ", BAD_RISE.sub(" ", RELIEF.sub(" ", rest)))
         legal = [m.span() for m in LEGAL_ORDER.finditer(rest)]  # a tax order got is no win
         good = [
             m
@@ -2438,6 +2471,9 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
     tags = rule_tags(match.as_units(symbol, title), len(match.named(title)), part, others)
     if tags["event"] in ("order", "deal", "other") and customer(title, spans):  # another's win
         tags.update(event="other", direction="neutral", serious=False)
+    read = _as_read(title)
+    if spans and all(_PAID_BEFORE.search(read[:start]) for start, _ in spans):
+        tags.update(direction="good", serious=False)  # the one paid, not the one paying
     return tags
 
 

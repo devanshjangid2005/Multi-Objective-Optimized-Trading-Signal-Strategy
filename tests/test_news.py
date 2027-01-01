@@ -389,6 +389,13 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
     assert (tags["event"], tags["direction"]) == ("order", "good")
 
 
+def test_the_one_told_to_pay_is_not_the_one_paid():
+    m = news.Matcher({"NTPC": "NTPC Ltd.", "BHEL": "Bharat Heavy Electricals Ltd."})
+    title = "Arbitral tribunal directs BHEL to pay ₹1,200 crore to NTPC"
+    assert news.tags_for(title, "BHEL", m, set())["direction"] == "bad"
+    assert news.tags_for(title, "NTPC", m, set())["direction"] == "good"
+
+
 @pytest.mark.parametrize(
     "title, named, event, direction, serious",
     [
@@ -787,9 +794,48 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             " relief",
             1,
             "other",
-            "neutral",
+            "bad",
             False,
         ),
+        # a customer's win against the company, the company told to pay, a theft, a share far
+        # below its high: bad news, not serious
+        (
+            "7 Years For ₹760: Mumbai Man Wins Consumer Case Against Paytm; Awarded ₹15,000",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Consumer Commission Orders IndiGo To Pay Rs 60,583 For Denying Boarding",
+            1,
+            "court",
+            "bad",
+            False,
+        ),
+        (
+            "Ola Electric ordered to refund ₹1.51 lakh over undelivered scooter",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Bank of Baroda to pay Rs 73.5 lakh to 14 customers over Navi Mumbai bank heist; strong"
+            " room was 'just an ordinary room'",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Tata Elxsi shareholders take a Rs 44,000-crore hit, shares down 66% from record high",
+            1,
+            "price",
+            "bad",
+            False,
+        ),
+        ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
         # a case against the company quashed is good news, a class action or graft bad news
         ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
         (
