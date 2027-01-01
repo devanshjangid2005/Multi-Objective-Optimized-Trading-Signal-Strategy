@@ -421,6 +421,17 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
     assert news.tags_for(title, "INFY", m, set())["direction"] != "bad"
     title = "Zomato Retains Edge Over Swiggy In Quick Commerce: CLSA"
     assert news.tags_for(title, "SWIGGY", m, set())["direction"] == "bad"
+    m = news.Matcher({"YESBANK": "Yes Bank Ltd.", "FEDERALBNK": "The Federal Bank Ltd."})
+    title = "Yes Bank lags Federal Bank in valuation despite 65% Q2 profit surge"
+    assert news.tags_for(title, "YESBANK", m, set())["direction"] == "bad"
+    assert news.tags_for(title, "FEDERALBNK", m, set())["direction"] == "good"  # the one ahead
+    m = news.Matcher({"RELIANCE": "Reliance Industries Ltd.", "BHARTIARTL": "Bharti Airtel Ltd."})
+    title = (
+        "Reliance Jio Loses Ground to Airtel as Its Active Subscriber Ratio Declines in 77 Percent"
+        " of Circles"
+    )
+    assert news.tags_for(title, "RELIANCE", m, set())["direction"] == "bad"
+    assert news.tags_for(title, "BHARTIARTL", m, set())["direction"] == "good"
     m = news.Matcher({"LT": "Larsen & Toubro Ltd.", "BHARATFORG": "Bharat Forge Ltd."})
     title = "Bharat Forge wins contract over Tata, L&T to build India's next-gen fighter jet"
     assert news.tags_for(title, "LT", m, set())["direction"] == "bad"

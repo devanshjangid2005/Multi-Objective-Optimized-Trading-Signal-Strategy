@@ -1169,6 +1169,7 @@ BAD = re.compile(
     r"(record|lifetime|multi-year|\d+-(day|week|month|year)) lows?|"
     r"worr(y|ies|ied)\s+(investors|markets?|the street|analysts)|spook(s|ed)?|rattl(es|ed)|"
     r"jolt(s|ed)?|batter(ed|ing)|hammer(ed|ing)|pummel\w*|bruised|beaten[- ]down|rout|"
+    r"lags?|lagged|lagging|trails|trailed|trailing|"  # not a money trail
     r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
     r"profit[- ]?booking|"
     r"disappoint\w*|penalt\w*|fined|probe\w*|raid\w*|fraud\w*|default\w*|insolven\w*|"
@@ -1796,6 +1797,16 @@ _BEATEN_BEFORE = re.compile(
     # or the one a contract was won over: "Bharat Forge wins contract over Tata, L&T"
     r"\b(wins?|won|bags?|bagged|secures?|secured|beats?)\s+[^;:|]{0,40}?\bover\s+(rivals?\s+)?"
     r"([\w&.'-]+,?\s+(and\s+)?){0,3}$",
+    re.I,
+)
+# or as the one ahead: "Yes Bank lags Federal Bank in valuation", "Reliance Jio Loses Ground to
+# Airtel"
+_AHEAD_BEFORE = re.compile(
+    r"\b((lags?|lagged|lagging|trails|trailed|trailing)\s+(behind\s+)?|"
+    r"(falls?|fell|falling|slips?|slipped)\s+behind\s+|"
+    r"(loses?|lost|losing|cedes?|ceded|ceding)\s+(out|ground|(market\s+)?share|customers|"
+    r"subscribers|users|(the\s+)?top spot|(the\s+)?crown|(the\s+|its\s+)?lead|(its\s+)?edge)"
+    r"\s+to\s+)(rivals?\s+|the\s+)?$",
     re.I,
 )
 # the stock named as the side a ruling is for: "CESTAT Rules in Favour of PNB"
@@ -2614,6 +2625,8 @@ def tags_for(title: str, symbol: str, match: Matcher, banks: set[str]) -> dict:
         tags.update(direction="good", serious=False)
     if spans and all(_BEATEN_BEFORE.search(read[:start]) for start, _ in spans):
         tags.update(direction="bad", serious=False)  # the one beaten, not the one that beat it
+    elif spans and all(_AHEAD_BEFORE.search(read[:start]) for start, _ in spans):
+        tags.update(direction="good")  # the one ahead, not the one that lags
     return tags
 
 

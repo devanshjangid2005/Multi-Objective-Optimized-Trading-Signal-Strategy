@@ -717,8 +717,9 @@ lower"), that is the way it cuts. What a headline holds against itself does not 
 its target despite a strong growth outlook" is bad news), nor does the move before the news ("Yes
 Bank slips after rally", "Slip a Day After Hitting Record High"), a rise in something bad, weak
 growth or none, growth short of guidance, a share far below its high, a theft, a deal called off, an
-app or service down, a customer's win against the company, a rival's win over it ("Jio Beats Airtel
-on Network Latency") or the company told to pay is bad news ("RBI flags rising gold loan NPAs",
+app or service down, a customer's win against the company, a rival's win over it or its lag behind
+one ("Jio Beats Airtel on Network Latency", "Reliance Jio Loses Ground to Airtel"; the one ahead
+takes it as good news) or the company told to pay is bad news ("RBI flags rising gold loan NPAs",
 "Sales Growth Below 10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs 60,583"; the one to
 be paid takes it as good news) and a tax demand dropped or cut, a penalty set aside or stayed, a tax
 tribunal's ruling for the company, a case against the company quashed, a share up from its low or a
