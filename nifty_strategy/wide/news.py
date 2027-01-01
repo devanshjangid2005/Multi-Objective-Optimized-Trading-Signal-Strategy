@@ -1096,7 +1096,9 @@ QUOTE_PAGE = re.compile(
     r"\bchart & price\b|\bmarket cap\s*[–—-]\s*[A-Z]+:|\btrade ideas\s*[–—-]\s*[A-Z]+:|"
     r"\btrader analysis\b|\bstock heatmap\b|\bP/E & financials\b|\bNSE/BSE charts?\b|"
     rf"\b(stock|shares?)( analysis)?:\s*{_FIGURES}(\s*(,|and|&)\s*{_FIGURES})+\s*$|"
-    r"\bfinancials:\s*(income statement|balance sheet|cash flow)|"
+    r"\bfinancials:\s*(income statement|balance sheet|cash flow)|\bput call ratio\b|"
+    r"^\s*technical analysis of\b|\bdividend history\b|\bcapital structure: equity, debt\b|"
+    r"\b(share|stock) price targets? 20\d\d(\s*(,|to|-|–)\s*20\d\d)*\s*$|"
     r"^\s*(?-i:[A-Z][\w&.'-]*\s+){1,4}news\s*$",  # "Sun Pharma news", not "Cupid jumps on news"
     re.I,
 )

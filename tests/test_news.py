@@ -629,6 +629,11 @@ def test_quote_pages_are_not_news():
         "Coforge Stock Analysis: Market Value, Balance Sheet and Liquidity",
         "Polycab India Ltd (POLYCAB) Financials: Income Statement, Balance Sheet and Cash Flow",
         "Sun Pharma news",
+        "TD Power Systems Ltd. PCR Today - Live TD Power Systems Ltd. Put Call Ratio",
+        "Technical Analysis of Groww Nifty PSU Bank ETF Exchange Traded Fund Units",
+        "IDFC First Bank Dividend: Check Dividend History, Record, Ex-Dividend Date",
+        "Life Insurance Corporation of India Capital Structure: Equity, Debt, and Shareholding",
+        "Suzlon Energy Share Price Target 2027",
     ):
         assert news.QUOTE_PAGE.search(page), page
     assert not news.QUOTE_PAGE.search("Cupid shares: Multibagger stock hits 20% lower circuit")
