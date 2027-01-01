@@ -672,9 +672,10 @@ Every weekday evening the daily job also gathers the news on the stocks the dash
   placed in India in this month's and last month's record), has a word that places it in India
   (rupees, crore, the Sensex, an Indian city or state) or names another of the stocks by its own
   name. Left out too: quote and price pages, live blogs, videos and posts on social networks (shared
-  through a link on X too), members' own posts on forums, car model and variant pages, job notices
-  and exam results, obituaries, pages of prices and figures written by machine, old pages under new
-  dates, sites abroad (where Union Bank or PNB is another bank) and headlines not in English;
+  through a link on X too), members' own posts on forums, car model and variant pages, pages'
+  addresses or tags in place of headlines, job notices and exam results, obituaries, pages of prices
+  and figures written by machine, old pages under new dates, sites abroad (where Union Bank or PNB
+  is another bank) and headlines not in English;
 * **NSE's company announcements** of each day (the `an` file in NSE's daily PR zip), read for
   the few that report bad news: a default on debt, insolvency proceedings against the company, a
   raid or search, a fraud or forensic audit, an order or show-cause notice from SEBI, the RBI or

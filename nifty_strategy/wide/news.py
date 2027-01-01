@@ -1323,6 +1323,14 @@ def english(title: str) -> bool:
     return not letters or sum(c.isascii() for c in letters) >= 0.8 * len(letters)
 
 
+def address(title: str) -> bool:
+    """A page's address or tag in place of a headline, all in small letters:
+    "stock of the day buy dr reddys futures nomura 1730 dec 28",
+    "airtel-wifi-calling-indoor-drops", "idfc first bank share price fall
+    after fraud"."""
+    return bool(_LETTERS.search(title)) and title == title.lower()
+
+
 # a rise in something bad, or worries raised, is bad news: "RBI flags rising gold loan NPAs",
 # "as cybersecurity risks rise", "Copper Surge Raises Cost Worries"
 BAD_RISE = re.compile(
@@ -2278,6 +2286,7 @@ def kept(it: dict, symbol: str, match: Matcher) -> bool:
         QUOTE_PAGE.search(title)
         or NOT_NEWS.search(title)
         or not english(title)
+        or address(title)
         or skip_site(it.get("site", ""))
         or SKIPPED_PAGE.search(title)
         or forum_post(title, it.get("site", ""))

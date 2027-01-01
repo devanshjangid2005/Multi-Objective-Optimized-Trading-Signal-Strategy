@@ -963,6 +963,11 @@ def test_pages_that_are_not_news_and_other_languages():
     assert news.skip_site("unian.ua") and news.skip_site("monitor.co.ug")
     assert news.skip_site("cartrade.com") and news.skip_site("envantermedya.com")
     assert news.skip_site("cardekho.com")
+    # a page's address or tag in place of a headline
+    assert news.address("stock of the day buy dr reddys futures nomura 1730 dec 28")
+    assert news.address("airtel-wifi-calling-indoor-drops")
+    assert not news.address("Cupid shares crash 20% on F&O debut")
+    assert not news.address("₹ 1,000")
     assert not news.NOT_NEWS.search("Maruti Suzuki sales rise 12% in December on SUV demand")
     # the skipped sites' pages shared through a site that hides them (a link posted on X)
     for title in [
