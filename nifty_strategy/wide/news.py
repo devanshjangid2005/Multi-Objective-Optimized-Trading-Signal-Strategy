@@ -1236,17 +1236,47 @@ _ACTS_AFTER = re.compile(
 _ACTS_BEFORE = re.compile(r"\b(?:filed|moved|initiated|brought|sought|by)\s+(?:the\s+)?$", re.I)
 # A fraud on a bank and the agencies' work against those who did it: "ED attaches
 # properties in Rs 255-crore Bank of Baroda fraud probe", "CBI books firm for cheating SBI",
-# "SBI classifies the company's loan account as fraud".
-_BANK_FRAUD_AFTER = re.compile(r"^(?:'s)?\s+(?:loan\s+)?(?:fraud|scam)\b", re.I)
+# "SBI classifies the company's loan account as fraud", "Pune police arrest couple in Bank of
+# Maharashtra's Rs 92.54-crore fraud case".
+_BANK_FRAUD_AFTER = re.compile(
+    r"^(?:'s)?\s+(?:(?:Rs\.?|₹|INR)\s?[\d.,]+\s*-?\s*(?:crores?|cr|lakhs?)?\s+)?(?:loan\s+)?"
+    r"(?:fraud|scam)\b",
+    re.I,
+)
 _DEFRAUDED_BEFORE = re.compile(
     r"\b(?:cheat(?:s|ed|ing)?|defraud\w*|dup(?:e|es|ed|ing)|(?:fraud|scam)\s+(?:on|against|with))"
     r"\s+(?:the\s+)?$",
     re.I,
 )
+_FRAUD_AT_BEFORE = re.compile(r"\b(?:fraud|scam)\s+(?:at|in)\s+(?:the\s+)?$", re.I)
 _CALLS_IT_FRAUD = re.compile(
     r"^\s+(?:classif|declar|tag|label|report)\w*\b.{0,60}?\bas\s+(?:a\s+)?(?:wilful\s+)?fraud",
     re.I,
 )
+# A fraud on a bank this big (in crore of rupees) is the bank's own serious news: "Rs
+# 11,400-crore fraud at PNB: CBI arrests 3".
+BIG_FRAUD = 1000
+_AMOUNT = re.compile(
+    r"(?:(?P<usd>US\$|\$|USD)|Rs\.?|₹|INR)\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s*-?\s*"
+    r"(?P<unit>lakh[-\s]crores?|crores?|cr|lakhs?|billion|bn|million|mn)?\b",
+    re.I,
+)
+_RUPEES = {"lakh crore": 1e12, "crore": 1e7, "cr": 1e7, "lakh": 1e5, "billion": 1e9, "bn": 1e9}
+_RUPEES |= {"million": 1e6, "mn": 1e6, "": 1.0}
+
+
+def amount_crore(title: str) -> float:
+    """The largest sum a headline names, in crore of rupees (a dollar taken
+    as 85 rupees): "Rs 92.54-crore" is 92.54, "₹1.2 lakh crore" 120,000."""
+    best = 0.0
+    for m in _AMOUNT.finditer(title):
+        unit = re.sub(r"[-\s]+", " ", (m["unit"] or "").lower())
+        unit = "lakh crore" if "crore" in unit and "lakh" in unit else unit.rstrip("s")
+        rupees = float(m["n"].replace(",", "")) * _RUPEES[unit] * (85 if m["usd"] else 1)
+        best = max(best, rupees / 1e7)
+    return best
+
+
 # The stock's goods stolen or copied: "Stolen Harley-Davidson, Royal Enfield bikes reappear
 # after fraud arrest", "Counterfeit Colgate toothpaste seized".
 _STOLEN_BEFORE = re.compile(
@@ -1261,7 +1291,7 @@ _DEFAULTED_ON_BEFORE = re.compile(r"\bdefault\w*\s+(?:on|to)\s+(?:[\w-]+\s+){0,3
 _AGAINST_THEM = re.compile(
     r"\b(?:attach\w*|arrest\w*|chargesheet\w*|book(?:s|ed)|convict\w*|sentenc\w*|seiz\w*|"
     r"freez\w*|auction\w*|recover\w*|question\w*|examin\w*|interrogat\w*|detain\w*|"
-    r"nab(?:s|bed)?|suspects?|accused|custody)\b",
+    r"nab(?:s|bed)?|suspects?|accused|custody|held|caught|busted|police|cops|routed|trail)\b",
     re.I,
 )
 
@@ -1288,7 +1318,11 @@ def others_case(title: str, spans: list[tuple[int, int]], bank: bool) -> set[str
         if bank and (
             _DEFRAUDED_BEFORE.search(before)
             or _CALLS_IT_FRAUD.search(after)
-            or (_BANK_FRAUD_AFTER.search(after) and _AGAINST_THEM.search(title))
+            or (
+                (_BANK_FRAUD_AFTER.search(after) or _FRAUD_AT_BEFORE.search(before))
+                and _AGAINST_THEM.search(title)
+                and amount_crore(title) < BIG_FRAUD
+            )
         ):
             out |= {"fraud", "probe"}
     return out

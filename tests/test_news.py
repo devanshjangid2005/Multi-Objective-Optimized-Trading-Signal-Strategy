@@ -496,6 +496,16 @@ def test_each_stock_takes_its_own_part_of_a_headline():
     )
 
 
+def test_the_sum_a_headline_names():
+    assert news.amount_crore("Bank of Maharashtra's Rs 92.54-crore fraud") == 92.54
+    assert (
+        news.amount_crore("₹7,459 crore market cap wiped out; ₹1.2 lakh crore in a week") == 1.2e5
+    )
+    assert news.amount_crore("Rs 2 billion debentures") == 200
+    assert news.amount_crore("a $500 million deal") == 4250  # a dollar as 85 rupees
+    assert news.amount_crore("Lodha Developers places debentures") == 0
+
+
 _BANKS = {
     "AUBANK": "AU Small Finance Bank Ltd.",
     "BANKBARODA": "Bank of Baroda",
@@ -532,6 +542,12 @@ _BANKS = {
         ("MAHABANK", "Rs 92-cr Bank Of Maharashtra fraud: Police examine nearly 60k accounts; "
          "question 30", False),
         ("MAHABANK", "Bank of Maharashtra fraud suspect makes unusual custody requests", False),
+        ("MAHABANK", "Pune police arrest couple in Bank of Maharashtra's Rs 92.54-crore fraud "
+         "case", False),
+        ("MAHABANK", "Pune couple held in Rs 92.54-cr Bank of Maharashtra fraud", False),
+        ("MAHABANK", "Pune police uncover ₹92.54 crore scam at Bank of Maharashtra", False),
+        ("MAHABANK", "Bank Of Maharashtra Fraud : Rs 92.5 Crore Routed Through 500 Accounts "
+         "Across 57 Banks", False),
         # a borrower's default on a bank's loan
         ("INDIANB", "SecureKloud Technologies (NSE:SECURKLOUD): Has the Indian Bank Interest "
          "Default Been Fully Resolved?", False),
@@ -547,6 +563,7 @@ _BANKS = {
         ("YESBANK", "Yes Bank defaults on its AT1 bonds", True),
         ("INFY", "SEBI show-cause notice to Infosys over insider trading", True),
         ("PNB", "PNB detects Rs 11,400 crore fraud at Mumbai branch", True),
+        ("PNB", "Rs 11,400-crore fraud at PNB: CBI arrests 3", True),  # a fraud this big
         ("INDUSINDBK", "IndusInd Bank accounting fraud: SFIO begins probe", True),
         ("IDFCFIRSTB", "IDFC First Bank fraud: shares crash 16% after Rs 590 crore hit", True),
         ("YESBANK", "Yes Bank founder Rana Kapoor arrested in fraud case", True),
