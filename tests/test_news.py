@@ -701,6 +701,36 @@ def test_the_customer_of_an_order_another_won_is_not_tagged_with_it():
             False,
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
+        # shares that dive, growth short of guidance, higher costs, a rating watch
+        (
+            "Cupid shares dive 28% after F&O inclusion; market cap shrinks ₹14,246 crore",
+            1,
+            "fo",
+            "bad",
+            True,
+        ),
+        ("A deep dive into HDFC Bank's Q3 results", 1, "results", "neutral", False),
+        (
+            "Vishal Mega Mart Reports Same Store Sales Growth At 7-8%, Below 10% Guidance",
+            1,
+            "results",
+            "bad",
+            False,
+        ),
+        (
+            "HDFC Bank faces growth strategy reset, higher costs and provisioning pressure in Q3",
+            1,
+            "results",
+            "bad",
+            False,
+        ),
+        (
+            "CRISIL Places YES Bank Bond Ratings on Watch Positive; CD Rating Reaffirmed",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
         # a case against the company quashed is good news, a class action or graft bad news
         ("High Court quashes cheating FIR against Kotak Mahindra Bank", 1, "court", "good", False),
         (

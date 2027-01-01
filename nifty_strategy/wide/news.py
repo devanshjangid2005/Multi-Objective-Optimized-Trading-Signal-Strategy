@@ -1051,7 +1051,7 @@ EVENTS = [
         r"\b(upper|lower) circuit\b|\b52-week (high|low)\b|\b(all-time|record) (high|low)\b|"
         r"\b(shares?|stocks?|scrip)\b.{0,40}\b(surg|soar|jump|rall|zoom|gain|ris|rose|climb|"
         r"spurt|rocket|plung|crash|tank|slump|fall|fell|drop|declin|dip|slid|slip|sink|sank|tumbl|"
-        r"plummet|crack)\w*|\bprofit[- ]?(booking|taking)\b",
+        r"plummet|crack|div(?:e|es|ed|ing)|skid)\w*|\bprofit[- ]?(booking|taking)\b",
     ),
 ]
 EVENTS = [(name, re.compile(rx, re.I)) for name, rx in EVENTS]
@@ -1097,6 +1097,8 @@ GOOD = re.compile(
     r"climb\w*|spurt\w*|skyrocket\w*|rocket\w*|upper circuit|record high|all-time high|"
     r"52-week highs?|record highs?|all-time highs?|new highs?|fresh highs?|upgrad\w*|beats?|"
     r"strong|robust|wins?|won|turn(s|ed)?[- ]?around|"
+    r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
+    r"positive outlook|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
     r"top gainers?|doubles|expan\w*|record (profit|revenue|sales|order)\w*|"
     r"(rais|hik|lift)\w*\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?|guidance)|"
@@ -1110,6 +1112,9 @@ GOOD = re.compile(
 BAD = re.compile(
     r"\b(plung\w*|crash\w*|tank(s|ed|ing)?|slump\w*|falls?|falling|fell|drops?|dropped|"
     r"declin\w*|dips?|dipped|slid(e|es|ing)?|slip(s|ped|ping)?|sinks?|sank|tumbl\w*|plummet\w*|crack(s|ed)?|"
+    r"(?<!deep )(?<!deep-)div(?:e|es|ed|ing)|skid\w*|pressures?|"
+    r"(rating )?watch (with )?negative|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?negative|"
+    r"negative outlook|"
     r"lower circuit|52-week lows?|all-time lows?|new lows?|fresh lows?|downgrad\w*|"
     r"miss(es|ed)?|weak\w*|(?<!stop )(?<!stop-)loss(es)?|"  # not a trader's stop loss
     r"profit[- ]?booking|"
@@ -1251,7 +1256,7 @@ NOT_PRICE = re.compile(
 # between the fall and the number
 _FALL = re.compile(
     r"\b(fall|fell|drop|crash|plung|tank|slump|slid|slip|tumbl|sink|sank|declin|lose|lost|shed|"
-    r"down|cracks?|plummet|erod|wipe|nosediv)\w*"
+    r"down|cracks?|plummet|erod|wipe|nosediv|div(?:e|es|ed|ing)|skid)\w*"
     r"((?:\s+(?:by|over|nearly|almost|about|around|up to|upto|more than|as much as|another|"
     r"sharply|further|steeply|close to|roughly|a|an|whopping|massive))*)"
     r"\s+(\d+(?:\.\d+)?)\s*(%|per ?cent|percent)",
@@ -1362,14 +1367,19 @@ def address(title: str) -> bool:
 # a rise in something bad, or worries raised, is bad news: "RBI flags rising gold loan NPAs",
 # "as cybersecurity risks rise", "Copper Surge Raises Cost Worries"
 BAD_RISE = re.compile(
-    r"\b(rising|rise in|rises in|surge in|spike in|jump in|growing|mounting)\s+(\w+\s+){0,3}?"
+    r"\b(rising|rise in|rises in|surge in|spike in|jump in|growing|mounting|higher|increased|"
+    r"elevated)\s+(\w+\s+){0,3}?"
     r"(threats?|attacks?|frauds?|scams?|NPAs?|bad loans|defaults?|slippages?|complaints|"
     r"delinquenc\w*|stress|provisions?|losses|costs?|risks?|concerns?|worries|fears?|pressure|"
     r"debt|outflows?|attrition|competition|tensions?|uncertaint\w*|cases|incidents|glitches)\b|"
     r"\b(threats?|attacks?|frauds?|NPAs?|bad loans|defaults?|slippages?|costs?|losses|"
     r"provisions?|risks?|concerns?|worries|pressure|debt|outflows?|attrition)\s+"
     r"(rise|rises|rose|rising|surge\w*|jump\w*|soar\w*|spike\w*|climb\w*|grow|grows|mount\w*)\b|"
-    r"\brais(e|es|ed|ing)\s+(\w+\s+){0,2}?(worries|concerns?|fears?|doubts?|red flags?)\b",
+    r"\brais(e|es|ed|ing)\s+(\w+\s+){0,2}?(worries|concerns?|fears?|doubts?|red flags?)\b|"
+    # short of what was expected, with the growth it tells of: "Sales Growth Below 10% Guidance"
+    r"\b([\w%.,-]+\s+){0,3}?(below|short of|lower than|miss(es|ed)?)\s+(the\s+|its\s+)?"
+    r"([\w%.-]+\s+){0,2}?"
+    r"(guidance|estimates?|expectations?|forecasts?|consensus)\b",
     re.I,
 )
 
@@ -1644,13 +1654,15 @@ _CLAUSE = re.compile(r"\s*(?:;|\||\s[-\u2013\u2014]\s)\s*")
 _STATED = re.compile(
     r"\b(shares?|stocks?|scrip|share price)\s+(\w+\s+){0,2}?(?:(?P<up>rise|rose|rising|jump|"
     r"surg|soar|rall|gain|climb|zoom|spurt|rocket|advanc|rebound|recover)|(?P<down>fall|fell|drop|"
-    r"declin|slip|slid|tumbl|plung|crash|tank|slump|sink|sank|dip|skid|plummet|shed|lose|lost))"
+    r"declin|slip|slid|tumbl|plung|crash|tank|slump|sink|sank|dip|skid|plummet|shed|lose|lost|"
+    r"div(?:e|es|ed|ing)))"
     r"\w*\s+(\w+\s+){0,3}?\d+(\.\d+)?\s?(%|pc|per ?cent)",
     re.I,
 )
 _MOVE = re.compile(
     r"\b(surg|soar|jump|rall|zoom|gain|rise|rising|rose|climb|spurt|rocket|plung|crash|tank|"
-    r"slump|fall|fell|drop|declin|dip|slid|sink|sank|tumbl|plummet|crack)\w*|"
+    r"slump|fall|fell|drop|declin|dip|slid|sink|sank|tumbl|plummet|crack|div(?:e|es|ed|ing)|"
+    r"skid)\w*|"
     r"\b(upper|lower) circuit|\bhits? (a )?(new|fresh|record|52-week|all-time) (high|low)",
     re.I,
 )
