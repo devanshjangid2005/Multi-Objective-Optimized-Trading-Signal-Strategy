@@ -1085,6 +1085,35 @@ def test_collect_asks_google_again_after_a_wait(tmp_path):
     )
 
 
+def test_the_stocks_a_short_run_left_out_go_first_after_the_holdings_and_books(tmp_path):
+    wide = tmp_path / "wide"
+    symbols = _stocks(wide, 6)  # ranked STOCK0 to STOCK5
+    _write(wide / "paper" / "holdings.csv", [{"symbol": "STOCK4"}], ["symbol"])
+    _write(wide / "book.csv", [{"symbol": "STOCK5"}], ["symbol"])
+    assert news.in_order(wide, symbols) == ["STOCK4", "STOCK5", "STOCK0", "STOCK1", "STOCK2",
+                                            "STOCK3"]  # fmt: skip
+    # the last run reached STOCK0 and STOCK1 (and the holding and the book) only
+    since = {"STOCK0": "2026-12-31T00:00:00Z", "STOCK1": "2026-12-31T00:00:00Z",
+             "STOCK2": "2026-12-30T00:00:00Z", "STOCK3": None,
+             "STOCK4": "2026-12-31T00:00:00Z", "STOCK5": "2026-12-31T00:00:00Z"}  # fmt: skip
+    assert news.in_order(wide, symbols, since) == ["STOCK4", "STOCK5", "STOCK3", "STOCK2",
+                                                   "STOCK0", "STOCK1"]  # fmt: skip
+
+
+def test_google_s_requests_to_slow_down_are_counted_and_reported(monkeypatch):
+    g = news.Google(gap=1)
+    answers = iter([SimpleNamespace(status_code=429, headers={"Retry-After": "1"}, content=b"")] * 2
+                   + [SimpleNamespace(status_code=200, headers={}, content=b"<rss/>")])  # fmt: skip
+    g.session = SimpleNamespace(get=lambda url, timeout: next(answers))
+    monkeypatch.setattr(news.time, "sleep", lambda seconds: None)
+    assert g.get("u") == b"<rss/>" and g.slowed == 2 and g.gap == 4
+    latest = {"sources": {"google_news": {"not_reached": ["A", "B"], "slowed": 12}}}
+    assert news.problems(latest) == [
+        "Out of time before 2 stocks, Google News having asked 12 times to slow down; the next "
+        "run searches them first, back to their last search"
+    ]
+
+
 def test_each_stock_is_searched_back_to_its_last_answered_search(tmp_path):
     import re
     from urllib.parse import parse_qs, urlparse

@@ -732,6 +732,8 @@ Five in a row without an answer are taken as a block: the search waits two and a
 tries once more and stops if there is still no answer, and a run whose every search comes back
 without a single headline is taken as one Google News did not answer. Each stock is searched back
 to a day before Google News last answered for it, so a run it refused leaves no gap in the record.
+The holdings and the books are searched first, then the stocks searched longest ago, so that runs
+cut short (when Google News asks to slow down, which the log counts) take turns at the end.
 Google News gives at most 100 headlines a search, the most relevant first, so a busy stock whose
 search comes back full is searched again a day at a time, holdings first, in the time left. An
 F&O list that drops more than a fifth of its names at once is taken as a broken file, not as
@@ -913,7 +915,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 320 tests, under a minute
+python -m pytest                    # 322 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -975,7 +977,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    320 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    322 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

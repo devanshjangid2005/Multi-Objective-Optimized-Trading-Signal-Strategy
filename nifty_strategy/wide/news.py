@@ -1654,6 +1654,7 @@ class Google:
 
         self.base, self.gap, self.timeout, self.ok = gap, gap, timeout, 0
         self.failing = 0  # searches in a row that got no answer
+        self.slowed = 0  # times it asked to slow down (HTTP 429)
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": BROWSER, "Accept-Language": "en-IN,en;q=0.9"})
         self.last = 0.0
@@ -1688,7 +1689,10 @@ class Google:
                     self.failing += 1
                     return None
             if status == 429:
-                self.gap = min(30.0, self.gap * 2)
+                self.slowed += 1
+                if self.gap < 30.0:
+                    self.gap = min(30.0, self.gap * 2)
+                    log.info("Google News asked to slow down: %.0f s between searches", self.gap)
             if attempt == attempts - 1:
                 break
             pause = float(retry) if retry and retry.isdigit() else 15 * (attempt + 1)
@@ -1805,16 +1809,29 @@ def held(wide: Path) -> dict[str, list[str]]:
     return out
 
 
-def in_order(wide: Path, symbols: list[str]) -> list[str]:
-    """Holdings first, then the books, then the rest by today's rank, so a
-    run that is short of time covers what matters most."""
-    first = list(held(wide))
+def in_order(wide: Path, symbols: list[str], since: dict | None = None) -> list[str]:
+    """Holdings first, then the books, so a run that is short of time covers
+    what matters most; then the rest, those Google News last answered for
+    longest ago first (``since``, from last_searched: runs cut short take
+    turns at the end of the list), then by today's rank."""
+    lists = [list(held(wide))]
     for path in (wide / "book.csv", wide / "ml" / "book.csv", wide / "ranking.csv"):
         if path.exists():
             with open(path, newline="", encoding="utf-8") as f:
-                first += [r["symbol"] for r in csv.DictReader(f) if r.get("symbol")]
-    order = {s: i for i, s in reversed(list(enumerate(first)))}
-    return sorted(symbols, key=lambda s: (order.get(s, len(first)), s))
+                lists.append([r["symbol"] for r in csv.DictReader(f) if r.get("symbol")])
+        else:
+            lists.append([])
+    first = [s for chosen in lists[:3] for s in chosen]
+    top = {s: i for i, s in reversed(list(enumerate(first)))}
+    rank = {s: i for i, s in reversed(list(enumerate(lists[3])))}
+    since = since or {}
+
+    def key(s: str) -> tuple:
+        if s in top:
+            return (0, top[s], "", 0, s)
+        return (1, 0, since.get(s) or "", rank.get(s, len(rank)), s)
+
+    return sorted(symbols, key=key)
 
 
 def window(previous: dict, now: datetime, days: int | None) -> int:
@@ -2166,8 +2183,10 @@ def collect(
     span = window(previous, now, days)
     if use_claude is None:
         use_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    client = None
     if google is None:
-        google = Google(gap).get
+        client = Google(gap)
+        google = client.get
     if nse is None:
         nse = _nse
 
@@ -2228,8 +2247,8 @@ def collect(
         except ET.ParseError:
             return None
 
-    order = in_order(wide, list(names))
-    since = last_searched(previous, order)
+    since = last_searched(previous, list(names))
+    order = in_order(wide, list(names), since)
     queue, tried, again, searched, full, items = list(order), set(), set(), [], [], 0
     in_a_row, paused, stopped = 0, 0, False
     for symbol in queue:  # grows as stocks are put back
@@ -2352,6 +2371,7 @@ def collect(
                     "not_reached": skipped,
                     "stopped": stopped,
                     "paused": paused,
+                    "slowed": client.slowed if client else 0,  # asked to slow down, times
                     "empty": empty,  # it answered every search with nothing
                     "full": [s for s, _ in full],  # Google News gave all it gives
                     "by_day": by_day,  # of those, read again a day at a time
@@ -2729,8 +2749,10 @@ def problems(latest: dict) -> list[str]:
         out.append(f"Google News stopped answering before {stocks}; the next run searches them, "
                    "and those it did not answer for, back to their last search")  # fmt: skip
     elif left:
-        out.append(f"Out of time before {stocks}; the next run searches them back to their last "
-                   "search")  # fmt: skip
+        slowed = g.get("slowed") or 0
+        asked = f", Google News having asked {slowed} times to slow down" if slowed else ""
+        out.append(f"Out of time before {stocks}{asked}; the next run searches them first, back to "
+                   "their last search")  # fmt: skip
     elif g.get("paused"):
         out.append("Google News stopped answering for a while, and answered again after a wait")
     f = src.get("filings") or {}
