@@ -1336,7 +1336,8 @@ BAD = re.compile(
     r"(streak|run)|"
     r"cyber[- ]?attacks?|hack(s|ed|ers?|ing)?|(data )?breach(es|ed)?|leak(s|ed)?|ransomware|"
     r"glitch(es)?|intrusions?|"
-    r"outages?|cyber ?(security )?(incidents?|alerts?|scares?|storms?)|unauthori[sz]ed access|"
+    r"outages?|cyber ?(security )?(incidents?|alerts?|scares?|storms?)|"
+    r"unauthori[sz]ed (access|transactions?|debits?|withdrawals?|payments?|transfers?)|"
     # a cyber attack it tells of: "SBI Life flags security event", "Info Edge Discloses Data
     # Security Incident", "Bandhan Bank detects cyber threat", "SBI Life spots suspicious activity"
     r"(reports?|reported|flags?|flagged|detects?|detected|spots?|spotted|discloses?|disclosed|"
