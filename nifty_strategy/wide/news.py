@@ -1196,6 +1196,11 @@ BAD = re.compile(
     r"import alert|show[- ]cause|tax demand|lawsuit|sued|arrest\w*|scam|irregularit\w*|"
     r"(GST|duty|customs|excise|income[- ]tax|I-T|VAT|cess|royalty)\s+demands?|"
     r"(GST|tax)\s+notices?|demand notices?|"
+    # "Receives Tax Order For Demand Of 169.9 Million Rupees", "GST order with a demand of"
+    r"(tax|GST|duty|customs|excise|assessment)\s+orders?\s+(for|with|of|totall?ing|worth|"
+    r"confirming|raising)\s+(a\s+|the\s+)?((tax\s+)?demands?|(Rs\.?|₹|INR)\s?\d[\d,.]*|\d[\d,.]*\s+"
+    r"(million|billion|crores?|lakhs?)\b|([\w₹.,-]+\s+){1,3}?demands?)|"
+    r"demands?\s+of\s+((Rs\.?|₹|INR)\s?\d[\d,.]*|\d[\d,.]*\s+(million|billion)\s+rupees)|"
     r"whistleblower|forensic|investigat\w*|halves|slowdown|headwinds?|cuts? (target|guidance|"
     r"rating|forecast|outlook|stake)|shed\w*|erod\w*|wipe\w*|force majeure|"
     r"(cut|cuts|slash\w*|lower\w*|trim\w*)\s+(its\s+|the\s+)?(\w+\s+){0,2}?(targets?|estimates?)|"
@@ -1234,6 +1239,10 @@ BAD = re.compile(
     r"(faces?|facing|flags?|flagged|flagging|sparks?|sparked|triggers?|triggered)\s+(\w+\s+){0,2}?"
     r"(concerns?|worries|fears?|woes|questions|scrutiny|backlash|flak|criticism|headwinds|hurdles|"
     r"challenges|trouble|uncertainty|risks?|dilution|issues)|"
+    # its users' trouble: "SBI customers flag app and digital transaction issues"
+    r"(users?|customers?|subscribers?|clients?)\s+(report|flag|face|complain)\w*\s+(of\s+)?"
+    r"([\w,&-]+\s+){0,4}?(issues|problems|trouble|difficult(y|ies)|glitch(es)?|errors?|"
+    r"outages?|failures?|disruptions?)|"
     r"(stays|turns|remains|turned|stayed)\s+cautious|(?<=\w\s)(remain|stay|turn)\s+cautious|"
     r"(deal|JV|joint venture|merger|acquisition|agreement|pact|partnership|tie-?up|MoU)s?\s+"
     r"(\w+\s+){0,2}?(cancel\w*|scrap\w*|terminat\w*|called off|calls? off|falls? through|"
@@ -1639,7 +1648,11 @@ DESPITE = re.compile(
     r"\b(despite|in spite of|notwithstanding|even (with|after|as|though))\b[^,;:|.?!\u2013\u2014]*|"
     # and what it is held against: "No Q3 Margin Expansion Against 50-70 Bps Expansion Guidance"
     r"\b(against|versus|vs\.?)\s+(a\s+|the\s+|its\s+)?([\w.%-]+\s+){0,4}?(guidance|estimates?|"
-    r"expectations?|forecasts?|consensus)\b",
+    r"expectations?|forecasts?|consensus)\b|"
+    # what a sum is made of: "Drops Tax Demand Of 1.64 Billion Rupees Including Interest And
+    # Penalty"
+    r"\b(including|incl\.?|inclusive of)\s+(the\s+)?(interest|penalty|penalties)"
+    r"(\s*(,|and|&)\s*(interest|penalty|penalties))?\b",
     re.I,
 )
 

@@ -1229,6 +1229,41 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             "neutral",
             False,
         ),
+        # its users' trouble, not their praise
+        ("SBI customers flag app and digital transaction issues", 1, "other", "bad", False),
+        (
+            "ICICI Bank customers face difficulty in accessing digital banking channels",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        ("Airtel users report smoother video calls on new network", 1, "other", "neutral", False),
+        # a tax order that carries a demand, not the demand for a product; a demand dropped with
+        # what it was made of
+        (
+            "Adani Power Receives Tax Order For Demand Of 169.9 Million Rupees",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        (
+            "Cholamandalam Investment receives GST assessment orders totalling Rs. 13.45 crores",
+            1,
+            "regulator",
+            "bad",
+            False,
+        ),
+        ("Maruti sees demand of 2 million units in FY27", 1, "other", "neutral", False),
+        (
+            "RBL Bank Says Tax Department Drops Tax Demand Of 1.64 Billion Rupees Including"
+            " Interest And Penalty",
+            1,
+            "regulator",
+            "good",
+            False,
+        ),
         # where the share stands, and a failure of its own
         (
             "Zee Entertainment stock down 3%, hits multiyear low on huge volume",

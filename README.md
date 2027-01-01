@@ -721,15 +721,16 @@ is bad news, and so is "No Q3 Margin Expansion Against 50-70 Bps Expansion Guida
 move before the news ("Yes Bank slips after rally", "Slip a Day After Hitting Record High"), a rise
 in something bad, weak growth or none, growth short of guidance, a share far below its high, a
 theft, a deal called off, an app or service down, an airline's incident ("AAIB finds IndiGo jet
-landed short"), a failure of its own ("ICICI Bank app and net banking fail for many users"), a
-customer's win against the company, a tax demand, a case it lost ("SC dismisses Vodafone Idea plea
-against AGR dues"), a rival's win over it or its lag behind one ("Jio Beats Airtel on Network
-Latency", "Reliance Jio Loses Ground to Airtel"; the one ahead takes it as good news) or the company
-told to pay is bad news ("RBI flags rising gold loan NPAs", "Sales Growth Below 10% Guidance",
-"Consumer Commission Orders IndiGo To Pay Rs 60,583"; the one to be paid takes it as good news) and
-a tax demand dropped or cut, a penalty set aside or stayed, a tax tribunal's ruling for the company,
-a case against the company quashed or thrown out, its case upheld, a share up from its low, an
-approval from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
+landed short"), a failure of its own ("ICICI Bank app and net banking fail for many users") or its
+users' trouble with its app ("SBI customers flag app and digital transaction issues"), a customer's
+win against the company, a tax demand or a tax order that carries one, a case it lost ("SC dismisses
+Vodafone Idea plea against AGR dues"), a rival's win over it or its lag behind one ("Jio Beats
+Airtel on Network Latency", "Reliance Jio Loses Ground to Airtel"; the one ahead takes it as good
+news) or the company told to pay is bad news ("RBI flags rising gold loan NPAs", "Sales Growth Below
+10% Guidance", "Consumer Commission Orders IndiGo To Pay Rs 60,583"; the one to be paid takes it as
+good news) and a tax demand dropped or cut, a penalty set aside or stayed, a tax tribunal's ruling
+for the company, a case against the company quashed or thrown out, its case upheld, a share up from
+its low, an approval from a regulator, a court or a government or a broker's call to buy ("Buy Dixon
 Technologies; target of Rs 14,900") good news ("tax department drops ₹164 crore GST demand"), and an
 order another company won from or for the stock ("SPML Infra wins ₹532 crore order from Power Grid")
 is not the stock's. Its own board's or members' approvals and a count of the visas its staff got
@@ -944,7 +945,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 481 tests, under a minute
+python -m pytest                    # 488 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1006,7 +1007,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    481 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    488 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run
