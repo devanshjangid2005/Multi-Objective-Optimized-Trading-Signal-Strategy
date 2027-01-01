@@ -1075,10 +1075,12 @@ EVENTS = [
     (
         "order",
         r"\b(bags?|bagged|wins?|won|secures?|secured|receives?|received|grabs?|bag)\b.{0,60}"
-        r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent))\b|"
+        r"\b(orders?|contracts?|deals?|projects?|LoA|LoI|letters? of (award|intent|acceptance)|"
+        r"LNTP|(limited\s+)?notices?\s+to\s+proceed)\b|"
         r"\b(gets?|got|lands?|landed|clinch\w*|awarded|signs?|signed|inks?|inked|locks?|locked|"
         r"books|booked)\b.{0,50}"
-        r"\b(orders?|contracts?|LoA|LoI|letters? of (award|intent))\b|"
+        r"\b(orders?|contracts?|LoA|LoI|letters? of (award|intent|acceptance)|LNTP|"
+        r"(limited\s+)?notices?\s+to\s+proceed)\b|"
         r"\border (win|book|inflows?)s?\b|\bnew orders?\b|\b(L1|L-1|lowest)[- ]bid(der)?s?\b",
     ),
     (
@@ -1238,7 +1240,8 @@ GOOD = re.compile(
     r"(?=\s?(%|pc\b|per ?cent|bps|basis points))|"
     r"(gets?|got|lands?|landed|clinch\w*|receiv\w*|locks?|locked|books|booked)\s+"
     r"([\w₹$.,\u2013-]+\s+){0,4}?"
-    r"(orders?|contracts?|LoA|LoI)|"
+    r"(orders?|contracts?|LoA|LoI|letters? of (award|intent|acceptance)|LNTP|"
+    r"(limited\s+)?notices?\s+to\s+proceed)|"
     # a mark its business crosses: "Tata Motors PV annual sales cross 7 lakh units for the first
     # time", "daily order value tops Rs 500 crore", "cybersecurity business crosses $1 billion"
     r"(sales|revenues?|orders?|order (book|value)|AUM|deposits?|profits?|market cap\w*|m-?cap|"

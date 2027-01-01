@@ -899,6 +899,17 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ),
         ("SEBI imposes ₹2 crore penalty on Adani Enterprises", 1, "regulator", "bad", False),
         ("BHEL locks ₹100–150 Crore Order for Odisha Power Project", 1, "order", "good", False),
+        # a notice to proceed or a letter of award or acceptance is an order too
+        ("BHEL receives LNTP for 1,320 MW IB Thermal project in Odisha", 1, "order", "good", False),
+        ("BHEL gets notice to proceed for Sipat project", 1, "order", "good", False),
+        (
+            "KEC International receives letter of award worth ₹1,200 crore",
+            1,
+            "order",
+            "good",
+            False,
+        ),
+        ("Larsen & Toubro bags Letter of Acceptance from NHAI", 1, "order", "good", False),
         (
             "Bharat Forge-led consortium wins L1 bid for India's indigenous AMCA fighter jet"
             " programme",
