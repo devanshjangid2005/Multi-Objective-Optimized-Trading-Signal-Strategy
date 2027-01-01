@@ -1227,6 +1227,12 @@ GOOD = re.compile(
     r"disruptions?)\b)|"
     r"(production|manufacturing)\s+((?!(cuts?|halts?|shutdown)\b)\w+\s+){0,2}?(begins|began|"
     r"starts|started|commences|commenced)|"
+    # picked for a programme or a project: "Bharat Forge-led consortium selected for India's AMCA
+    # fighter programme", "India Confirms Bharat Forge Selection For AMCA"
+    r"(?<!not )(?<!n't )(selected|shortlisted|chosen)\s+(as|for|to)\s+([\w'’.,&-]+\s+){0,6}?"
+    r"(programmes?|programs?|projects?|contracts?|orders?|tenders?|schemes?|PLI|incentives?|"
+    r"partners?|suppliers?|vendors?|developers?|development|prototypes?|bids?|bidders?|"
+    r"aircraft|missions?)|(?<!seat )(L1\s+)?selection\s+(for|as)|"
     r"(edges?|edged|inch(es|ed)?)\s+(up|higher)|"
     # its promoters buying its shares: "HFCL promoter group acquires 7 lakh shares"
     # (and named: "Edelweiss Financial Says Rashesh Shah, Promoter, Buys 302,750 Shares", "Reliance
@@ -1411,6 +1417,10 @@ BAD = re.compile(
     r"(plants?|factor(y|ies)|mines?|refiner(y|ies)|smelters?)\s+((is|are|was|were)\s+)?closed|"
     r"shuts?\s+(down\s+)?(its\s+|the\s+|all\s+)?(\w+\s+){0,2}?"
     r"(plants?|units?|factor(y|ies)|operations|mines?|refiner(y|ies)|smelters?)|"
+    # a protest at its project: "AASU Intensifies Protest Against UltraTech Cement Project"
+    r"(protests?|agitations?|stir)\s+against\s+(the\s+|its\s+)?(proposed\s+|planned\s+)?"
+    r"([\w'’.&-]+\s+){0,4}?(projects?|plants?|units?|mines?|factor(y|ies)|refiner(y|ies)|ports?|"
+    r"expansion|acquisition|merger|takeover|sale|privati[sz]ation|disinvestment)|"
     r"grounds?\s+(?!(of|for|that)\b)(\w+\s+){0,2}?(planes?|aircraft|jets?|fleet|flights?)|"
     r"(safety|security|compliance|disclosure|audit|regulatory|operational|governance|KYC|AML|"
     r"training|serious|major|critical)\s+(lapses?|gaps?)|"

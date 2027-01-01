@@ -1814,6 +1814,38 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
             False,
         ),
         ("Production at Maruti's Manesar plant to resume from Monday", 1, "other", "good", False),
+        # picked for a programme is good news, a protest at its project bad news
+        (
+            "Bharat Forge-led consortium selected for Advanced Medium Combat Aircraft project",
+            1,
+            "other",
+            "good",
+            False,
+        ),
+        ("India Confirms Bharat Forge Selection For AMCA", 1, "other", "good", False),
+        ("Tata Advanced Systems, L&T shortlisted for AMCA programme", 1, "other", "good", False),
+        (
+            "Five Mizo women selected for IndiGo Airlines cabin crew positions",
+            1,
+            "other",
+            "neutral",
+            False,
+        ),
+        ("HAL not selected for AMCA programme", 1, "other", "neutral", False),
+        (
+            "AASU Intensifies Protest Against UltraTech Cement Project on Agricultural Land",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
+        (
+            "Chhaygaon Locals Launch Fierce Protest Against Proposed UltraTech Cement Unit",
+            1,
+            "other",
+            "bad",
+            False,
+        ),
         # a registration a regulator cancels, whatever it was for
         (
             "PFRDA Cancels Paytm Payments Bank's Atal Pension Yojana Registration",
