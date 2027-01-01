@@ -192,6 +192,7 @@ def test_other_things_of_a_stock_s_name_are_not_the_stock():
     assert m.names("SBIN", "SBI rate cut to have a ripple effect on home loans")
     assert not m.names("SBIN", "Ukraine's SBI detains an official in Kyiv")
     assert not m.names("SBIN", "SBI Research sees GDP growth at 7.5% in FY27")  # its economists
+    assert not m.names("SBIN", "SBI Sec bullish on Daawat rice maker, LT Foods")  # its brokers
     assert m.names("SBIN", "SBI raises Rs 7,500 crore via infra bonds")
     assert not m.names("BEL", "BEL 20 closes higher as Belgian banks gain")
     assert not m.names("BHEL", "WHY BHEL PURI IS MUMBAI'S FAVOURITE SNACK")
@@ -844,6 +845,25 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             False,
         ),
         ("Ola launches anti-theft alarm for its scooters", 1, "other", "neutral", False),
+        # a broker's call to buy or sell
+        ("Buy Dixon Technologies; target of Rs 14,900: Motilal Oswal", 1, "rating", "good", False),
+        (
+            "Motilal Oswal recommends buying IIFL Finance with a target price of Rs 610",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        ("Brokerage sets Buy on IndusInd Bank: Know target price", 1, "rating", "good", False),
+        (
+            "Can IndiGo Challenge Ryanair? Emkay Gives Indian Carrier Its Highest Target Price Yet",
+            1,
+            "rating",
+            "good",
+            False,
+        ),
+        ("Coforge: Citi retains Sell rating with a target of Rs 1,950", 1, "rating", "bad", False),
+        ("Buy or sell: Dixon Technologies after the JV news?", 1, "deal", "neutral", False),
         # a deal called off, an app down, concerns flagged, the day's close, top picks; the move
         # before the news is not the news
         ("Dixon Technologies calls off proposed JV with HKC affiliate", 1, "deal", "bad", False),
@@ -870,7 +890,7 @@ def test_the_one_told_to_pay_is_not_the_one_paid():
             "Stay cautious on gold loan NBFCs; Indian Bank, South Indian Bank are better bets",
             1,
             "other",
-            "neutral",
+            "good",
             False,
         ),
         (

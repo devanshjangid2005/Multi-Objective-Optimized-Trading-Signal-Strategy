@@ -367,6 +367,7 @@ NOT = {
         "SBI Funds",
         "SBI General",
         "SBI Securities",
+        *("SBI Sec", "SBI Caps", "SBICAPS", "SBI Capital Markets"),  # its brokers and bankers
         "SBI Pension Fund",
         "SBI Foundation",
         "SBI Research",  # its economists on the economy
@@ -1133,6 +1134,13 @@ GOOD = re.compile(
     r"(services?|operations?|production|flights?|trading|work|supply|deliveries|exports?)\s+"
     r"(\w+\s+){0,2}?(to\s+)?resum(e|es|ed|ption)|top\s+(\w+\s+)?picks?|"
     r"(edges?|edged|inch(es|ed)?)\s+(up|higher)|"
+    # a broker's call to buy: "Motilal Oswal recommends buying IIFL", "Buy Dixon Technologies;
+    # target of Rs 14,900", "Brokerage sets Buy on IndusInd Bank", "its highest target price"
+    r"(recommends?|recommended|suggests?|advises?)\s+(buying|to buy|a buy|accumulating|adding)|"
+    r"(sets?|maintains?|retains?|reiterates?|keeps?|initiates?\s+(\w+\s+)?with|assigns?|gives?|"
+    r"with)\s+(a\s+)?['\"]?(buy|outperform|overweight|accumulate|add)(?![\w-])|"
+    r"^buy\s+(?!(or|and|now|the|on|rating|call|calls|these|this|stocks?|shares?)\b)(?=\w)|"
+    r"highest target|favou?rs|favou?red|better bets?|best bets?|"
     r"(rating )?watch (with )?positive|(outlook|watch)\s+(\w+\s+){0,2}?(to\s+)?positive|"
     r"positive outlook|"
     r"bags?|bagged|secures?|secured|approv\w*|growth|grows|outperform\w*|overweight|bullish|"
@@ -1202,6 +1210,12 @@ BAD = re.compile(
     r"(services?|supply|operations?|flights?|banking|digital|production|network|payments?|UPI|"
     r"apps?|IT|systems?|merchant|hours-long|hours of|major|widespread|outage)\s+disruptions?|"
     r"(edges?|edged|inch(es|ed)?)\s+(down|lower)|"
+    # a broker's call to sell: "Citi retains Sell rating"
+    r"(recommends?|recommended|suggests?|advises?)\s+(selling|to sell|a sell|reducing)|"
+    r"(sets?|maintains?|retains?|reiterates?|keeps?|initiates?\s+(\w+\s+)?with|assigns?|gives?|"
+    r"with)\s+(a\s+)?['\"]?(sell|underperform|underweight|reduce)(?![\w-])|"
+    r"^sell\s+(?!(or|and|now|the|on|rating|call|calls|these|this|stocks?|shares?|off)\b)(?=\w)|"
+    r"lowest target|"
     r"worst\s+(day|week|month|session|quarter|year|fall|drop|run|streak|performance|performers?)|"
     r"loot(s|ed|ing)?|robber(y|ies)|robbed|(?<!anti-)(?<!anti )theft|heists?|stolen|"
     r"embezzl\w*|siphon\w*|misappropriat\w*|penalis\w*|penaliz\w*|"
