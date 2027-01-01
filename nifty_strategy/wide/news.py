@@ -314,6 +314,7 @@ TERMS = {
 # headline before it is matched against that stock (in any case, unless
 # written in capitals).
 NOT = {
+    "DLF": ["DLF Golf"],  # its golf course, where the Indian Open is played
     "BANKINDIA": [
         "State Bank of India",
         "Reserve Bank of India",
@@ -1452,7 +1453,8 @@ ROUNDUP = re.compile(
     r"how (should you|to) trade|"
     r"\d+ ([\w&-]+ ){1,3}stocks|\d+ (multibaggers|picks|counters|shares to)|these \d+|"
     # "Ashok Leyland, 16 Others Hit 52-Week Lows" (not "Meesho, 4 others to join NSE F&O list")
-    r"\d+ others (hit|touch|fall|fell|rise|rose|gain|drop|surge|jump|tank|crash|rall|slump|"
+    r"(\d+|two|three|four|five|six|seven|eight|nine|ten) others (hit|touch|fall|fell|rise|rose|"
+    r"gain|drop|surge|jump|tank|crash|rall|slump|"
     r"declin|slip|tumbl|plung|soar|climb)\w*|"
     r"stocks (fall|rise|crash|rally|surge|tank|jump|gain|drop|declin|slump|plung|soar|tumbl|"
     r"sink|crack)\w* (up to|upto|as much as))\b",

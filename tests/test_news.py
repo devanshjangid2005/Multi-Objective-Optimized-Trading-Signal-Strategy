@@ -142,6 +142,7 @@ def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
             "INDIANB": "Indian Bank",
             "LODHA": "Lodha Developers Ltd.",
             "NTPC": "NTPC Ltd.",
+            "DLF": "DLF Ltd.",
         }
     )
     assert m.names("UNIONBANK", "Union Bank of India plans Rs 10,000-crore bond issue")
@@ -162,6 +163,10 @@ def test_matcher_skips_namesakes_foreign_tickers_and_plain_words():
     assert m.names("LODHA", "Lodha Developers places Rs 2 billion debentures")
     assert not m.names("LODHA", "Maharashtra minister Lodha seeks inquiry into renovation work")
     assert not m.names("NTPC", "RRB NTPC UG Admit Card 2026 OUT: Get Direct Link")
+    assert not m.names(
+        "DLF", "Why the 17th at DLF Golf & Country Club could be crucial at the Open"
+    )
+    assert m.names("DLF", "DLF sells luxury flats worth Rs 11,000 crore in Gurugram")
 
 
 def test_other_things_of_a_stock_s_name_are_not_the_stock():
@@ -1229,6 +1234,14 @@ def test_the_one_beaten_is_not_the_one_that_beat_it():
         ("Air India grounds 3 Boeing planes after engine failure", 1, "other", "bad", False),
         # a numbered list of stocks is a roundup; a list of F&O entries is not
         ("Ashok Leyland, 16 Others Hit 52-Week Lows", 1, "roundup", "bad", False),
+        (
+            "December Curse? Why Bajaj Finserv, HDFC Life And Three Others Slip In This Month"
+            " Since 2022",
+            2,
+            "roundup",
+            "bad",
+            False,
+        ),
         (
             "Adani Power and Adani Enterprises among 5 Adani group stocks that surge upto 27% in"
             " 2026",
