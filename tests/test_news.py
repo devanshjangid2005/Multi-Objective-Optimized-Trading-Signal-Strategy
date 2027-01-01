@@ -1379,6 +1379,10 @@ def test_rule_tags(title, named, event, direction, serious):
         ),
         ("CBI raids Nalco general manager's home in Angul", False),
         ("CBI probes two ex-BPCL officials for Rs 46L fraud", False),
+        # a scam aimed at its users, not one of its own
+        ("Rs. 399 Annual Recharge Scam: Jio, Airtel, Vi, BSNL Users Warned", False),
+        ("Beware of fraud calls targeting Airtel and Jio subscribers", False),
+        ("Airtel caught in Rs 500 crore scam, CBI registers case", True),
         ("ED Attaches 184 Crore In Haryana's IDFC FIRST Bank Fraud Case", True),
         # words that only look serious
         ("Bank of Baroda declares city BJP youth wing chief wilful defaulter", False),

@@ -705,10 +705,11 @@ word on something else), a pledge, a fund-raise, a dividend or split, F&O, a pri
 it cuts (good, bad or neutral), and whether it is **serious**: bad news of the kinds that have hit
 stocks hard, such as fraud, a default, a raid or a regulator's order, a promoter's pledge, a top
 executive of the company (not of a unit or of another company of its group) or the auditor leaving,
-a lower circuit or a fall of 10% or more in a day or two. A fraud on a bank's customers, a cyber
-attack, a glitch, a fire at a plant or a case against an employee is bad news, not serious, and so
-is the other side's case: an insolvency plea the company brings against a borrower, a notice it
-sends, its goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by
+a lower circuit or a fall of 10% or more in a day or two. A fraud on a bank's customers, a scam
+aimed at a company's users ("Rs. 399 Annual Recharge Scam: Jio, Airtel, Vi, BSNL Users Warned"), a
+cyber attack, a glitch, a fire at a plant or a case against an employee is bad news, not serious,
+and so is the other side's case: an insolvency plea the company brings against a borrower, a notice
+it sends, its goods stolen or copied, a borrower's default on a bank's loan, or a fraud on a bank by
 others and the police's and agencies' work against them ("ED attaches properties in Bank of Baroda
 fraud probe"), unless the fraud is of Rs 1,000 crore or more. Headlines that list several stocks
 count as market roundups, and in one that tells of two, each takes its tags from its own part: in
@@ -943,7 +944,7 @@ requirements and runs the whole study with the saved NSGA-II searches (a few min
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                    # 475 tests, under a minute
+python -m pytest                    # 478 tests, under a minute
 python -m nifty_strategy            # downloads prices once, writes results/ (a few minutes)
 python -m nifty_strategy.lab        # today's ranking and the lab's leaderboard in live/ (3 minutes)
 python -m nifty_strategy.lab --luck model_ranking   # luck test for one strategy
@@ -1005,7 +1006,7 @@ nifty_strategy/
         __main__.py       python -m nifty_strategy.wide
 dashboard/                the dashboard: index.html, one static page drawn from the daily
                           files, with its app manifest, icons, preview card and service worker
-tests/                    475 tests: look-ahead, labels, backtest, universe, rules, luck,
+tests/                    478 tests: look-ahead, labels, backtest, universe, rules, luck,
                           tuning, ranking, NSE parsing, the lab, the NSE momentum pipeline,
                           the paper accounts, the machine-learned ranking, the stock pages'
                           files, the alerts and an end-to-end run

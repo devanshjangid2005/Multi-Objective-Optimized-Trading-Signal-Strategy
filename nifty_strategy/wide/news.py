@@ -1339,9 +1339,21 @@ AUDITOR_FLAGS = re.compile(
 NOT_SERIOUS = re.compile(
     r"\b(cyber|card|credit card|debit card|online|UPI|digital|phishing|KYC|OTP|SIM[- ]swap|"
     r"loan app|job|jobs|investment|share market|stock market|trading|insurance|courier|parcel|"
-    r"customer|customers'?|FD|deposit|e-?commerce|refund|ATM|lottery)[- ]?(fraud\w*|scam\w*|"
+    r"customer|customers'?|FD|deposit|e-?commerce|refund|ATM|lottery|recharge|SIM|telecom|SMS|"
+    r"WhatsApp|gift|offer|reward|voucher|task|part-time|work-from-home|digital arrest|crypto|"
+    r"QR code)[- ]?(fraud\w*|scam\w*|"
     r"heist|cheat\w*|racket|crime)|\bfraudsters?\b|\bfraud alerts?\b|\bcyber[- ]?(attacks?|"
     r"heist|incidents?|security|crime|breach)\w*|\bmule accounts?\b|\bhack(ers?|ed|ing)?\b",
+    re.I,
+)
+# A scam aimed at a company's users: "Rs. 399 Annual Recharge Scam: Jio, Airtel, Vi, BSNL Users
+# Warned", "Beware of fake offers targeting Airtel users"
+USERS_WARNED = re.compile(
+    r"\b(users?|customers?|subscribers?|consumers?|people|public|policyholders?|account ?holders?)"
+    r"\s+((are|were|get|got)\s+)?(warned|alerted|cautioned|targeted)\b|"
+    r"\b(warns?|warned|alerts?|alerted|cautions?|cautioned)\s+(its\s+|the\s+)?([\w-]+\s+)?"
+    r"(users?|customers?|subscribers?|consumers?|people|public|policyholders?|account ?holders?)\b|"
+    r"\bbeware\b|\btargeting\s+([\w,&-]+\s+){0,4}?(users?|customers?|subscribers?|consumers?)\b",
     re.I,
 )
 # Cyber attacks and frauds by hackers: bad for a bank, but small next to it.
@@ -1704,6 +1716,8 @@ def serious_kinds(title: str, moves: str | None = None) -> set[str]:
         return set()
     top = top_role(title)
     text = NOT_SERIOUS.sub(" ", title)
+    if USERS_WARNED.search(title):  # a scam aimed at its users, not one of its own
+        text = re.sub(r"\b(fraud\w*|scam\w*|cheat\w*|rackets?)\b", " ", text, flags=re.I)
     if CYBER.search(title) or (STAFF.search(title) and not top):
         # the case is the hackers' or an employee's: its fraud, raid or arrest is not serious
         text = re.sub(
